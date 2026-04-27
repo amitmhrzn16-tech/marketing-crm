@@ -1,0 +1,130 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
+import Sidebar from "./components/Sidebar.jsx";
+import TopBar  from "./components/TopBar.jsx";
+
+import Login            from "./pages/Login.jsx";
+import AdminDashboard   from "./pages/AdminDashboard.jsx";
+import SalesDashboard   from "./pages/SalesDashboard.jsx";
+import CreatorDashboard from "./pages/CreatorDashboard.jsx";
+import LeadDetailPage   from "./pages/LeadDetailPage.jsx";
+import CreatorTodos     from "./pages/CreatorTodos.jsx";
+import UsersAdmin       from "./pages/UsersAdmin.jsx";
+import Pipeline         from "./pages/Pipeline.jsx";
+import SettingsPage     from "./pages/SettingsPage.jsx";
+import MessagesPage     from "./pages/MessagesPage.jsx";
+import WhatsAppChat     from "./pages/WhatsAppChat.jsx";
+import Clients          from "./pages/Clients.jsx";
+import ClientDetail     from "./pages/ClientDetail.jsx";
+import EmailDesigner    from "./pages/EmailDesigner.jsx";
+import Reports          from "./pages/Reports.jsx";
+import OmniInbox        from "./pages/OmniInbox.jsx";
+import Expenses         from "./pages/Expenses.jsx";
+import AdminContent     from "./pages/AdminContent.jsx";
+import CreatorContent   from "./pages/CreatorContent.jsx";
+
+import AutomationBuilder from "./components/AutomationBuilder.jsx";
+import ContentCalendar   from "./components/ContentCalendar.jsx";
+import LeadList          from "./components/LeadList.jsx";
+import ScraperPanel      from "./components/ScraperPanel.jsx";
+import MediaVault        from "./components/MediaVault.jsx";
+import TargetsEditor     from "./components/TargetsEditor.jsx";
+import RetentionReport   from "./components/RetentionReport.jsx";
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/*"     element={<Protected><Shell /></Protected>} />
+      </Routes>
+    </AuthProvider>
+  );
+}
+
+function Protected({ children }) {
+  const { user, loading } = useAuth();
+  if (loading) {
+    return (
+      <div className="grid h-full place-items-center text-slate-500 dark:text-slate-500">
+        Loading…
+      </div>
+    );
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  return children;
+}
+
+function Shell() {
+  const { user } = useAuth();
+  return (
+    <div className="flex h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+      <Sidebar />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar />
+        <main className="flex-1 overflow-y-auto">
+          <Routes>
+            <Route path="/" element={<Navigate to={`/${user.role}`} replace />} />
+
+            {/* Admin */}
+            <Route path="/admin"             element={<Role allow="admin"><AdminDashboard /></Role>} />
+            <Route path="/admin/targets"     element={<Role allow="admin"><TargetsEditor /></Role>} />
+            <Route path="/admin/retention"   element={<Role allow="admin"><RetentionReport /></Role>} />
+            <Route path="/admin/automations" element={<Role allow="admin"><AutomationBuilder /></Role>} />
+            <Route path="/admin/leads"       element={<Role allow="admin"><LeadList /></Role>} />
+            <Route path="/admin/leads/:id"   element={<Role allow="admin"><LeadDetailPage /></Role>} />
+            <Route path="/admin/users"       element={<Role allow="admin"><UsersAdmin /></Role>} />
+            <Route path="/admin/pipeline"    element={<Role allow="admin"><Pipeline /></Role>} />
+            <Route path="/admin/messages"    element={<Role allow="admin"><MessagesPage /></Role>} />
+            <Route path="/admin/whatsapp"    element={<Role allow="admin"><WhatsAppChat /></Role>} />
+            <Route path="/admin/clients"     element={<Role allow="admin"><Clients /></Role>} />
+            <Route path="/admin/clients/:id" element={<Role allow="admin"><ClientDetail /></Role>} />
+            <Route path="/admin/email-designer" element={<Role allow="admin"><EmailDesigner /></Role>} />
+            <Route path="/admin/reports"     element={<Role allow="admin"><Reports /></Role>} />
+            <Route path="/admin/inbox"       element={<Role allow="admin"><OmniInbox /></Role>} />
+            <Route path="/sales_marketing/inbox" element={<Role allow="sales_marketing"><OmniInbox /></Role>} />
+            <Route path="/admin/expenses"            element={<Role allow="admin"><Expenses /></Role>} />
+            <Route path="/admin/content"             element={<Role allow="admin"><AdminContent /></Role>} />
+            <Route path="/admin/calendar"            element={<Role allow="admin"><ContentCalendar /></Role>} />
+            <Route path="/sales_marketing/expenses"  element={<Role allow="sales_marketing"><Expenses /></Role>} />
+            <Route path="/content_creator/expenses"  element={<Role allow="content_creator"><Expenses /></Role>} />
+            <Route path="/admin/settings"    element={<Role allow="admin"><SettingsPage /></Role>} />
+
+            {/* Sales / Marketing */}
+            <Route path="/sales_marketing"             element={<Role allow="sales_marketing"><SalesDashboard /></Role>} />
+            <Route path="/sales_marketing/leads"       element={<Role allow="sales_marketing"><LeadList /></Role>} />
+            <Route path="/sales_marketing/leads/:id"   element={<Role allow="sales_marketing"><LeadDetailPage /></Role>} />
+            <Route path="/sales_marketing/scraper"     element={<Role allow="sales_marketing"><ScraperPanel /></Role>} />
+            <Route path="/sales_marketing/automations" element={<Role allow="sales_marketing"><AutomationBuilder /></Role>} />
+            <Route path="/sales_marketing/pipeline"    element={<Role allow="sales_marketing"><Pipeline /></Role>} />
+            <Route path="/sales_marketing/messages"    element={<Role allow="sales_marketing"><MessagesPage /></Role>} />
+            <Route path="/sales_marketing/whatsapp"    element={<Role allow="sales_marketing"><WhatsAppChat /></Role>} />
+            <Route path="/sales_marketing/clients"     element={<Role allow="sales_marketing"><Clients /></Role>} />
+            <Route path="/sales_marketing/clients/:id" element={<Role allow="sales_marketing"><ClientDetail /></Role>} />
+            <Route path="/sales_marketing/settings"    element={<Role allow="sales_marketing"><SettingsPage /></Role>} />
+
+            {/* Creator */}
+            <Route path="/content_creator"          element={<Role allow="content_creator"><CreatorDashboard /></Role>} />
+            <Route path="/content_creator/content"  element={<Role allow="content_creator"><CreatorContent /></Role>} />
+            <Route path="/content_creator/calendar" element={<Role allow="content_creator"><ContentCalendar /></Role>} />
+            <Route path="/content_creator/todos"    element={<Role allow="content_creator"><CreatorTodos /></Role>} />
+            <Route path="/content_creator/media"    element={<Role allow="content_creator"><MediaVault /></Role>} />
+            <Route path="/content_creator/settings" element={<Role allow="content_creator"><SettingsPage /></Role>} />
+
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </main>
+      </div>
+    </div>
+  );
+}
+
+function Role({ allow, children }) {
+  const { user } = useAuth();
+  if (user.role === "admin" || user.role === allow) return children;
+  return <div className="p-6 text-rose-600 dark:text-rose-400">Forbidden for your role.</div>;
+}
+
+function NotFound() {
+  return <div className="p-10 text-slate-500 dark:text-slate-500">Page not found.</div>;
+}

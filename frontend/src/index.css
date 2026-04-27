@@ -1,0 +1,21 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap');
+
+html, body, #root { height: 100%; }
+html { color-scheme: light; }
+html.dark { color-scheme: dark; }
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+  font-family: 'Poppins', system-ui, -apple-system, sans-serif;
+}
+html.dark body {
+  @apply bg-slate-950 text-slate-100;
+}
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { @apply bg-slate-300 rounded; }
+html.dark ::-webkit-scrollbar-thumb { @apply bg-slate-800; }

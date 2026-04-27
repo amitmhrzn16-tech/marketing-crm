@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\UserRole;
+use App\Http\Controllers\AdminReportController;
+use App\Http\Controllers\AuthController;
+use App\Http\Controllers\AutomationController;
+use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ContentController;
+use App\Http\Controllers\EmailTemplateController;
+use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\InstagramController;
+use App\Http\Controllers\LeadController;
+use App\Http\Controllers\LeadWebhookController;
+use App\Http\Controllers\MediaController;
+use App\Http\Controllers\MessageController;
+use App\Http\Controllers\MetricsController;
+use App\Http\Controllers\ScraperController;
+use App\Http\Controllers\SlackController;
+use App\Http\Controllers\UserController;
+use App\Http\Middleware\EnsureRole;
+use Illuminate\Support\Facades\Route;
+
+/*
+|----------------------------------------------------------------------------
+| Public
+|----------------------------------------------------------------------------
+*/
+Route::post('/auth/login', [AuthController::class, 'login']);
+
+/*
+|----------------------------------------------------------------------------
+| Public lead-form webhooks — authenticated by per-platform signature, not
+| Sanctum, since ad providers can't carry a bearer token.
+|----------------------------------------------------------------------------
+*/
+Route::get ('/webhooks/leads/meta',   [LeadWebhookController::class, 'metaVerify']);
+Route::post('/webhooks/leads/meta',   [LeadWebhookController::class, 'meta']);
+Route::post('/webhooks/leads/tiktok', [LeadWebhookController::class, 'tiktok']);
+Route::post('/webhooks/leads/google', [LeadWebhookController::class, 'google']);
+
+Route::middleware('auth:sanctum')->group(function () {
+
+    Route::post('/auth/logout', [AuthController::class, 'logout']);
+    Route::get ('/me', fn (\Illuminate\Http\Request $r) => $r->user());
+
+    // Expenses — visible to all authenticated users (own rows; admins see all)
+    Route::get   ('/expenses',                      [ExpenseController::class, 'index']);
+    Route::get   ('/expenses/summary',              [ExpenseController::class, 'summary']);
+    Route::post  ('/expenses',                      [ExpenseController::class, 'store']);
+    Route::patch ('/expenses/{expense}',            [ExpenseController::class, 'update']);
+    Route::delete('/expenses/{expense}',            [ExpenseController::class, 'destroy']);
+    Route::patch ('/expenses/{expense}/approve',    [ExpenseController::class, 'approve']);
+    Route::patch ('/expenses/{expense}/reject',     [ExpenseController::class, 'reject']);
+
+    /*
+    |--------------------------------------------------------------------
+    | ADMIN — targets, retention reports.
+    |--------------------------------------------------------------------
+    */
+    Route::middleware(EnsureRole::class . ':' . UserRole::Admin->value)->group(function () {
+        Route::get ('/admin/reports/retention', [AdminReportController::class, 'retentionVsRevenue']);
+        Route::get ('/admin/reports/users',     [AdminReportController::class, 'userReport']);
+        Route::post('/admin/targets',           [AdminReportController::class, 'setTarget']);
+
+        Route::get   ('/admin/content/schedules',                       [ContentController::class, 'allSchedules']);
+        Route::get   ('/admin/content/summary',                         [ContentController::class, 'contentSummary']);
+        Route::patch ('/admin/content/schedules/{schedule}/approve',    [ContentController::class, 'approveSchedule']);
+        Route::patch ('/admin/content/schedules/{schedule}/reject',     [ContentController::class, 'rejectSchedule']);
+        Route::patch ('/admin/content/schedules/{schedule}/verify',     [ContentController::class, 'verifySchedule']);
+        Route::patch ('/admin/content/schedules/{schedule}/unverify',   [ContentController::class, 'unverifySchedule']);
+
+        Route::get   ('/admin/email-templates',              [EmailTemplateController::class, 'index']);
+        Route::post  ('/admin/email-templates',              [EmailTemplateController::class, 'store']);
+        Route::get   ('/admin/email-templates/overall-stats',[EmailTemplateController::class, 'overallStats']);
+        Route::post  ('/admin/email-assets',                 [EmailTemplateController::class, 'uploadAsset']);
+        Route::get   ('/admin/email-templates/{template}',   [EmailTemplateController::class, 'show']);
+        Route::patch ('/admin/email-templates/{template}',   [EmailTemplateController::class, 'update']);
+        Route::delete('/admin/email-templates/{template}',   [EmailTemplateController::class, 'destroy']);
+        Route::get   ('/admin/email-templates/{template}/stats',       [EmailTemplateController::class, 'stats']);
+        Route::post  ('/admin/email-templates/{template}/attachments', [EmailTemplateController::class, 'uploadAttachment']);
+        Route::delete('/admin/email-templates/{template}/attachments/{attachment}', [EmailTemplateController::class, 'deleteAttachment']);
+
+        Route::get   ('/admin/slack',              [SlackController::class, 'index']);
+        Route::patch ('/admin/slack/{channel}',    [SlackController::class, 'update']);
+        Route::post  ('/admin/slack/{channel}/test', [SlackController::class, 'test']);
+
+        Route::get   ('/admin/users',              [UserController::class, 'index']);
+        Route::get   ('/admin/users/permissions',  [UserController::class, 'permissionsCatalog']);
+        Route::post  ('/admin/users',              [UserController::class, 'store']);
+        Route::patch ('/admin/users/{user}',       [UserController::class, 'update']);
+        Route::delete('/admin/users/{user}',       [UserController::class, 'destroy']);
+    });
+
+    /*
+    |--------------------------------------------------------------------
+    | SALES / MARKETING — lead pipeline, scraper, quick chat, parcel sync.
+    |--------------------------------------------------------------------
+    */
+    Route::middleware(EnsureRole::class . ':' . UserRole::Admin->value . ',' . UserRole::SalesMarketing->value)
+        ->group(function () {
+            Route::get   ('/leads',           [LeadController::class, 'index']);
+            Route::post  ('/leads',           [LeadController::class, 'store']);
+            Route::get   ('/leads/{lead}',    [LeadController::class, 'show']);
+            Route::patch ('/leads/{lead}',    [LeadController::class, 'update']);
+            Route::post  ('/leads/{lead}/parcels/sync', [LeadController::class, 'syncParcels']);
+            Route::post  ('/leads/{lead}/whatsapp',     [LeadController::class, 'quickChat']);
+            Route::post  ('/leads/{lead}/convert-to-client', [LeadController::class, 'convertToClient']);
+
+            Route::get   ('/messages',                     [MessageController::class, 'index']);
+            Route::get   ('/leads/{lead}/messages/whatsapp', [MessageController::class, 'thread']);
+            Route::post  ('/leads/{lead}/messages/whatsapp', [MessageController::class, 'sendWhatsApp']);
+            Route::post  ('/messages/bulk',                [MessageController::class, 'sendBulk']);
+            Route::post  ('/messages/bulk-adhoc',          [MessageController::class, 'sendAdhoc']);
+            Route::get   ('/messages/omni',                [MessageController::class, 'omniInbox']);
+            Route::get   ('/messages/usage',               [MessageController::class, 'perUserUsage']);
+            Route::get   ('/clients/{client}/messages',                [MessageController::class, 'clientThread']);
+            Route::post  ('/clients/{client}/messages/sync-whatchimp', [MessageController::class, 'syncWhatchimp']);
+            Route::post  ('/clients/{client}/trigger-bot',             [MessageController::class, 'triggerBot']);
+            Route::post  ('/messages/{message}/refresh-status',        [MessageController::class, 'refreshMessageStatus']);
+
+            Route::get   ('/clients',          [ClientController::class, 'index']);
+            Route::post  ('/clients',          [ClientController::class, 'store']);
+            Route::post  ('/clients/import',   [ClientController::class, 'import']);
+            Route::get   ('/clients/{client}', [ClientController::class, 'show']);
+            Route::patch ('/clients/{client}', [ClientController::class, 'update']);
+            Route::delete('/clients/{client}', [ClientController::class, 'destroy']);
+
+            Route::get   ('/clients/{client}/comments',           [ClientController::class, 'comments']);
+            Route::post  ('/clients/{client}/comments',           [ClientController::class, 'addComment']);
+            Route::delete('/clients/{client}/comments/{comment}', [ClientController::class, 'deleteComment']);
+            Route::get   ('/clients/{client}/activities',         [ClientController::class, 'activities']);
+
+            Route::get   ('/clients/{client}/attachments',                [ClientController::class, 'attachments']);
+            Route::post  ('/clients/{client}/attachments',                [ClientController::class, 'uploadAttachment']);
+            Route::delete('/clients/{client}/attachments/{attachment}',   [ClientController::class, 'deleteAttachment']);
+
+            Route::post  ('/clients/{client}/triggers/{trigger}/run',     [ClientController::class, 'runTrigger']);
+
+            Route::post  ('/scrape',      [ScraperController::class, 'dispatch']);
+            Route::get   ('/scrape/jobs', [ScraperController::class, 'jobs']);
+
+            Route::get   ('/automations/options', [AutomationController::class, 'options']);
+            Route::get   ('/automations',         [AutomationController::class, 'index']);
+            Route::post  ('/automations',         [AutomationController::class, 'store']);
+            Route::patch ('/automations/{trigger}', [AutomationController::class, 'update']);
+            Route::delete('/automations/{trigger}', [AutomationController::class, 'destroy']);
+        });
+
+    /*
+    |--------------------------------------------------------------------
+    | CONTENT CREATOR — calendar, schedule, media, daily todos, metrics.
+    |--------------------------------------------------------------------
+    */
+    Route::middleware(EnsureRole::class . ':' . UserRole::Admin->value . ',' . UserRole::ContentCreator->value)
+        ->group(function () {
+            Route::get   ('/content/calendar',                      [ContentController::class, 'calendar']);
+            Route::post  ('/content/schedules',                     [ContentController::class, 'storeSchedule']);
+            Route::post  ('/content/schedules/import',              [ContentController::class, 'importSchedules']);
+
+            // Review comments — both creators (own post) and admins (any).
+            Route::get   ('/content/schedules/{schedule}/comments',                     [ContentController::class, 'comments']);
+            Route::post  ('/content/schedules/{schedule}/comments',                     [ContentController::class, 'addComment']);
+            Route::delete('/content/schedules/{schedule}/comments/{comment}',           [ContentController::class, 'deleteComment']);
+
+            Route::get   ('/integrations/instagram/profile',        [InstagramController::class, 'profile']);
+            Route::post  ('/integrations/instagram/sync',           [InstagramController::class, 'syncMedia']);
+            Route::get   ('/integrations/instagram/dashboard',      [InstagramController::class, 'dashboard']);
+            Route::post  ('/integrations/instagram/own',            [InstagramController::class, 'setOwnHandle']);
+            Route::post  ('/integrations/instagram/competitors',    [InstagramController::class, 'addCompetitor']);
+            Route::delete('/integrations/instagram/competitors/{profile}', [InstagramController::class, 'removeCompetitor']);
+            Route::patch ('/content/schedules/{schedule}',          [ContentController::class, 'updateSchedule']);
+            Route::delete('/content/schedules/{schedule}',          [ContentController::class, 'destroySchedule']);
+            Route::post  ('/content/schedules/{schedule}/clone',    [ContentController::class, 'cloneToPlatforms']);
+            Route::post  ('/content/schedules/{schedule}/metrics/sync', [MetricsController::class, 'sync']);
+
+            Route::get  ('/content/todos',      [ContentController::class, 'todos']);
+            Route::post ('/content/todos/{todo}/toggle', [ContentController::class, 'toggleTodo']);
+
+            Route::get   ('/media',                    [ContentController::class, 'mediaIndex']);
+            Route::post  ('/media',                    [MediaController::class,  'upload']);
+            Route::delete('/media/{media}',            [MediaController::class,  'destroy']);
+        });
+});

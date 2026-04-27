@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Models;
+
+use App\Enums\ClientPriority;
+use App\Enums\ClientStatus;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
+class Client extends Model
+{
+    protected $fillable = [
+        'name', 'mobile', 'email', 'address',
+        'website', 'facebook_url', 'instagram_url', 'linkedin_url', 'twitter_url',
+        'remarks', 'business_type',
+        'status', 'priority', 'assigned_user_id', 'onboarding_date',
+        'total_sale_value', 'expected_annual_revenue', 'projected_sales',
+        'pan_number', 'citizenship_id',
+        'kyc_business_complete', 'kyc_personal_complete',
+        'last_trigger_sent', 'last_trigger_type',
+    ];
+
+    protected $casts = [
+        'status'                  => ClientStatus::class,
+        'priority'                => ClientPriority::class,
+        'onboarding_date'         => 'date',
+        'total_sale_value'        => 'decimal:2',
+        'expected_annual_revenue' => 'decimal:2',
+        'projected_sales'         => 'decimal:2',
+        'kyc_business_complete'   => 'boolean',
+        'kyc_personal_complete'   => 'boolean',
+        'last_trigger_sent'       => 'datetime',
+    ];
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(ClientComment::class)->latest();
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(ClientActivity::class)->latest('created_at');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(ClientAttachment::class)->latest();
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(Message::class)->latest();
+    }
+
+    public function assignedUser(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'assigned_user_id');
+    }
+
+    protected static function booted(): void
+    {
+        static::creating(function (Client $c) {
+            if (empty($c->onboarding_date)) {
+                $c->onboarding_date = now()->toDateString();
+            }
+        });
+    }
+}

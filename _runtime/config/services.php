@@ -1,0 +1,128 @@
+<?php
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Third Party Services
+    |--------------------------------------------------------------------------
+    |
+    | This file is for storing the credentials for third party services such
+    | as Mailgun, Postmark, AWS and more. This file provides the de facto
+    | location for this type of information, allowing packages to have
+    | a conventional file to locate the various service credentials.
+    |
+    */
+
+    'postmark' => [
+        'token' => env('POSTMARK_TOKEN'),
+    ],
+
+    'ses' => [
+        'key' => env('AWS_ACCESS_KEY_ID'),
+        'secret' => env('AWS_SECRET_ACCESS_KEY'),
+        'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
+    ],
+
+    'resend' => [
+        'key' => env('RESEND_KEY'),
+    ],
+
+    'slack' => [
+        'notifications' => [
+            'bot_user_oauth_token' => env('SLACK_BOT_USER_OAUTH_TOKEN'),
+            'channel' => env('SLACK_BOT_USER_DEFAULT_CHANNEL'),
+        ],
+    ],
+
+    'whatsapp' => [
+        'phone_number_id' => env('WHATSAPP_PHONE_NUMBER_ID'),
+        'access_token'    => env('WHATSAPP_ACCESS_TOKEN'),
+        'api_version'     => env('WHATSAPP_API_VERSION', 'v19.0'),
+        'default_locale'  => env('WHATSAPP_DEFAULT_LOCALE', 'en_US'),
+    ],
+
+    'brevo' => [
+        'api_key'    => env('BREVO_API_KEY'),
+        'from_email' => env('BREVO_FROM_EMAIL'),
+        'from_name'  => env('BREVO_FROM_NAME', 'CRM'),
+        'sms_sender' => env('BREVO_SMS_SENDER'),
+    ],
+
+    'aakashsms' => [
+        'auth_token' => env('AAKASHSMS_AUTH_TOKEN'),
+        'base_url'   => env('AAKASHSMS_BASE_URL', 'https://sms.aakashsms.com'),
+        'send_path'  => env('AAKASHSMS_SEND_PATH', 'sms/v3/send'),
+    ],
+
+    'whatchimp' => [
+        'api_key'            => env('WHATCHIMP_API_KEY'),
+        'base_url'           => env('WHATCHIMP_BASE_URL', 'https://app.whatchimp.com/api/v1'),
+        'send_path'          => env('WHATCHIMP_SEND_PATH', 'whatsapp/send'),
+        'template_send_path' => env('WHATCHIMP_TEMPLATE_SEND_PATH', 'whatsapp/send/template'),
+        'conversation_path'  => env('WHATCHIMP_CONVERSATION_PATH', 'whatsapp/get/conversation'),
+        'status_path'        => env('WHATCHIMP_STATUS_PATH', 'whatsapp/get/message-status'),
+        'trigger_bot_path'   => env('WHATCHIMP_TRIGGER_BOT_PATH', 'whatsapp/trigger-bot'),
+        'from'               => env('WHATCHIMP_FROM'),
+        'phone_number_id'    => env('WHATCHIMP_PHONE_NUMBER_ID'),
+        'default_limit'      => env('WHATCHIMP_DEFAULT_LIMIT', 50),
+    ],
+
+    'openclaw' => [
+        'base_url' => env('OPENCLAW_BASE_URL'),
+        'api_key'  => env('OPENCLAW_API_KEY'),
+    ],
+
+    // Which scraper backend ScrapeLeadsJob uses. 'apify' or 'openclaw'.
+    'scraper' => [
+        'provider' => env('SCRAPER_PROVIDER', 'openclaw'),
+    ],
+
+    'apify' => [
+        'token' => env('APIFY_TOKEN'),
+        // Per-source actor IDs. Override via env if you swap actors.
+        'actors' => [
+            'instagram' => env('APIFY_ACTOR_INSTAGRAM', 'apify/instagram-scraper'),
+            'tiktok'    => env('APIFY_ACTOR_TIKTOK',    'clockworks/tiktok-scraper'),
+            'facebook'  => env('APIFY_ACTOR_FACEBOOK',  'apify/facebook-pages-scraper'),
+            'maps'      => env('APIFY_ACTOR_MAPS',      'compass/crawler-google-places'),
+            'linkedin'  => env('APIFY_ACTOR_LINKEDIN',  'bebity/linkedin-people-search-scraper'),
+        ],
+    ],
+
+    'meta_lead_ads' => [
+        'verify_token' => env('META_LEAD_VERIFY_TOKEN'),
+        'app_secret'   => env('META_APP_SECRET'),
+        'access_token' => env('META_PAGE_ACCESS_TOKEN'),
+        'api_version'  => env('META_GRAPH_VERSION', 'v19.0'),
+    ],
+
+    'tiktok_lead_ads' => [
+        'app_secret' => env('TIKTOK_APP_SECRET'),
+    ],
+
+    'google_lead_ads' => [
+        // Shared secret you set on the Google Lead Form ("google_key" field).
+        'key' => env('GOOGLE_LEAD_KEY'),
+    ],
+
+    'logistics' => [
+        'base_url' => env('LOGISTICS_BASE_URL'),
+        'api_key'  => env('LOGISTICS_API_KEY'),
+    ],
+
+    'instagram' => [
+        'user_id'      => env('IG_USER_ID'),
+        'access_token' => env('META_PAGE_ACCESS_TOKEN'),
+        'api_version'  => env('META_GRAPH_VERSION', 'v19.0'),
+    ],
+
+    // NPR cost per successful outgoing message, auto-charged as an expense
+    // and auto-approved. Set to 0 to disable auto-expense for a channel.
+    'message_rates' => [
+        'sms'      => (float) env('RATE_SMS',      2),
+        'email'    => (float) env('RATE_EMAIL',    0),
+        'whatsapp' => (float) env('RATE_WHATSAPP', 0),
+    ],
+
+];

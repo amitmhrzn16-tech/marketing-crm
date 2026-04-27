@@ -1,0 +1,47 @@
+# --- Secrets & local config ----------------------------------------------
+.env
+.env.*
+!.env.example
+auth.json
+
+# --- PHP / Laravel -------------------------------------------------------
+**/vendor/
+**/storage/logs/*.log
+**/storage/framework/cache/data/
+**/storage/framework/sessions/*
+**/storage/framework/views/*
+**/storage/framework/testing/*
+**/storage/app/public/*
+**/bootstrap/cache/*.php
+**/.phpunit.cache
+**/.phpunit.result.cache
+**/.phpactor.json
+
+# --- SQLite / local DB ---------------------------------------------------
+**/database/*.sqlite
+**/database/*.sqlite-journal
+**/database/database.sqlite
+
+# --- Node / Vite / React -------------------------------------------------
+**/node_modules/
+**/dist/
+**/.vite/
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# --- Vite build output piped into Laravel public/build ------------------
+**/public/build/
+**/public/hot
+
+# --- Editors & OS junk --------------------------------------------------
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.fleet/
+.nova/
+.zed/
+
+# --- Local backup directory we keep around for safety ------------------
+backend.scaffold-backup/

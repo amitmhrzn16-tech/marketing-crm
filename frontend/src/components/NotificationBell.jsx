@@ -1,0 +1,59 @@
+import { useEffect, useRef, useState } from "react";
+
+export default function NotificationBell() {
+  const [open, setOpen] = useState(false);
+  const [items] = useState([]); // backend wiring TODO
+  const ref = useRef(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function close(e) { if (ref.current && !ref.current.contains(e.target)) setOpen(false); }
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+
+  const unread = items.filter((i) => !i.read).length;
+
+  return (
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((o) => !o)}
+        aria-label="Notifications"
+        className="relative inline-flex h-9 w-9 items-center justify-center rounded-md border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-slate-900 dark:text-slate-200 dark:hover:bg-slate-800"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />
+          <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
+        </svg>
+        {unread > 0 && (
+          <span className="absolute -right-0.5 -top-0.5 grid h-4 min-w-[16px] place-items-center rounded-full bg-rose-600 px-1 text-[10px] font-semibold text-white">
+            {unread}
+          </span>
+        )}
+      </button>
+
+      {open && (
+        <div className="absolute right-0 z-30 mt-2 w-80 overflow-hidden rounded-lg border border-slate-200 bg-white shadow-xl dark:border-slate-800 dark:bg-slate-900">
+          <div className="border-b border-slate-200 px-4 py-2 text-sm font-medium text-slate-900 dark:border-slate-800 dark:text-slate-100">
+            Notifications
+          </div>
+          {items.length === 0 ? (
+            <div className="p-6 text-center text-sm text-slate-500 dark:text-slate-500">
+              You're all caught up.
+            </div>
+          ) : (
+            <ul className="max-h-80 divide-y divide-slate-200 overflow-y-auto dark:divide-slate-800">
+              {items.map((n) => (
+                <li key={n.id} className="px-4 py-3 text-sm text-slate-700 dark:text-slate-300">
+                  <div className="font-medium text-slate-900 dark:text-slate-100">{n.title}</div>
+                  {n.body && <div className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">{n.body}</div>}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
