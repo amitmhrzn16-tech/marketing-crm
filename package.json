@@ -1,0 +1,31 @@
+{
+  "name": "marketing-crm-root",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "install:all": "composer install && npm install",
+    "dev:backend": "php artisan serve --host=127.0.0.1 --port=8000",
+    "dev:queue": "php artisan queue:work --queue=default,scrapers --tries=2 --verbose",
+    "dev:frontend": "vite --port=5174",
+    "build": "vite build",
+    "build:frontend": "vite build",
+    "preview:frontend": "vite preview",
+    "dev": "concurrently -n backend,queue,frontend -c yellow,blue,green \"npm run dev:backend\" \"npm run dev:queue\" \"npm run dev:frontend\"",
+    "key:generate": "php artisan key:generate",
+    "migrate": "php artisan migrate --seed"
+  },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.1",
+    "autoprefixer": "^10.4.20",
+    "concurrently": "^9.2.1",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "vite": "^5.4.8"
+  }
+}
