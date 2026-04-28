@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "install:all": "composer install && npm install",
+    "deploy": "bash scripts/deploy.sh",
     "dev:backend": "php artisan serve --host=127.0.0.1 --port=8000",
     "dev:queue": "php artisan queue:work --queue=default,scrapers --tries=2 --verbose",
     "dev:frontend": "vite --port=5174",
