@@ -11,3 +11,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 Schedule::command('crm:generate-todos')->dailyAt('23:50');
+
+Schedule::command('queue:work --stop-when-empty --max-time=290 --tries=3')
+    ->everyMinute()
+    ->withoutOverlapping(10)
+    ->runInBackground();
