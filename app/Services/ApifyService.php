@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Services;
 
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use InvalidArgumentException;
+use RuntimeException;
 
 /**
  * Apify integration. Replaces or supplements the OpenClaw scraper.
@@ -32,8 +32,7 @@ final class ApifyService
 
         $token = (string) config('services.apify.token');
         if ($token === '') {
-            Log::warning('apify.not_configured');
-            return [];
+            throw new RuntimeException('Apify is not configured (APIFY_TOKEN missing).');
         }
 
         $url   = sprintf(self::ENDPOINT, str_replace('/', '~', $actor)) . '?token=' . urlencode($token);

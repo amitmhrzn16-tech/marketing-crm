@@ -8,6 +8,7 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\DashboardSnapshotController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\ExpenseController;
 use App\Http\Controllers\InstagramController;
@@ -28,6 +29,9 @@ use Illuminate\Support\Facades\Route;
 |----------------------------------------------------------------------------
 */
 Route::post('/auth/login', [AuthController::class, 'login']);
+
+// Master dashboard snapshot (bearer-token protected via DASHBOARD_TOKEN env)
+Route::get('/dashboard/snapshot', DashboardSnapshotController::class);
 
 /*
 |----------------------------------------------------------------------------

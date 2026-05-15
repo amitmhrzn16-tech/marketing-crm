@@ -8,7 +8,7 @@
     "deploy": "bash scripts/deploy.sh",
     "dev:backend": "php artisan serve --host=127.0.0.1 --port=8000",
     "dev:queue": "php artisan queue:work --queue=default,scrapers --tries=2 --verbose",
-    "dev:frontend": "vite --port=5174",
+    "dev:frontend": "vite --port=5180 --strictPort",
     "build": "vite build",
     "build:frontend": "vite build",
     "preview:frontend": "vite preview",
