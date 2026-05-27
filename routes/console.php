@@ -16,3 +16,13 @@ Schedule::command('queue:work --queue=scrapers,default --stop-when-empty --max-t
     ->everyMinute()
     ->withoutOverlapping(10)
     ->runInBackground();
+
+// Outbound COD cashout sync to the marketing CRM.
+// Runs every hour; batches of ≤200 rows, 14s timeout per request.
+// Only rows with marketing_synced_at IS NULL or source_updated_at >
+// marketing_synced_at are sent. marketing_synced_at is stamped only
+// on a 2xx — errors leave the row unsynced for retry next run.
+Schedule::command('crm:sync-cod-cashouts-marketing')
+        ->hourly()
+        ->withoutOverlapping(5)
+        ->runInBackground();
