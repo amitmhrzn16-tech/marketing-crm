@@ -17,6 +17,7 @@ use App\Http\Controllers\LeadWebhookController;
 use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MetricsController;
+use App\Http\Controllers\PackrsCashoutWebhookController;
 use App\Http\Controllers\ScraperController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
@@ -43,6 +44,10 @@ Route::get ('/webhooks/leads/meta',   [LeadWebhookController::class, 'metaVerify
 Route::post('/webhooks/leads/meta',   [LeadWebhookController::class, 'meta']);
 Route::post('/webhooks/leads/tiktok', [LeadWebhookController::class, 'tiktok']);
 Route::post('/webhooks/leads/google', [LeadWebhookController::class, 'google']);
+
+// Inbound COD cashout sync from packrs-accounting — authenticated by a
+// shared Bearer secret (PACKRS_WEBHOOK_SECRET), idempotent batch upsert.
+Route::post('/webhooks/packrs-cod-cashouts', [PackrsCashoutWebhookController::class, 'store']);
 
 Route::middleware('auth:sanctum')->group(function () {
 
