@@ -130,4 +130,14 @@ return [
         'whatsapp' => (float) env('RATE_WHATSAPP', 0),
     ],
 
-];
+
+        // Outbound COD cashout sync to the marketing CRM webhook.
+        // MARKETING_SYNC_SECRET must be set in .env (never committed).
+        // MARKETING_SYNC_URL is documented in .env.example.
+        'marketing_crm' => [
+            'sync_url'    => env('MARKETING_SYNC_URL'),
+            'sync_secret' => env('MARKETING_SYNC_SECRET'),
+        ],
+
+    
+        ];
