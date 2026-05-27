@@ -111,6 +111,11 @@ return [
         'api_key'  => env('LOGISTICS_API_KEY'),
     ],
 
+    // Inbound webhook from the packrs-accounting system (COD cashout sync).
+    'packrs' => [
+        'webhook_secret' => env('PACKRS_WEBHOOK_SECRET'),
+    ],
+
     'instagram' => [
         'user_id'      => env('IG_USER_ID'),
         'access_token' => env('META_PAGE_ACCESS_TOKEN'),

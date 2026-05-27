@@ -55,6 +55,11 @@ class Client extends Model
         return $this->hasMany(Message::class)->latest();
     }
 
+    public function codCashouts(): HasMany
+    {
+        return $this->hasMany(CodCashout::class)->latest('cashout_date');
+    }
+
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_user_id');
