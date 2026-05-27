@@ -21,6 +21,7 @@ class CodCashout extends Model
         'collection_amount', 'cashout_amount', 'commission', 'total_charges',
         'payment_method', 'reference_no', 'status',
         'source_updated_at',
+            'marketing_synced_at',
     ];
 
     protected $casts = [
@@ -30,6 +31,7 @@ class CodCashout extends Model
         'commission'        => 'decimal:2',
         'total_charges'     => 'decimal:2',
         'source_updated_at' => 'datetime',
+            'marketing_synced_at' => 'datetime',
     ];
 
     public function client(): BelongsTo
