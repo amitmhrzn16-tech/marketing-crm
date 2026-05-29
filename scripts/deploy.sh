@@ -16,8 +16,13 @@ if [[ ! -f .env ]]; then
 fi
 
 env_get() {
-  # Read a key from .env, ignoring comments and surrounding quotes.
-  grep -E "^${1}=" .env | tail -n1 | cut -d= -f2- | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
+  # Read a key from .env: take the last assignment, drop an inline `# comment`
+  # (phpdotenv treats whitespace-then-# as a comment), trim surrounding
+  # whitespace, then strip one layer of surrounding quotes.
+  grep -E "^${1}=" .env | tail -n1 | cut -d= -f2- \
+    | sed -E 's/[[:space:]]+#.*$//' \
+    | sed -E 's/^[[:space:]]+//; s/[[:space:]]+$//' \
+    | sed -e 's/^"//' -e 's/"$//' -e "s/^'//" -e "s/'$//"
 }
 
 require_env() {
