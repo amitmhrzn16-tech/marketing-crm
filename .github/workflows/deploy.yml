@@ -14,14 +14,18 @@ jobs:
         uses: appleboy/ssh-action@v1.2.0
         env:
           DEPLOY_BRANCH: ${{ github.ref_name }}
+          OPENCLAW_BASE_URL: ${{ secrets.OPENCLAW_BASE_URL }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
           script_stop: true
-          envs: DEPLOY_BRANCH
+          envs: DEPLOY_BRANCH,OPENCLAW_BASE_URL
           script: |
             cd ${{ secrets.DEPLOY_PATH }}
             sed -i 's/[[:space:]][[:space:]]*#.*$//' .env 2>/dev/null || true
+            if [ -n "${OPENCLAW_BASE_URL:-}" ] && ! grep -q '^OPENCLAW_BASE_URL=' .env 2>/dev/null; then
+              echo "OPENCLAW_BASE_URL=${OPENCLAW_BASE_URL}" >> .env
+            fi
             ./scripts/deploy.sh
