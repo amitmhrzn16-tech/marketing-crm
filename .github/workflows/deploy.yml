@@ -14,18 +14,20 @@ jobs:
         uses: appleboy/ssh-action@v1.2.0
         env:
           DEPLOY_BRANCH: ${{ github.ref_name }}
-          OPENCLAW_BASE_URL: ${{ secrets.OPENCLAW_BASE_URL }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SSH_PORT }}
           script_stop: true
-          envs: DEPLOY_BRANCH,OPENCLAW_BASE_URL
+          envs: DEPLOY_BRANCH,APIFY_TOKEN
           script: |
             cd ${{ secrets.DEPLOY_PATH }}
             sed -i 's/[[:space:]][[:space:]]*#.*$//' .env 2>/dev/null || true
-            if [ -n "${OPENCLAW_BASE_URL:-}" ] && ! grep -q '^OPENCLAW_BASE_URL=' .env 2>/dev/null; then
-              echo "OPENCLAW_BASE_URL=${OPENCLAW_BASE_URL}" >> .env
+            sed -i 's/^SCRAPER_PROVIDER=.*/SCRAPER_PROVIDER=apify/' .env 2>/dev/null || true
+            grep -q '^SCRAPER_PROVIDER=' .env 2>/dev/null || echo 'SCRAPER_PROVIDER=apify' >> .env
+            if [ -n "${APIFY_TOKEN:-}" ]; then
+              grep -q '^APIFY_TOKEN=' .env 2>/dev/null && sed -i "s/^APIFY_TOKEN=.*/APIFY_TOKEN=${APIFY_TOKEN}/" .env || echo "APIFY_TOKEN=${APIFY_TOKEN}" >> .env
             fi
             ./scripts/deploy.sh
