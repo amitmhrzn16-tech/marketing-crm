@@ -23,5 +23,5 @@ jobs:
           envs: DEPLOY_BRANCH
           script: |
             cd ${{ secrets.DEPLOY_PATH }}
-            sed -i -e 's/[[:space:]]*#[^"]*$//' .env 2>/dev/null || true
+            sed -i 's/[[:space:]][[:space:]]*#.*$//' .env 2>/dev/null || true
             ./scripts/deploy.sh
