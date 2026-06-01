@@ -18,6 +18,7 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\PackrsCashoutWebhookController;
+use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\ScraperController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
@@ -48,6 +49,10 @@ Route::post('/webhooks/leads/google', [LeadWebhookController::class, 'google']);
 // Inbound COD cashout sync from packrs-accounting — authenticated by a
 // shared Bearer secret (PACKRS_WEBHOOK_SECRET), idempotent batch upsert.
 Route::post('/webhooks/packrs-cod-cashouts', [PackrsCashoutWebhookController::class, 'store']);
+
+// Inbound vendor → client sync from packrs-accounting — same shared Bearer
+// secret, upsert deduped by normalized phone.
+Route::post('/webhooks/partner-clients', [PartnerClientWebhookController::class, 'store']);
 
 Route::middleware('auth:sanctum')->group(function () {
 

@@ -6,12 +6,15 @@ namespace App\Observers;
 
 use App\Enums\TriggerEvent;
 use App\Models\Client;
+use App\Services\AccountingVendorSync;
 use App\Services\AutomationEngine;
 
 final class ClientObserver
 {
-    public function __construct(private readonly AutomationEngine $engine)
-    {
+    public function __construct(
+        private readonly AutomationEngine $engine,
+        private readonly AccountingVendorSync $accountingSync,
+    ) {
     }
 
     public function created(Client $client): void
@@ -20,10 +23,17 @@ final class ClientObserver
             'status'   => $this->enumValue($client->status),
             'priority' => $this->enumValue($client->priority),
         ], $client);
+
+        // Mirror the new client to the accounting vendor directory. Best-effort;
+        // no-op until configured. Inbound upserts run under withoutEvents, so
+        // this never fires for clients that came FROM accounting (loop guard).
+        $this->accountingSync->push($client);
     }
 
     public function updated(Client $client): void
     {
+        $this->accountingSync->push($client);
+
         if ($client->wasChanged('assigned_user_id')) {
             $this->engine->fire(TriggerEvent::ClientAssigned, [
                 'assigned_to' => $client->assigned_user_id,

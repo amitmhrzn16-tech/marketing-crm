@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\ClientPriority;
 use App\Enums\ClientStatus;
+use App\Support\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Client extends Model
 {
     protected $fillable = [
-        'name', 'mobile', 'email', 'address',
+        'name', 'mobile', 'phone_normalized', 'email', 'address',
         'website', 'facebook_url', 'instagram_url', 'linkedin_url', 'twitter_url',
         'remarks', 'business_type',
         'status', 'priority', 'assigned_user_id', 'onboarding_date',
@@ -70,6 +71,14 @@ class Client extends Model
         static::creating(function (Client $c) {
             if (empty($c->onboarding_date)) {
                 $c->onboarding_date = now()->toDateString();
+            }
+        });
+
+        // Keep the canonical match key (used by the accounting sync) derived
+        // from mobile on every write, so it never drifts.
+        static::saving(function (Client $client) {
+            if ($client->isDirty('mobile') || $client->phone_normalized === null) {
+                $client->phone_normalized = PhoneNormalizer::canonical($client->mobile);
             }
         });
     }

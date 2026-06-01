@@ -139,5 +139,14 @@ return [
             'sync_secret' => env('MARKETING_SYNC_SECRET'),
         ],
 
-    
+        // Outbound client -> accounting vendor sync. When a Client is
+        // created/edited it is upserted into accounting's vendor directory at
+        // ACCOUNTING_VENDORS_URL, authed with accounting's MARKETING_API_TOKEN
+        // (here ACCOUNTING_API_TOKEN). Empty URL -> silent no-op.
+        'accounting' => [
+            'vendors_url' => env('ACCOUNTING_VENDORS_URL'),
+            'api_token'   => env('ACCOUNTING_API_TOKEN'),
+        ],
+
+
         ];
