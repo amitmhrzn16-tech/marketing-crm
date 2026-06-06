@@ -40,6 +40,7 @@ class PartnerClientWebhookController extends Controller
             'clients.*.phone' => 'required|string|max:40',
             'clients.*.email' => 'nullable|email|max:160',
             'clients.*.address' => 'nullable|string|max:255',
+            'clients.*.business_type' => 'nullable|string|max:120',
         ]);
 
         $created = 0;
@@ -57,9 +58,12 @@ class PartnerClientWebhookController extends Controller
 
             $attributes = [
                 'name' => $row['name'],
-                'mobile' => $row['mobile'] ?? $row['phone'],
+                'mobile' => $row['phone'],
                 'phone_normalized' => $canonical,
                 'address' => $row['address'] ?? ($existing->address ?? null),
+                // Industry category, shared as business_type on both systems;
+                // keep the existing value when the push omits it.
+                'business_type' => $row['business_type'] ?? ($existing->business_type ?? null),
             ];
 
             // Only set email when it won't trip the unique index on another row.
