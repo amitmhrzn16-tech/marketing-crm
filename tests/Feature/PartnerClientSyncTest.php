@@ -87,6 +87,23 @@ class PartnerClientSyncTest extends TestCase
         $this->assertSame('shared@x.test', Client::where('phone_normalized', '9804445555')->value('email'));
     }
 
+    public function test_inbound_stores_business_type(): void
+    {
+        Http::fake();
+
+        $this->postClients([
+            ['name' => 'Typed Vendor', 'phone' => '9808881111', 'business_type' => 'Restaurant'],
+        ])->assertOk()->assertJson(['created' => 1]);
+
+        $this->assertSame('Restaurant', Client::firstOrFail()->business_type);
+
+        // A push without business_type must not wipe the stored value.
+        $this->postClients([['name' => 'Typed Vendor', 'phone' => '9808881111']])
+            ->assertOk()->assertJson(['updated' => 1]);
+
+        $this->assertSame('Restaurant', Client::firstOrFail()->fresh()->business_type);
+    }
+
     public function test_inbound_rejects_bad_token(): void
     {
         Http::fake();
@@ -103,6 +120,7 @@ class PartnerClientSyncTest extends TestCase
             'name' => 'New Lead',
             'mobile' => '+977 9808889999',
             'email' => 'lead@x.test',
+            'business_type' => 'Retail',
         ]);
 
         Http::assertSent(function (ClientRequest $r) {
@@ -111,7 +129,8 @@ class PartnerClientSyncTest extends TestCase
             return $r->url() === self::VENDORS_URL
                 && $r->hasHeader('Authorization', 'Bearer acc-token')
                 && $row['name'] === 'New Lead'
-                && $row['phone'] === '+977 9808889999';
+                && $row['phone'] === '+977 9808889999'
+                && $row['business_type'] === 'Retail';
         });
     }
 }

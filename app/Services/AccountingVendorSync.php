@@ -19,8 +19,9 @@ use Illuminate\Support\Facades\Log;
  * is set — it never throws into the caller (a client save must succeed even if
  * accounting is down).
  *
- * Only the safe common subset is shared (name, mobile, email, address) — CRM
- * fields (status, KYC, revenue, socials) never leave marketing.
+ * Only the safe common subset is shared (name, mobile, email, address,
+ * business_type) — CRM fields (status, KYC, revenue, socials) never leave
+ * marketing.
  */
 class AccountingVendorSync
 {
@@ -60,6 +61,7 @@ class AccountingVendorSync
                 'phone' => $c->mobile,
                 'email' => $c->email,
                 'address' => $c->address,
+                'business_type' => $c->business_type,
             ])->all(),
         ];
 
