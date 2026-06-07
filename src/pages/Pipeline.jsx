@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { fmtNpr } from "../lib/money";
 import { useAuth } from "../context/AuthContext.jsx";
+import ImportLeadsDialog from "../components/ImportLeadsDialog.jsx";
 
 const COLUMNS = [
   { key: "new",       label: "New" },
@@ -20,6 +21,7 @@ export default function Pipeline() {
   const [error, setError]     = useState("");
   const [draggingId, setDraggingId] = useState(null);
   const [dropTarget, setDropTarget] = useState(null);
+  const [showImport, setShowImport] = useState(false);
 
   const detailBase = user.role === "admin" ? "/admin/leads" : "/sales_marketing/leads";
 
@@ -79,8 +81,23 @@ export default function Pipeline() {
             Drag leads between columns to change their status.
           </p>
         </div>
-        {error && <span className="text-sm text-rose-600 dark:text-rose-400">{error}</span>}
+        <div className="flex items-center gap-3">
+          {error && <span className="text-sm text-rose-600 dark:text-rose-400">{error}</span>}
+          <button
+            onClick={() => setShowImport(true)}
+            className="rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700/50 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+          >
+            Import CSV/XLSX
+          </button>
+        </div>
       </header>
+
+      {showImport && (
+        <ImportLeadsDialog
+          onClose={() => setShowImport(false)}
+          onImported={() => load()}
+        />
+      )}
 
       {loading ? (
         <p className="text-sm text-slate-500 dark:text-slate-500">Loading…</p>
