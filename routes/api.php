@@ -114,10 +114,12 @@ Route::middleware('auth:sanctum')->group(function () {
     */
     Route::middleware(EnsureRole::class . ':' . UserRole::Admin->value . ',' . UserRole::SalesMarketing->value)
         ->group(function () {
-            Route::get   ('/leads',           [LeadController::class, 'index']);
-            Route::post  ('/leads',           [LeadController::class, 'store']);
-            Route::get   ('/leads/{lead}',    [LeadController::class, 'show']);
-            Route::patch ('/leads/{lead}',    [LeadController::class, 'update']);
+            Route::get   ('/leads',                  [LeadController::class, 'index']);
+            Route::post  ('/leads',                  [LeadController::class, 'store']);
+            Route::post  ('/leads/import',           [LeadController::class, 'import']);
+            Route::get   ('/leads/import/sample',    [LeadController::class, 'importSample']);
+            Route::get   ('/leads/{lead}',           [LeadController::class, 'show']);
+            Route::patch ('/leads/{lead}',           [LeadController::class, 'update']);
             Route::post  ('/leads/{lead}/parcels/sync', [LeadController::class, 'syncParcels']);
             Route::post  ('/leads/{lead}/whatsapp',     [LeadController::class, 'quickChat']);
             Route::post  ('/leads/{lead}/convert-to-client', [LeadController::class, 'convertToClient']);

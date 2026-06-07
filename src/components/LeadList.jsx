@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { fmtNpr } from "../lib/money";
+import ImportLeadsDialog from "./ImportLeadsDialog.jsx";
 
 const PER_PAGE = 20;
 
@@ -26,6 +27,7 @@ export default function LeadList() {
   const [q, setQ]             = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
+  const [showImport, setShowImport] = useState(false);
 
   // Reset to page 1 when filters change
   useEffect(() => { setPage(1); }, [status, source, dateFrom, dateTo, q]);
@@ -70,10 +72,25 @@ export default function LeadList() {
     <div className="space-y-4 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Leads</h2>
-        <div className="text-xs text-slate-500 dark:text-slate-500">
-          {meta.total > 0 ? `Showing ${meta.from}–${meta.to} of ${meta.total}` : "No leads"}
+        <div className="flex items-center gap-3">
+          <div className="text-xs text-slate-500 dark:text-slate-500">
+            {meta.total > 0 ? `Showing ${meta.from}–${meta.to} of ${meta.total}` : "No leads"}
+          </div>
+          <button
+            onClick={() => setShowImport(true)}
+            className="rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700/50 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+          >
+            Import CSV/XLSX
+          </button>
         </div>
       </div>
+
+      {showImport && (
+        <ImportLeadsDialog
+          onClose={() => setShowImport(false)}
+          onImported={() => load()}
+        />
+      )}
 
       <div className="flex flex-wrap items-end gap-2 rounded-xl border border-slate-200 bg-white p-3 dark:border-slate-800 dark:bg-slate-900/40">
         <Field label="Search">

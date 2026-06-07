@@ -14,6 +14,7 @@ use App\Services\SlackNotifier;
 use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class LeadController extends Controller
 {
@@ -203,5 +204,125 @@ class LeadController extends Controller
         );
 
         return response()->json($resp);
+    }
+
+    /**
+     * Bulk import leads from .csv or .xlsx. Header row required.
+     * Recognized columns (case-insensitive):
+     *   name (required), phone (required), email (optional),
+     *   source, source_handle, profile_url, status, notes,
+     *   city, country, location_label, scrape_keyword.
+     * Duplicates by email (when present), otherwise phone — updated instead of inserted.
+     */
+    public function import(Request $request): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:csv,txt,xlsx,xls|max:10240',
+        ]);
+
+        $rows = ClientController::readRowsPublic($request->file('file'));
+        if (count($rows) < 2) {
+            return response()->json(['message' => 'File has no data rows.'], 422);
+        }
+
+        $headers = array_map(fn ($h) => strtolower(trim((string) $h)), $rows[0]);
+        array_shift($rows);
+
+        $allowed = [
+            'name', 'email', 'phone',
+            'source', 'source_handle', 'profile_url',
+            'status', 'notes',
+            'city', 'country', 'location_label', 'scrape_keyword',
+        ];
+        $statusValues = array_column(LeadStatus::cases(), 'value');
+
+        $created = 0; $updated = 0; $skipped = 0; $errors = [];
+
+        foreach ($rows as $i => $row) {
+            $assoc = [];
+            foreach ($headers as $idx => $h) {
+                if (in_array($h, $allowed, true)) {
+                    $v = isset($row[$idx]) ? trim((string) $row[$idx]) : null;
+                    $assoc[$h] = ($v === '' ? null : $v);
+                }
+            }
+
+            if (empty($assoc['name']) || empty($assoc['phone'])) {
+                $errors[] = "Row " . ($i + 2) . ": name and phone are required.";
+                $skipped++;
+                continue;
+            }
+
+            if (empty($assoc['status']) || !in_array(strtolower($assoc['status']), $statusValues, true)) {
+                $assoc['status'] = LeadStatus::New->value;
+            } else {
+                $assoc['status'] = strtolower($assoc['status']);
+            }
+
+            if (!empty($assoc['source'])) {
+                $assoc['source'] = strtolower($assoc['source']);
+            }
+
+            try {
+                $existing = Lead::where(function ($q) use ($assoc) {
+                    if (!empty($assoc['email'])) {
+                        $q->where('email', $assoc['email']);
+                    }
+                    $q->orWhere('phone', $assoc['phone']);
+                })->first();
+
+                if ($existing) {
+                    $existing->fill($assoc)->save();
+                    $updated++;
+                } else {
+                    Lead::create($assoc);
+                    $created++;
+                }
+            } catch (\Throwable $e) {
+                $errors[] = "Row " . ($i + 2) . ": " . $e->getMessage();
+                $skipped++;
+            }
+        }
+
+        return response()->json([
+            'created'    => $created,
+            'updated'    => $updated,
+            'skipped'    => $skipped,
+            'errors'     => array_slice($errors, 0, 20),
+            'total_rows' => count($rows),
+        ]);
+    }
+
+    /**
+     * Download a sample CSV showing the expected columns for /api/leads/import.
+     */
+    public function importSample(): HttpResponse
+    {
+        $headers = [
+            'name', 'phone', 'email',
+            'source', 'source_handle', 'profile_url',
+            'status', 'notes',
+            'city', 'country', 'location_label', 'scrape_keyword',
+        ];
+        $samples = [
+            ['Ramesh Kumar',    '+9779801234567', 'ramesh@example.com',  'instagram', '@ramesh.k', 'https://instagram.com/ramesh.k',  'new',       'Asked about COD rates', 'Kathmandu', 'Nepal', 'Kathmandu, NP', 'logistics nepal'],
+            ['Sita Sharma',     '+9779812345678', '',                    'tiktok',    '@sita.s',   'https://tiktok.com/@sita.s',      'contacted', 'DM sent on Monday',     'Pokhara',   'Nepal', 'Pokhara, NP',   ''],
+            ['Bishal Adhikari', '+9779823456789', 'bishal@example.com',  'facebook',  '',          'https://facebook.com/bishal',     'qualified', '',                      '',          'Nepal', '',              ''],
+            ['Anita Thapa',     '+9779834567890', '',                    'maps',      '',          '',                                'new',       'Walk-in inquiry',       'Lalitpur',  'Nepal', 'Patan Dhoka',   'electronics shop'],
+        ];
+
+        $fh = fopen('php://temp', 'w+');
+        fputcsv($fh, $headers);
+        foreach ($samples as $row) {
+            fputcsv($fh, $row);
+        }
+        rewind($fh);
+        $csv = stream_get_contents($fh);
+        fclose($fh);
+
+        return response($csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="leads-sample.csv"',
+        ]);
     }
 }
