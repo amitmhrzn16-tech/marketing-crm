@@ -149,6 +149,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get   ('/clients/{client}/activities',         [ClientController::class, 'activities']);
 
             Route::get   ('/clients/{client}/attachments',                [ClientController::class, 'attachments']);
+            Route::get   ('/clients/{client}/attachments/{attachment}',   [ClientController::class, 'downloadAttachment']);
             Route::post  ('/clients/{client}/attachments',                [ClientController::class, 'uploadAttachment']);
             Route::delete('/clients/{client}/attachments/{attachment}',   [ClientController::class, 'deleteAttachment']);
 

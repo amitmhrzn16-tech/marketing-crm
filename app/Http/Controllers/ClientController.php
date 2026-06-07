@@ -276,6 +276,25 @@ class ClientController extends Controller
         );
     }
 
+    /**
+     * Stream an attachment back to the SPA. Served under /api (so the web.php
+     * SPA catch-all never intercepts it) and read straight from the public disk
+     * via PHP — so it works regardless of the public/storage symlink, APP_URL,
+     * or web-server static-file config. Inline disposition so PDFs/images open
+     * in the browser tab.
+     */
+    public function downloadAttachment(Client $client, ClientAttachment $attachment): \Symfony\Component\HttpFoundation\StreamedResponse
+    {
+        abort_if($attachment->client_id !== $client->id, 404);
+
+        $disk = Storage::disk('public');
+        abort_unless($attachment->path && $disk->exists($attachment->path), 404);
+
+        return $disk->response($attachment->path, $attachment->original_name, [
+            'Content-Type' => $attachment->mime ?: 'application/octet-stream',
+        ]);
+    }
+
     public function uploadAttachment(Request $request, Client $client): JsonResponse
     {
         $request->validate([

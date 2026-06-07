@@ -105,6 +105,19 @@ export default function ClientDetail() {
     setAttachments((prev) => prev.filter((a) => a.id !== attId));
   }
 
+  // Fetch through /api (carries the auth token, bypasses the SPA catch-all and
+  // the /storage symlink) and open the file via a blob URL.
+  async function viewAttachment(attId) {
+    const token = localStorage.getItem("crm_token");
+    const res = await fetch(`/api/clients/${id}/attachments/${attId}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    if (!res.ok) throw new Error("Could not open attachment");
+    const url = URL.createObjectURL(await res.blob());
+    window.open(url, "_blank", "noopener");
+    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  }
+
   async function runTrigger(triggerId) {
     await api.post(`/clients/${id}/triggers/${triggerId}/run`);
     const [c, act] = await Promise.all([
@@ -231,7 +244,7 @@ export default function ClientDetail() {
 
         <Comments items={comments} onAdd={addComment} onDelete={deleteComment} me={user} />
 
-        <Attachments items={attachments} onUpload={uploadFile} onDelete={removeAttachment} me={user} />
+        <Attachments items={attachments} onUpload={uploadFile} onDelete={removeAttachment} onView={viewAttachment} me={user} />
 
         <Triggers triggers={triggers} onRun={runTrigger} lastTriggerType={client.last_trigger_type} lastTriggerSent={client.last_trigger_sent} />
       </div>
@@ -476,9 +489,15 @@ function Remarks({ value, onSave }) {
   );
 }
 
-function Attachments({ items, onUpload, onDelete, me }) {
+function Attachments({ items, onUpload, onDelete, onView, me }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr]   = useState("");
+
+  async function view(attId) {
+    setErr("");
+    try { await onView(attId); }
+    catch (e) { setErr(e.message); }
+  }
   const ref = (() => { let r; return (el) => { if (el) r = el; else return r; }; })();
 
   async function pick(e) {
@@ -506,9 +525,9 @@ function Attachments({ items, onUpload, onDelete, me }) {
             {items.map((a) => (
               <li key={a.id} className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950/40">
                 <div className="min-w-0 flex-1">
-                  <a href={a.url} target="_blank" rel="noreferrer" className="truncate font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                  <button onClick={() => view(a.id)} className="block max-w-full truncate text-left font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
                     {a.original_name}
-                  </a>
+                  </button>
                   <div className="text-xs text-slate-500 dark:text-slate-500">
                     {fmtBytes(a.size_bytes)} · {a.user?.name ?? "System"} · {new Date(a.created_at).toLocaleDateString()}
                   </div>
