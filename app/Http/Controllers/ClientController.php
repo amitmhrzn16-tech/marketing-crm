@@ -149,8 +149,8 @@ class ClientController extends Controller
                     $assoc[$h] = isset($row[$idx]) ? trim((string) $row[$idx]) : null;
                 }
             }
-            if (empty($assoc['name']) || empty($assoc['mobile']) || empty($assoc['email'])) {
-                $errors[] = "Row " . ($i + 2) . ": name, mobile, and email are required.";
+            if (empty($assoc['name']) || empty($assoc['mobile'])) {
+                $errors[] = "Row " . ($i + 2) . ": name and mobile are required.";
                 $skipped++;
                 continue;
             }
@@ -167,7 +167,12 @@ class ClientController extends Controller
             }
 
             try {
-                $existing = Client::where('email', $assoc['email'])->orWhere('mobile', $assoc['mobile'])->first();
+                $existing = Client::where(function ($q) use ($assoc) {
+                    if (!empty($assoc['email'])) {
+                        $q->where('email', $assoc['email']);
+                    }
+                    $q->orWhere('mobile', $assoc['mobile']);
+                })->first();
                 if ($existing) {
                     $existing->fill($assoc)->save();
                     $updated++;
