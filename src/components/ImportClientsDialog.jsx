@@ -41,11 +41,11 @@ export default function ImportClientsDialog({ onClose, onImported }) {
 
         <div className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600 dark:border-slate-800 dark:bg-slate-950/40 dark:text-slate-400">
           <div className="mb-1 font-semibold text-slate-900 dark:text-slate-100">Expected columns (case-insensitive)</div>
-          <p>Required: <code>name</code>, <code>mobile</code>, <code>email</code></p>
+          <p>Required: <code>name</code>, <code>mobile</code></p>
           <p className="mt-1">
-            Optional: address, business_type, status <em>(New/In-Progress/Added)</em>, priority <em>(Low/Medium/High/Urgent)</em>, total_sale_value, expected_annual_revenue, projected_sales, pan_number, citizenship_id, website, facebook_url, instagram_url, linkedin_url, twitter_url, remarks
+            Optional: email, address, business_type, status <em>(New/In-Progress/Added)</em>, priority <em>(Low/Medium/High/Urgent)</em>, total_sale_value, expected_annual_revenue, projected_sales, pan_number, citizenship_id, website, facebook_url, instagram_url, linkedin_url, twitter_url, remarks
           </p>
-          <p className="mt-1">Duplicates (by <code>email</code> or <code>mobile</code>) are updated instead of inserted.</p>
+          <p className="mt-1">Duplicates (by <code>email</code> when present, otherwise <code>mobile</code>) are updated instead of inserted.</p>
         </div>
 
         <input
