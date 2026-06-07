@@ -73,6 +73,11 @@ if [[ ! -f .env ]]; then
 
                                                                                   php artisan migrate --force
 
+                                                                                  # Ensure public/storage symlink exists so /storage/* asset URLs (e.g.
+                                                                                  # client attachments) resolve instead of falling through to the SPA
+                                                                                  # catch-all as "page not found". Idempotent; never aborts the deploy.
+                                                                                  php artisan storage:link || true
+
                                                                                   php artisan db:seed --force
 
                                                                                   php artisan optimize:clear
