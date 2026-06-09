@@ -9,11 +9,15 @@ use App\Enums\ParcelSyncMode;
 use App\Models\Client;
 use App\Models\ClientActivity;
 use App\Models\Lead;
+use App\Models\LeadActivity;
+use App\Models\LeadAttachment;
+use App\Models\LeadComment;
 use App\Services\LogisticsService;
 use App\Services\SlackNotifier;
 use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class LeadController extends Controller
@@ -68,6 +72,14 @@ class LeadController extends Controller
             'status' => LeadStatus::New,
         ]);
 
+        LeadActivity::create([
+            'lead_id'    => $lead->id,
+            'user_id'    => $request->user()?->id,
+            'type'       => 'created',
+            'to_value'   => $lead->name,
+            'created_at' => now(),
+        ]);
+
         app(SlackNotifier::class)->notifyLead('lead.created', $lead);
 
         return response()->json($lead, 201);
@@ -89,9 +101,38 @@ class LeadController extends Controller
             'notes'            => 'sometimes|nullable|string',
         ]);
 
-        $lead->update($data);
+        // Capture before-values for fields we want to log changes on.
+        $tracked  = ['status', 'assigned_to', 'parcel_sync_mode'];
+        $original = $lead->only($tracked);
 
-        return response()->json($lead->fresh());
+        $lead->update($data);
+        $lead->refresh();
+
+        foreach ($tracked as $field) {
+            if (!array_key_exists($field, $data)) continue;
+            $before = $original[$field] ?? null;
+            $after  = $lead->getAttribute($field);
+            $b = is_object($before) ? ($before->value ?? (string) $before) : (string) $before;
+            $a = is_object($after)  ? ($after->value  ?? (string) $after)  : (string) $after;
+            if ($b === $a) continue;
+
+            LeadActivity::create([
+                'lead_id'    => $lead->id,
+                'user_id'    => $request->user()?->id,
+                'type'       => match ($field) {
+                    'status'           => 'status_changed',
+                    'assigned_to'      => 'assigned',
+                    'parcel_sync_mode' => 'parcel_mode_changed',
+                    default            => 'edited',
+                },
+                'field'      => $field,
+                'from_value' => $b,
+                'to_value'   => $a,
+                'created_at' => now(),
+            ]);
+        }
+
+        return response()->json($lead->fresh(['owner:id,name,avatar_url']));
     }
 
     public function syncParcels(Lead $lead): JsonResponse
@@ -325,5 +366,167 @@ class LeadController extends Controller
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="leads-sample.csv"',
         ]);
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // Comments
+    // ────────────────────────────────────────────────────────────────
+
+    public function comments(Lead $lead): JsonResponse
+    {
+        return response()->json(
+            $lead->comments()->with('user:id,name,email')->get()
+        );
+    }
+
+    public function addComment(Request $request, Lead $lead): JsonResponse
+    {
+        $data = $request->validate(['body' => 'required|string|max:4000']);
+
+        $c = LeadComment::create([
+            'lead_id' => $lead->id,
+            'user_id' => $request->user()->id,
+            'body'    => $data['body'],
+        ]);
+
+        LeadActivity::create([
+            'lead_id'    => $lead->id,
+            'user_id'    => $request->user()->id,
+            'type'       => 'comment_added',
+            'to_value'   => \Illuminate\Support\Str::limit($data['body'], 80),
+            'created_at' => now(),
+        ]);
+
+        return response()->json($c->load('user:id,name,email'), 201);
+    }
+
+    public function deleteComment(Request $request, Lead $lead, LeadComment $comment): JsonResponse
+    {
+        abort_if($comment->lead_id !== $lead->id, 404);
+        abort_if(
+            $comment->user_id !== $request->user()->id && $request->user()->role?->value !== 'admin',
+            403,
+            'You can only delete your own comments.'
+        );
+        $comment->delete();
+        return response()->json(['ok' => true]);
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // Activities
+    // ────────────────────────────────────────────────────────────────
+
+    public function activities(Lead $lead): JsonResponse
+    {
+        return response()->json(
+            $lead->activities()->with('user:id,name,email')->limit(200)->get()
+        );
+    }
+
+    // ────────────────────────────────────────────────────────────────
+    // Attachments
+    // ────────────────────────────────────────────────────────────────
+
+    public function attachments(Lead $lead): JsonResponse
+    {
+        return response()->json(
+            $lead->attachments()->with('user:id,name,email')->get()
+        );
+    }
+
+    public function uploadAttachment(Request $request, Lead $lead): JsonResponse
+    {
+        $request->validate([
+            'file' => 'required|file|max:20480', // 20 MB
+        ]);
+
+        $file = $request->file('file');
+        $path = $file->store("lead-attachments/{$lead->id}", 'public');
+
+        $att = LeadAttachment::create([
+            'lead_id'       => $lead->id,
+            'user_id'       => $request->user()->id,
+            'original_name' => $file->getClientOriginalName(),
+            'path'          => $path,
+            'mime'          => $file->getMimeType(),
+            'size_bytes'    => $file->getSize(),
+        ]);
+
+        LeadActivity::create([
+            'lead_id'    => $lead->id,
+            'user_id'    => $request->user()->id,
+            'type'       => 'attachment_added',
+            'to_value'   => \Illuminate\Support\Str::limit($file->getClientOriginalName(), 80),
+            'created_at' => now(),
+        ]);
+
+        return response()->json($att->load('user:id,name,email'), 201);
+    }
+
+    /**
+     * Stream a lead attachment back to the SPA. Same pattern as
+     * ClientController::downloadAttachment: served under /api so the SPA
+     * catch-all doesn't intercept it, BinaryFileResponse for local disks,
+     * and any failure surfaces as JSON 500 with the real message.
+     */
+    public function downloadAttachment(Lead $lead, LeadAttachment $attachment)
+    {
+        abort_if($attachment->lead_id !== $lead->id, 404);
+
+        try {
+            $disk = Storage::disk('public');
+            abort_unless($attachment->path && $disk->exists($attachment->path), 404);
+
+            $mime = $attachment->mime ?: 'application/octet-stream';
+            $name = $attachment->original_name ?: basename($attachment->path);
+            $safeName = preg_replace('/[\r\n"]+/', '_', $name);
+            $disposition = 'inline; filename="' . $safeName . '"';
+
+            $adapter = $disk->getAdapter();
+            if ($adapter instanceof \League\Flysystem\Local\LocalFilesystemAdapter) {
+                $absolute = $disk->path($attachment->path);
+                if (!is_readable($absolute)) abort(404);
+                return response()->file($absolute, [
+                    'Content-Type'        => $mime,
+                    'Content-Disposition' => $disposition,
+                ]);
+            }
+
+            return $disk->response($attachment->path, $safeName, [
+                'Content-Type'        => $mime,
+                'Content-Disposition' => $disposition,
+            ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            \Log::error('lead attachment download failed', [
+                'lead_id'       => $lead->id,
+                'attachment_id' => $attachment->id,
+                'path'          => $attachment->path,
+                'error'         => $e->getMessage(),
+                'trace'         => $e->getTraceAsString(),
+            ]);
+            return response()->json([
+                'message' => 'Attachment download failed: ' . $e->getMessage(),
+                'type'    => class_basename($e),
+            ], 500);
+        }
+    }
+
+    public function deleteAttachment(Request $request, Lead $lead, LeadAttachment $attachment): JsonResponse
+    {
+        abort_if($attachment->lead_id !== $lead->id, 404);
+        abort_if(
+            $attachment->user_id !== $request->user()->id && $request->user()->role?->value !== 'admin',
+            403,
+            'You can only delete your own attachments.'
+        );
+
+        if ($attachment->path) {
+            Storage::disk('public')->delete($attachment->path);
+        }
+        $attachment->delete();
+
+        return response()->json(['ok' => true]);
     }
 }

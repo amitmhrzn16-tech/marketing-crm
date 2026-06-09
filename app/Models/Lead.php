@@ -8,6 +8,7 @@ use App\Enums\LeadStatus;
 use App\Enums\ParcelSyncMode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Lead extends Model
 {
@@ -40,6 +41,21 @@ class Lead extends Model
     public function owner()
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(LeadComment::class)->latest();
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(LeadActivity::class)->latest('created_at');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(LeadAttachment::class)->latest();
     }
 
     public function getProfitMarginAttribute(): float
