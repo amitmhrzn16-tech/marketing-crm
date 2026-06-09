@@ -112,7 +112,14 @@ export default function ClientDetail() {
     const res = await fetch(`/api/clients/${id}/attachments/${attId}`, {
       headers: { Authorization: `Bearer ${token}` },
     });
-    if (!res.ok) throw new Error("Could not open attachment");
+    if (!res.ok) {
+      let detail = `${res.status} ${res.statusText}`;
+      try {
+        const body = await res.clone().json();
+        if (body?.message) detail = body.message;
+      } catch { /* not JSON */ }
+      throw new Error(`Could not open attachment: ${detail}`);
+    }
     const url = URL.createObjectURL(await res.blob());
     window.open(url, "_blank", "noopener");
     setTimeout(() => URL.revokeObjectURL(url), 60_000);

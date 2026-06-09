@@ -282,17 +282,57 @@ class ClientController extends Controller
      * via PHP — so it works regardless of the public/storage symlink, APP_URL,
      * or web-server static-file config. Inline disposition so PDFs/images open
      * in the browser tab.
+     *
+     * Returns BinaryFileResponse for local-disk files (handled cleanly by
+     * Symfony's X-Sendfile-compatible path) and falls back to a buffered
+     * response for non-local disks. Exceptions are reported as JSON so the
+     * SPA can show a useful error instead of an opaque 500.
      */
-    public function downloadAttachment(Client $client, ClientAttachment $attachment): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function downloadAttachment(Client $client, ClientAttachment $attachment)
     {
         abort_if($attachment->client_id !== $client->id, 404);
 
-        $disk = Storage::disk('public');
-        abort_unless($attachment->path && $disk->exists($attachment->path), 404);
+        try {
+            $disk = Storage::disk('public');
+            abort_unless($attachment->path && $disk->exists($attachment->path), 404);
 
-        return $disk->response($attachment->path, $attachment->original_name, [
-            'Content-Type' => $attachment->mime ?: 'application/octet-stream',
-        ]);
+            $mime = $attachment->mime ?: 'application/octet-stream';
+            $name = $attachment->original_name ?: basename($attachment->path);
+            $safeName = preg_replace('/[\r\n"]+/', '_', $name);
+            $disposition = 'inline; filename="' . $safeName . '"';
+
+            // Local-disk fast path: stream via BinaryFileResponse so nginx/apache
+            // sendfile and Range requests work, and PHP doesn't have to buffer.
+            $adapter = $disk->getAdapter();
+            if ($adapter instanceof \League\Flysystem\Local\LocalFilesystemAdapter) {
+                $absolute = $disk->path($attachment->path);
+                if (!is_readable($absolute)) abort(404);
+                return response()->file($absolute, [
+                    'Content-Type'        => $mime,
+                    'Content-Disposition' => $disposition,
+                ]);
+            }
+
+            // Non-local disk: fall back to streamed download.
+            return $disk->response($attachment->path, $safeName, [
+                'Content-Type'        => $mime,
+                'Content-Disposition' => $disposition,
+            ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            \Log::error('attachment download failed', [
+                'client_id'     => $client->id,
+                'attachment_id' => $attachment->id,
+                'path'          => $attachment->path,
+                'error'         => $e->getMessage(),
+                'trace'         => $e->getTraceAsString(),
+            ]);
+            return response()->json([
+                'message' => 'Attachment download failed: ' . $e->getMessage(),
+                'type'    => class_basename($e),
+            ], 500);
+        }
     }
 
     public function uploadAttachment(Request $request, Client $client): JsonResponse
