@@ -208,7 +208,7 @@ export default function AutomationBuilder() {
   }
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-8 p-4 sm:p-6">
       <header>
         <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Automation Builder</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">

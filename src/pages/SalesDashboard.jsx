@@ -15,7 +15,7 @@ export default function SalesDashboard() {
   }, []);
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-8 p-4 sm:p-6">
       <header>
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Pipeline overview</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -23,7 +23,7 @@ export default function SalesDashboard() {
         </p>
       </header>
 
-      <section className="grid gap-4 md:grid-cols-4">
+      <section className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Leads (page)" value={stats.total} />
         <Kpi label="Qualified"    value={stats.byStatus.qualified ?? 0} />
         <Kpi label="Converted"    value={stats.byStatus.converted ?? 0} accent="emerald" />

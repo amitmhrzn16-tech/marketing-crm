@@ -46,14 +46,21 @@ function titleFor(pathname) {
   return base ? TITLES[base] : "CRM";
 }
 
-export default function TopBar() {
+export default function TopBar({ onMenu = () => {} }) {
   const { user } = useAuth();
   const { pathname } = useLocation();
 
   return (
-    <header className="sticky top-0 z-20 flex h-14 items-center justify-between border-b border-slate-200 bg-white/80 px-6 backdrop-blur dark:border-slate-800 dark:bg-slate-950/70">
-      <div>
-        <h1 className="text-base font-semibold text-slate-900 dark:text-slate-100">
+    <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur dark:border-slate-800 dark:bg-slate-950/70 sm:px-6">
+      <div className="flex min-w-0 items-center gap-2">
+        <button
+          onClick={onMenu}
+          className="grid h-9 w-9 shrink-0 place-items-center rounded-md text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800 lg:hidden"
+          aria-label="Open menu"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12h18M3 6h18M3 18h18" /></svg>
+        </button>
+        <h1 className="truncate text-base font-semibold text-slate-900 dark:text-slate-100">
           {titleFor(pathname)}
         </h1>
       </div>

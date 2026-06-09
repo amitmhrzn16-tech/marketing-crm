@@ -35,7 +35,7 @@ export default function MessagesPage() {
   }
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Messages</h2>
@@ -80,6 +80,7 @@ export default function MessagesPage() {
       {loading && <p className="text-sm text-slate-500 dark:text-slate-500">Loading…</p>}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk">
+        <div className="table-scroll">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
@@ -113,6 +114,7 @@ export default function MessagesPage() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

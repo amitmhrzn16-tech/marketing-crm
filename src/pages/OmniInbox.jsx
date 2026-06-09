@@ -76,8 +76,8 @@ export default function OmniInbox() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)]">
-      <aside className="flex w-80 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
+    <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-3.5rem)]">
+      <aside className="flex w-full lg:w-80 lg:shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
         <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-100">
           Omni Inbox
         </div>

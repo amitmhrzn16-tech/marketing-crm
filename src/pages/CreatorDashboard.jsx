@@ -85,7 +85,7 @@ export default function CreatorDashboard() {
   const target    = targets[0];
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-8 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Today</h2>
@@ -318,7 +318,7 @@ function InstagramSection({ ig, loading, error, onRefresh, onSetOwn, onAddCompet
         <div className="md:col-span-2">
           <h4 className="mb-2 text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-500">Competitors</h4>
           {ig.competitors?.length ? (
-            <div className="overflow-x-auto rounded-md border border-slate-200 dark:border-slate-800">
+            <div className="overflow-x-auto -mx-4 sm:mx-0 rounded-md border border-slate-200 dark:border-slate-800">
               <table className="w-full text-sm">
                 <thead className="bg-slate-50 text-left text-[11px] uppercase tracking-wide text-slate-500 dark:bg-slate-900 dark:text-slate-400">
                   <tr>
