@@ -17,7 +17,7 @@ export default function Clients() {
   const [q, setQ]             = useState("");
   const [status, setStatus]   = useState("");
   const [priority, setPriority] = useState("");
-  const [assignedTo, setAssignedTo] = useState("");
+  const [createdBy, setCreatedBy] = useState("");
   const [users, setUsers]     = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
@@ -33,7 +33,7 @@ export default function Clients() {
     const id = setTimeout(load, 200);
     return () => clearTimeout(id);
     // eslint-disable-next-line
-  }, [q, status, priority, assignedTo]);
+  }, [q, status, priority, createdBy]);
 
   useEffect(() => {
     api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
@@ -43,10 +43,10 @@ export default function Clients() {
     setLoading(true); setError("");
     try {
       const p = new URLSearchParams();
-      if (q)          p.set("q", q);
-      if (status)     p.set("status", status);
-      if (priority)   p.set("priority", priority);
-      if (assignedTo) p.set("assigned_user_id", assignedTo);
+      if (q)         p.set("q", q);
+      if (status)    p.set("status", status);
+      if (priority)  p.set("priority", priority);
+      if (createdBy) p.set("created_by", createdBy);
       const r = await api.get(`/clients?${p}`);
       setRows(r.data ?? []);
     } catch (e) { setError(e.message); }
@@ -88,7 +88,7 @@ export default function Clients() {
             {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
           </select>
           <select
-            value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}
+            value={createdBy} onChange={(e) => setCreatedBy(e.target.value)}
             className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">All users</option>
@@ -178,7 +178,7 @@ export default function Clients() {
                   </div>
                 </Td>
                 <Td className="whitespace-nowrap text-slate-600 dark:text-slate-400">
-                  {c.assigned_user?.name ?? "—"}
+                  {c.creator?.name ?? "—"}
                 </Td>
                 <Td className="text-slate-500 dark:text-slate-500">
                   {c.onboarding_date ? new Date(c.onboarding_date).toLocaleDateString() : "—"}

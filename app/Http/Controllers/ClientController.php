@@ -31,11 +31,14 @@ class ClientController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $q = Client::query()->with('assignedUser:id,name,email')->orderByDesc('id');
+        $q = Client::query()
+            ->with(['assignedUser:id,name,email', 'creator:id,name,avatar_url'])
+            ->orderByDesc('id');
 
         if ($s = $request->query('status'))   $q->where('status', $s);
         if ($p = $request->query('priority')) $q->where('priority', $p);
         if ($u = $request->query('assigned_user_id')) $q->where('assigned_user_id', $u);
+        if ($c = $request->query('created_by'))       $q->where('created_by', $c);
         if ($kw = $request->query('q')) {
             $q->where(fn ($w) => $w
                 ->where('name',   'like', "%{$kw}%")
@@ -49,14 +52,14 @@ class ClientController extends Controller
 
     public function show(Client $client): JsonResponse
     {
-        $client->load('assignedUser:id,name,email');
+        $client->load(['assignedUser:id,name,email', 'creator:id,name,avatar_url']);
         return response()->json($client);
     }
 
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request, creating: true);
-        $client = Client::create($data);
+        $client = Client::create($data + ['created_by' => $request->user()?->id]);
 
         ClientActivity::create([
             'client_id'  => $client->id,
@@ -68,7 +71,13 @@ class ClientController extends Controller
 
         app(SlackNotifier::class)->notifyClient('client.created', $client);
 
-        return response()->json($client->fresh('assignedUser'), 201);
+        return response()->json(
+            $client->fresh()->load([
+                'assignedUser:id,name,email',
+                'creator:id,name,avatar_url',
+            ]),
+            201
+        );
     }
 
     public function update(Request $request, Client $client): JsonResponse
@@ -141,6 +150,7 @@ class ClientController extends Controller
         ];
 
         $created = 0; $updated = 0; $skipped = 0; $errors = [];
+        $userId  = $request->user()?->id;
 
         foreach ($rows as $i => $row) {
             $assoc = [];
@@ -177,7 +187,7 @@ class ClientController extends Controller
                     $existing->fill($assoc)->save();
                     $updated++;
                 } else {
-                    Client::create($assoc);
+                    Client::create($assoc + ['created_by' => $userId]);
                     $created++;
                 }
             } catch (\Throwable $e) {
