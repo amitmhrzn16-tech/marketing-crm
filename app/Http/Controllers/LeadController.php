@@ -25,6 +25,7 @@ class LeadController extends Controller
         $leads = Lead::query()
             ->when($request->string('status')->toString(), fn ($q, $s) => $q->where('status', $s))
             ->when($request->string('source')->toString(), fn ($q, $s) => $q->where('source', $s))
+            ->when($request->integer('assigned_to'),       fn ($q, $u) => $q->where('assigned_to', $u))
             ->when($request->string('date_from')->toString(), fn ($q, $s) => $q->whereDate('created_at', '>=', $s))
             ->when($request->string('date_to')->toString(),   fn ($q, $s) => $q->whereDate('created_at', '<=', $s))
             ->when($request->string('q')->toString(), fn ($q, $s) =>
