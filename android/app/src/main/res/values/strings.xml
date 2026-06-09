@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Packrs CRM</string>
+    <string name="title_activity_main">Packrs CRM</string>
+    <string name="package_name">com.packrs.crm</string>
+    <string name="custom_url_scheme">com.packrs.crm</string>
+</resources>

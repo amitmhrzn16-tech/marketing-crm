@@ -53,7 +53,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
 
   return (
     <div className="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-slate-950/40 p-4 pt-[5vh] pb-[5vh] backdrop-blur-sm">
-      <div className="w-full max-w-3xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-800 dark:bg-slate-900 dark:shadow-cardDk">
+      <div className="w-full max-w-3xl mx-4 max-h-[90vh] overflow-y-auto space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-800 dark:bg-slate-900 dark:shadow-cardDk">
         {/* ─── Header ─── */}
         <header className="flex items-start justify-between gap-3 border-b border-slate-200 pb-3 dark:border-slate-800">
           <div>

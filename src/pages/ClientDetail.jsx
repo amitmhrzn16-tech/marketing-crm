@@ -138,7 +138,7 @@ export default function ClientDetail() {
     Number(client.projected_sales ?? 0);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <div>
         <Link to={backTo} className="text-sm text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400">
           ← All clients

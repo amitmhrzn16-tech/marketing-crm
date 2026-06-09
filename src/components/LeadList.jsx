@@ -69,7 +69,7 @@ export default function LeadList() {
   const hasFilters = status || source || dateFrom || dateTo || q;
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Leads</h2>
         <div className="flex items-center gap-3">
@@ -150,6 +150,7 @@ export default function LeadList() {
       {loading && <p className="text-sm text-slate-500 dark:text-slate-500">Loading…</p>}
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk">
+        <div className="table-scroll">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
@@ -190,6 +191,7 @@ export default function LeadList() {
             )}
           </tbody>
         </table>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm">

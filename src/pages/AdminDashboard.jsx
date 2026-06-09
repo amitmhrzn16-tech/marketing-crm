@@ -55,7 +55,7 @@ export default function AdminDashboard() {
     .slice(0, 8);
 
   return (
-    <div className="space-y-8 p-6">
+    <div className="space-y-8 p-4 sm:p-6">
       <header>
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">CRM Overview</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -64,7 +64,7 @@ export default function AdminDashboard() {
       </header>
 
       {/* KPIs */}
-      <section className="grid gap-4 md:grid-cols-4">
+      <section className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
         <Kpi label="Total revenue" value={fmtNpr(totals.revenue_npr)} loading={loading} accent="emerald" />
         <Kpi label="Clients Added" value={totals.clients_added ?? 0} loading={loading} accent="emerald" />
         <Kpi label="Clients total" value={totals.clients_total ?? 0} loading={loading} />
@@ -235,6 +235,7 @@ function ContentPanel({ content, loading }) {
       </header>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+        <div className="table-scroll">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
@@ -263,6 +264,7 @@ function ContentPanel({ content, loading }) {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </section>
   );
@@ -295,6 +297,7 @@ function ExpensesPanel({ expenses, loading }) {
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         {/* Per-user table */}
         <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+          <div className="table-scroll">
           <table className="w-full text-sm">
             <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
               <tr>
@@ -317,6 +320,7 @@ function ExpensesPanel({ expenses, loading }) {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         {/* Approved by category */}
@@ -357,6 +361,7 @@ function UsagePanel({ usage, loading }) {
       </header>
 
       <div className="overflow-hidden rounded-lg border border-slate-200 dark:border-slate-800">
+        <div className="table-scroll">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
@@ -386,6 +391,7 @@ function UsagePanel({ usage, loading }) {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </section>
   );

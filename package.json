@@ -11,17 +11,26 @@
     "dev:frontend": "vite --port=5180 --strictPort",
     "build": "vite build",
     "build:frontend": "vite build",
+    "build:mobile": "vite build --mode mobile",
+    "cap:sync": "npm run build:mobile && cap sync android",
+    "apk": "npm run cap:sync && cd android && ./gradlew assembleDebug",
     "preview:frontend": "vite preview",
     "dev": "concurrently -n backend,queue,frontend -c yellow,blue,green \"npm run dev:backend\" \"npm run dev:queue\" \"npm run dev:frontend\"",
     "key:generate": "php artisan key:generate",
     "migrate": "php artisan migrate --seed"
   },
   "dependencies": {
+    "@capacitor/android": "^7.6.6",
+    "@capacitor/core": "^7.6.6",
+    "@capacitor/splash-screen": "^7.0.5",
+    "@capacitor/status-bar": "^7.0.6",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "react-router-dom": "^6.26.2"
   },
   "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^7.6.6",
     "@vitejs/plugin-react": "^4.3.1",
     "autoprefixer": "^10.4.20",
     "concurrently": "^9.2.1",

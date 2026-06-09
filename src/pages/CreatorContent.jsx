@@ -55,7 +55,7 @@ export default function CreatorContent() {
   }), [items]);
 
   return (
-    <div className="space-y-5 p-6">
+    <div className="space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Content</h2>

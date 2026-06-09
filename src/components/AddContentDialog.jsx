@@ -117,7 +117,7 @@ export default function AddContentDialog({ onClose, onCreated, defaultDate }) {
     <div className="fixed inset-0 z-30 flex items-start justify-center overflow-y-auto bg-slate-950/40 p-4 pt-[5vh] pb-[5vh] backdrop-blur-sm">
       <form
         onSubmit={submit}
-        className="w-full max-w-xl space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-800 dark:bg-slate-900 dark:shadow-cardDk"
+        className="w-full max-w-xl mx-4 max-h-[90vh] overflow-y-auto space-y-4 rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-800 dark:bg-slate-900 dark:shadow-cardDk"
       >
         <header className="flex items-start justify-between">
           <div>
@@ -223,7 +223,7 @@ export default function AddContentDialog({ onClose, onCreated, defaultDate }) {
           )}
           <ul className="space-y-2">
             {extraLinks.map((l, i) => (
-              <li key={i} className="grid grid-cols-[1fr_2fr_auto] gap-2">
+              <li key={i} className="grid grid-cols-1 sm:grid-cols-[1fr_2fr_auto] gap-2">
                 <input value={l.label} onChange={(e) => updateExtraLink(i, "label", e.target.value)}
                   placeholder="Label (e.g. Brief)" className={inputCls} />
                 <input type="url" value={l.url} onChange={(e) => updateExtraLink(i, "url", e.target.value)}
