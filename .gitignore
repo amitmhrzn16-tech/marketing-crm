@@ -34,6 +34,10 @@ pnpm-debug.log*
 **/public/build/
 **/public/hot
 
+# --- Capacitor / Android mobile build -----------------------------------
+dist-mobile/
+android/app/src/main/assets/public/
+
 # --- Editors & OS junk --------------------------------------------------
 .DS_Store
 Thumbs.db
@@ -45,3 +49,6 @@ Thumbs.db
 
 # --- Local backup directory we keep around for safety ------------------
 backend.scaffold-backup/
+
+# Root APK working copies (the hosted one lives in public/app/)
+/packrs-crm-*.apk

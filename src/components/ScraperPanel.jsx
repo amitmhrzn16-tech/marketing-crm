@@ -62,7 +62,7 @@ export default function ScraperPanel() {
   }, [runs.map((r) => r.id + r.status).join("|")]);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <header>
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Apify Scraper</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Keyword-based scraping of TikTok, Instagram, Facebook, and Google Maps via Apify actors.</p>

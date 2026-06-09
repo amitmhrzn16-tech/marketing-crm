@@ -111,7 +111,7 @@ export default function LeadProfile({ leadId }) {
   const margin = Number(state.margin).toFixed(1);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <header className="flex items-start justify-between gap-4 flex-wrap">
         <div>
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">{lead.name}</h2>
@@ -119,7 +119,7 @@ export default function LeadProfile({ leadId }) {
             {lead.email ?? "no email"} · {lead.phone ?? "no phone"} · source {lead.source ?? "—"}
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={convertToClient}
             disabled={converting}
@@ -538,6 +538,7 @@ function ParcelSync({ lead, onPatch }) {
       </div>
 
       {!isApi && (
+        <div className="table-scroll">
         <table className="w-full text-sm">
           <tbody>
             <EditableRow label="Total parcels"              value={lead.total_parcels}   type="number" onSave={(v) => onPatch({ total_parcels: Number(v) })} />
@@ -545,6 +546,7 @@ function ParcelSync({ lead, onPatch }) {
             <EditableRow label="Retention cost (ads + gifts)" value={lead.retention_cost} type="number" onSave={(v) => onPatch({ retention_cost: Number(v) })} />
           </tbody>
         </table>
+        </div>
       )}
 
       {isApi && (

@@ -17,7 +17,7 @@ export default function Reports() {
   const t = data.totals ?? {};
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <header>
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">User performance</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
@@ -35,6 +35,7 @@ export default function Reports() {
       </section>
 
       <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-card dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk">
+        <div className="table-scroll">
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
@@ -71,6 +72,7 @@ export default function Reports() {
             ))}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   );

@@ -114,7 +114,7 @@ export default function ContentCalendar() {
   }, [data.targets]);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Content Calendar</h2>
@@ -175,7 +175,8 @@ export default function ContentCalendar() {
       {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       {igMessage && <p className="text-xs text-slate-600 dark:text-slate-400">{igMessage}</p>}
 
-      <div className="grid grid-cols-7 gap-3">
+      <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+      <div className="grid grid-cols-7 gap-3 min-w-[640px]">
         {days.map((day) => {
           const items = schedulesByDay[day] ?? [];
           const selected = day === selectedDate;
@@ -261,6 +262,7 @@ export default function ContentCalendar() {
             </div>
           );
         })}
+      </div>
       </div>
 
       <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-card dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk">

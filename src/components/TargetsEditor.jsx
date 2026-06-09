@@ -41,7 +41,7 @@ export default function TargetsEditor() {
   const labelCls = "text-[11px] font-medium uppercase tracking-wide text-slate-600 dark:text-slate-400";
 
   return (
-    <div className="max-w-2xl space-y-5 p-6">
+    <div className="max-w-2xl space-y-5 p-4 sm:p-6">
       <header>
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Set Daily Target</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Per creator, per platform, per day.</p>

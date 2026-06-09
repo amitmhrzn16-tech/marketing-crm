@@ -46,7 +46,7 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-3xl space-y-6 p-6">
+    <div className="max-w-3xl space-y-6 p-4 sm:p-6">
       <header>
         <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Settings</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Account, appearance, and session.</p>
@@ -110,7 +110,7 @@ export default function SettingsPage() {
       {user?.role === "admin" && <SlackSettings />}
 
       <Card title="Session">
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <div className="text-sm font-medium text-slate-900 dark:text-slate-100">Signed in as {user?.email}</div>
             <div className="text-xs text-slate-500 dark:text-slate-500">Role: {user?.role}</div>
