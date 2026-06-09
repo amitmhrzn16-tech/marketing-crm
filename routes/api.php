@@ -127,6 +127,20 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/leads/{lead}/whatsapp',     [LeadController::class, 'quickChat']);
             Route::post  ('/leads/{lead}/convert-to-client', [LeadController::class, 'convertToClient']);
 
+            // Comments
+            Route::get   ('/leads/{lead}/comments',                  [LeadController::class, 'comments']);
+            Route::post  ('/leads/{lead}/comments',                  [LeadController::class, 'addComment']);
+            Route::delete('/leads/{lead}/comments/{comment}',        [LeadController::class, 'deleteComment']);
+
+            // Activities (read-only audit trail)
+            Route::get   ('/leads/{lead}/activities',                [LeadController::class, 'activities']);
+
+            // Attachments
+            Route::get   ('/leads/{lead}/attachments',               [LeadController::class, 'attachments']);
+            Route::get   ('/leads/{lead}/attachments/{attachment}',  [LeadController::class, 'downloadAttachment']);
+            Route::post  ('/leads/{lead}/attachments',               [LeadController::class, 'uploadAttachment']);
+            Route::delete('/leads/{lead}/attachments/{attachment}',  [LeadController::class, 'deleteAttachment']);
+
             Route::get   ('/messages',                     [MessageController::class, 'index']);
             Route::get   ('/leads/{lead}/messages/whatsapp', [MessageController::class, 'thread']);
             Route::post  ('/leads/{lead}/messages/whatsapp', [MessageController::class, 'sendWhatsApp']);
