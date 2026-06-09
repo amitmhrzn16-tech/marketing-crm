@@ -22,7 +22,7 @@ export default function LeadList() {
   const [page, setPage]       = useState(1);
   const [status, setStatus]   = useState("");
   const [source, setSource]   = useState("");
-  const [assignedTo, setAssignedTo] = useState("");
+  const [createdBy, setCreatedBy] = useState("");
   const [users, setUsers]     = useState([]);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo]     = useState("");
@@ -32,7 +32,7 @@ export default function LeadList() {
   const [showImport, setShowImport] = useState(false);
 
   // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [status, source, assignedTo, dateFrom, dateTo, q]);
+  useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q]);
 
   useEffect(() => {
     api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
@@ -42,7 +42,7 @@ export default function LeadList() {
     const id = setTimeout(load, 200);
     return () => clearTimeout(id);
     // eslint-disable-next-line
-  }, [status, source, assignedTo, dateFrom, dateTo, q, page]);
+  }, [status, source, createdBy, dateFrom, dateTo, q, page]);
 
   async function load() {
     setLoading(true); setError("");
@@ -50,12 +50,12 @@ export default function LeadList() {
       const params = new URLSearchParams();
       params.set("per_page", String(PER_PAGE));
       params.set("page", String(page));
-      if (status)     params.set("status", status);
-      if (source)     params.set("source", source);
-      if (assignedTo) params.set("assigned_to", assignedTo);
-      if (dateFrom)   params.set("date_from", dateFrom);
-      if (dateTo)     params.set("date_to", dateTo);
-      if (q)          params.set("q", q);
+      if (status)    params.set("status", status);
+      if (source)    params.set("source", source);
+      if (createdBy) params.set("created_by", createdBy);
+      if (dateFrom)  params.set("date_from", dateFrom);
+      if (dateTo)    params.set("date_to", dateTo);
+      if (q)         params.set("q", q);
       const res = await api.get(`/leads?${params}`);
       setRows(res.data ?? []);
       setMeta({
@@ -70,10 +70,10 @@ export default function LeadList() {
   }
 
   function clearFilters() {
-    setStatus(""); setSource(""); setAssignedTo(""); setDateFrom(""); setDateTo(""); setQ("");
+    setStatus(""); setSource(""); setCreatedBy(""); setDateFrom(""); setDateTo(""); setQ("");
   }
 
-  const hasFilters = status || source || assignedTo || dateFrom || dateTo || q;
+  const hasFilters = status || source || createdBy || dateFrom || dateTo || q;
 
   return (
     <div className="space-y-4 p-6">
@@ -129,8 +129,8 @@ export default function LeadList() {
         </Field>
         <Field label="Created by">
           <select
-            value={assignedTo}
-            onChange={(e) => setAssignedTo(e.target.value)}
+            value={createdBy}
+            onChange={(e) => setCreatedBy(e.target.value)}
             className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">All users</option>
@@ -186,7 +186,7 @@ export default function LeadList() {
                   </Td>
                   <Td><StatusPill value={l.status} /></Td>
                   <Td className="capitalize text-slate-600 dark:text-slate-400">{l.source ?? "—"}</Td>
-                  <Td className="whitespace-nowrap text-slate-600 dark:text-slate-400">{l.owner?.name ?? "—"}</Td>
+                  <Td className="whitespace-nowrap text-slate-600 dark:text-slate-400">{l.creator?.name ?? "—"}</Td>
                   <Td className="whitespace-nowrap text-slate-500 dark:text-slate-500">
                     {l.created_at ? new Date(l.created_at).toLocaleDateString() : "—"}
                   </Td>

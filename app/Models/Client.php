@@ -17,7 +17,7 @@ class Client extends Model
         'name', 'mobile', 'phone_normalized', 'email', 'address',
         'website', 'facebook_url', 'instagram_url', 'linkedin_url', 'twitter_url',
         'remarks', 'business_type',
-        'status', 'priority', 'assigned_user_id', 'onboarding_date',
+        'status', 'priority', 'assigned_user_id', 'created_by', 'onboarding_date',
         'total_sale_value', 'expected_annual_revenue', 'projected_sales',
         'pan_number', 'citizenship_id',
         'kyc_business_complete', 'kyc_personal_complete',
@@ -64,6 +64,11 @@ class Client extends Model
     public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_user_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 
     protected static function booted(): void

@@ -29,7 +29,7 @@ class LeadController extends Controller
         $leads = Lead::query()
             ->when($request->string('status')->toString(), fn ($q, $s) => $q->where('status', $s))
             ->when($request->string('source')->toString(), fn ($q, $s) => $q->where('source', $s))
-            ->when($request->integer('assigned_to'),       fn ($q, $u) => $q->where('assigned_to', $u))
+            ->when($request->integer('created_by'),        fn ($q, $u) => $q->where('created_by', $u))
             ->when($request->string('date_from')->toString(), fn ($q, $s) => $q->whereDate('created_at', '>=', $s))
             ->when($request->string('date_to')->toString(),   fn ($q, $s) => $q->whereDate('created_at', '<=', $s))
             ->when($request->string('q')->toString(), fn ($q, $s) =>
@@ -40,7 +40,7 @@ class LeadController extends Controller
                     ->orWhere('city', 'like', "%{$s}%")
                     ->orWhere('country', 'like', "%{$s}%"))
             )
-            ->with('owner:id,name,avatar_url')
+            ->with(['owner:id,name,avatar_url', 'creator:id,name,avatar_url'])
             ->latest()
             ->paginate($perPage);
 
@@ -49,7 +49,7 @@ class LeadController extends Controller
 
     public function show(Lead $lead): JsonResponse
     {
-        $lead->load('owner:id,name,avatar_url');
+        $lead->load(['owner:id,name,avatar_url', 'creator:id,name,avatar_url']);
         return response()->json([
             'lead'           => $lead,
             'profit_margin'  => $lead->profit_margin,
@@ -69,7 +69,8 @@ class LeadController extends Controller
 
         $lead = Lead::create([
             ...$data,
-            'status' => LeadStatus::New,
+            'status'     => LeadStatus::New,
+            'created_by' => $request->user()?->id,
         ]);
 
         LeadActivity::create([
@@ -82,7 +83,7 @@ class LeadController extends Controller
 
         app(SlackNotifier::class)->notifyLead('lead.created', $lead);
 
-        return response()->json($lead, 201);
+        return response()->json($lead->load('creator:id,name,avatar_url'), 201);
     }
 
     public function update(Request $request, Lead $lead): JsonResponse
@@ -201,7 +202,10 @@ class LeadController extends Controller
             default     => 'website',
         }] = $lead->profile_url ?: $lead->bio_link;
 
-        $client = Client::create(array_filter($payload, fn ($v) => $v !== null && $v !== ''));
+        $client = Client::create(
+            array_filter($payload, fn ($v) => $v !== null && $v !== '')
+            + ['created_by' => $request->user()?->id]
+        );
 
         ClientActivity::create([
             'client_id'  => $client->id,
@@ -277,6 +281,7 @@ class LeadController extends Controller
             'city', 'country', 'location_label', 'scrape_keyword',
         ];
         $statusValues = array_column(LeadStatus::cases(), 'value');
+        $userId       = $request->user()?->id;
 
         $created = 0; $updated = 0; $skipped = 0; $errors = [];
 
@@ -317,7 +322,7 @@ class LeadController extends Controller
                     $existing->fill($assoc)->save();
                     $updated++;
                 } else {
-                    Lead::create($assoc);
+                    Lead::create($assoc + ['created_by' => $userId]);
                     $created++;
                 }
             } catch (\Throwable $e) {
