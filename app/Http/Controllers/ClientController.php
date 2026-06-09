@@ -47,7 +47,9 @@ class ClientController extends Controller
                 ->orWhere('business_type','like', "%{$kw}%"));
         }
 
-        return response()->json($q->paginate(100));
+        $perPage = max(1, min(1000, (int) $request->query('per_page', 25)));
+
+        return response()->json($q->paginate($perPage));
     }
 
     public function show(Client $client): JsonResponse
