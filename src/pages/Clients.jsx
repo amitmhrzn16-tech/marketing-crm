@@ -127,7 +127,7 @@ export default function Clients() {
                 />
               </th>
               <Th>Client</Th><Th>Status</Th><Th>Priority</Th><Th>Business</Th><Th>Mobile</Th>
-              <Th>Revenue</Th><Th>Expected</Th><Th>KYC</Th><Th>Onboarded</Th><Th></Th>
+              <Th>Revenue</Th><Th>Expected</Th><Th>KYC</Th><Th>Onboarded</Th><Th>Open</Th>
             </tr>
           </thead>
           <tbody>
@@ -146,7 +146,9 @@ export default function Clients() {
                   />
                 </td>
                 <Td>
-                  <div className="font-medium text-slate-900 dark:text-slate-100">{c.name}</div>
+                  <Link to={`${base}/${c.id}`} className="font-medium text-slate-900 hover:text-emerald-700 dark:text-slate-100 dark:hover:text-emerald-300">
+                    {c.name}
+                  </Link>
                   <div className="text-xs text-slate-500 dark:text-slate-500">{c.email}</div>
                 </Td>
                 <Td><StatusPill value={c.status} /></Td>
