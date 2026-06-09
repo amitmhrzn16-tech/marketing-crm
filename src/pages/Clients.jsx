@@ -17,6 +17,8 @@ export default function Clients() {
   const [q, setQ]             = useState("");
   const [status, setStatus]   = useState("");
   const [priority, setPriority] = useState("");
+  const [assignedTo, setAssignedTo] = useState("");
+  const [users, setUsers]     = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
   const [open, setOpen]       = useState(false);
@@ -31,15 +33,20 @@ export default function Clients() {
     const id = setTimeout(load, 200);
     return () => clearTimeout(id);
     // eslint-disable-next-line
-  }, [q, status, priority]);
+  }, [q, status, priority, assignedTo]);
+
+  useEffect(() => {
+    api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
+  }, []);
 
   async function load() {
     setLoading(true); setError("");
     try {
       const p = new URLSearchParams();
-      if (q)        p.set("q", q);
-      if (status)   p.set("status", status);
-      if (priority) p.set("priority", priority);
+      if (q)          p.set("q", q);
+      if (status)     p.set("status", status);
+      if (priority)   p.set("priority", priority);
+      if (assignedTo) p.set("assigned_user_id", assignedTo);
       const r = await api.get(`/clients?${p}`);
       setRows(r.data ?? []);
     } catch (e) { setError(e.message); }
@@ -79,6 +86,13 @@ export default function Clients() {
           >
             <option value="">All priorities</option>
             {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+          <select
+            value={assignedTo} onChange={(e) => setAssignedTo(e.target.value)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="">All users</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
           <button
             onClick={() => setImportOpen(true)}
@@ -127,7 +141,7 @@ export default function Clients() {
                 />
               </th>
               <Th>Client</Th><Th>Status</Th><Th>Priority</Th><Th>Business</Th><Th>Mobile</Th>
-              <Th>Revenue</Th><Th>Expected</Th><Th>KYC</Th><Th>Onboarded</Th><Th>Open</Th>
+              <Th>Revenue</Th><Th>Expected</Th><Th>KYC</Th><Th>Created by</Th><Th>Onboarded</Th><Th>Open</Th>
             </tr>
           </thead>
           <tbody>
@@ -163,6 +177,9 @@ export default function Clients() {
                     <KycDot on={c.kyc_personal_complete} label="P" />
                   </div>
                 </Td>
+                <Td className="whitespace-nowrap text-slate-600 dark:text-slate-400">
+                  {c.assigned_user?.name ?? "—"}
+                </Td>
                 <Td className="text-slate-500 dark:text-slate-500">
                   {c.onboarding_date ? new Date(c.onboarding_date).toLocaleDateString() : "—"}
                 </Td>
@@ -174,7 +191,7 @@ export default function Clients() {
               </tr>
             ))}
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={11} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
+              <tr><td colSpan={12} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
                 No clients yet. Click "New client" to add the first one.
               </td></tr>
             )}

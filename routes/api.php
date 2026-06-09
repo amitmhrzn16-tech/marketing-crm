@@ -59,6 +59,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get ('/me', fn (\Illuminate\Http\Request $r) => $r->user());
 
+    // Lightweight user list for assignee / created-by filter dropdowns.
+    Route::get ('/users/assignees', [UserController::class, 'assignees']);
+
     // Expenses — visible to all authenticated users (own rows; admins see all)
     Route::get   ('/expenses',                      [ExpenseController::class, 'index']);
     Route::get   ('/expenses/summary',              [ExpenseController::class, 'summary']);

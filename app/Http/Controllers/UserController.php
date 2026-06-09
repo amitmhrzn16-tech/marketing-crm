@@ -34,6 +34,22 @@ class UserController extends Controller
         return response()->json(User::PERMISSIONS);
     }
 
+    /**
+     * Lightweight user list for "assigned to" / "created by" filter dropdowns.
+     * Returns only id, name, role, avatar_url and excludes inactive users.
+     * Available to any authenticated user (admin doesn't need to gate this —
+     * sales_marketing also needs to filter leads/clients by team member).
+     */
+    public function assignees(): JsonResponse
+    {
+        return response()->json(
+            User::query()
+                ->where('is_active', true)
+                ->orderBy('name')
+                ->get(['id', 'name', 'role', 'avatar_url'])
+        );
+    }
+
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request, creating: true);
