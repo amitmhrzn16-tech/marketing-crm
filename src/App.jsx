@@ -20,6 +20,11 @@ import ClientDetail     from "./pages/ClientDetail.jsx";
 import EmailDesigner    from "./pages/EmailDesigner.jsx";
 import Reports          from "./pages/Reports.jsx";
 import OmniInbox        from "./pages/OmniInbox.jsx";
+import LiveMap          from "./pages/LiveMap.jsx";
+import FieldStaffReports from "./pages/FieldStaffReports.jsx";
+import FieldStaffDetail  from "./pages/FieldStaffDetail.jsx";
+import FieldClientReports from "./pages/FieldClientReports.jsx";
+import FieldWork         from "./pages/FieldWork.jsx";
 import Expenses         from "./pages/Expenses.jsx";
 import AdminContent     from "./pages/AdminContent.jsx";
 import CreatorContent   from "./pages/CreatorContent.jsx";
@@ -88,6 +93,11 @@ function Shell() {
             <Route path="/admin/clients/:id" element={<Role allow="admin"><ClientDetail /></Role>} />
             <Route path="/admin/email-designer" element={<Role allow="admin"><EmailDesigner /></Role>} />
             <Route path="/admin/reports"     element={<Role allow="admin"><Reports /></Role>} />
+            <Route path="/admin/map"                    element={<Role allow="admin"><LiveMap /></Role>} />
+            <Route path="/admin/field-reports"          element={<Role allow="admin"><FieldStaffReports /></Role>} />
+            <Route path="/admin/field-reports/staff/:id" element={<Role allow="admin"><FieldStaffDetail /></Role>} />
+            <Route path="/admin/client-reports"         element={<Role allow="admin"><FieldClientReports /></Role>} />
+            <Route path="/admin/field"                  element={<Role allow="admin"><FieldWork /></Role>} />
             <Route path="/admin/inbox"       element={<Role allow="admin"><OmniInbox /></Role>} />
             <Route path="/sales_marketing/inbox" element={<Role allow="sales_marketing"><OmniInbox /></Role>} />
             <Route path="/admin/expenses"            element={<Role allow="admin"><Expenses /></Role>} />
@@ -108,6 +118,7 @@ function Shell() {
             <Route path="/sales_marketing/whatsapp"    element={<Role allow="sales_marketing"><WhatsAppChat /></Role>} />
             <Route path="/sales_marketing/clients"     element={<Role allow="sales_marketing"><Clients /></Role>} />
             <Route path="/sales_marketing/clients/:id" element={<Role allow="sales_marketing"><ClientDetail /></Role>} />
+            <Route path="/sales_marketing/field"       element={<Role allow="sales_marketing"><FieldWork /></Role>} />
             <Route path="/sales_marketing/settings"    element={<Role allow="sales_marketing"><SettingsPage /></Role>} />
 
             {/* Creator */}

@@ -7,7 +7,11 @@ use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\ClientController;
+use App\Http\Controllers\ClientVisitController;
 use App\Http\Controllers\ContentController;
+use App\Http\Controllers\DutyController;
+use App\Http\Controllers\FieldReportController;
+use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\DashboardSnapshotController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\ExpenseController;
@@ -77,6 +81,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get ('/admin/reports/retention', [AdminReportController::class, 'retentionVsRevenue']);
         Route::get ('/admin/reports/users',     [AdminReportController::class, 'userReport']);
         Route::post('/admin/targets',           [AdminReportController::class, 'setTarget']);
+
+        // Field-work: live staff map, day trails, per-staff & per-client reports.
+        Route::get ('/admin/tracking/live',                 [TrackingController::class, 'live']);
+        Route::get ('/admin/tracking/clients',              [TrackingController::class, 'clients']);
+        Route::get ('/admin/tracking/users/{user}/trail',   [TrackingController::class, 'trail']);
+        Route::get ('/admin/reports/field/staff',           [FieldReportController::class, 'staff']);
+        Route::get ('/admin/reports/field/staff/export',    [FieldReportController::class, 'staffExport']);
+        Route::get ('/admin/reports/field/staff/{user}',    [FieldReportController::class, 'staffDetail']);
+        Route::get ('/admin/reports/field/clients',         [FieldReportController::class, 'clients']);
+        Route::get ('/admin/reports/field/clients/export',  [FieldReportController::class, 'clientsExport']);
 
         Route::get   ('/admin/content/schedules',                       [ContentController::class, 'allSchedules']);
         Route::get   ('/admin/content/summary',                         [ContentController::class, 'contentSummary']);
@@ -154,6 +168,23 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/clients/{client}/attachments/{attachment}',   [ClientController::class, 'deleteAttachment']);
 
             Route::post  ('/clients/{client}/triggers/{trigger}/run',     [ClientController::class, 'runTrigger']);
+
+            // Duty tracking — manual on/off toggle + GPS breadcrumb pings.
+            Route::get   ('/duty/current', [DutyController::class, 'current']);
+            Route::post  ('/duty/start',   [DutyController::class, 'start']);
+            Route::post  ('/duty/ping',    [DutyController::class, 'ping']);
+            Route::post  ('/duty/end',     [DutyController::class, 'end']);
+
+            // Client visits — GPS-verified check-in/out, photos, own history.
+            Route::get   ('/visits/active',                 [ClientVisitController::class, 'active']);
+            Route::get   ('/visits/mine',                   [ClientVisitController::class, 'mine']);
+            Route::get   ('/my/field-report',               [FieldReportController::class, 'me']);
+            Route::post  ('/clients/{client}/visits',       [ClientVisitController::class, 'checkin']);
+            Route::get   ('/clients/{client}/visits',       [ClientVisitController::class, 'forClient']);
+            Route::post  ('/visits/{visit}/checkout',       [ClientVisitController::class, 'checkout']);
+            Route::post  ('/visits/{visit}/photos',         [ClientVisitController::class, 'uploadPhoto']);
+            Route::get   ('/visits/{visit}/photos/{photo}', [ClientVisitController::class, 'photo']);
+            Route::delete('/visits/{visit}/photos/{photo}', [ClientVisitController::class, 'deletePhoto']);
 
             Route::post  ('/scrape',      [ScraperController::class, 'dispatch']);
             Route::get   ('/scrape/jobs', [ScraperController::class, 'jobs']);

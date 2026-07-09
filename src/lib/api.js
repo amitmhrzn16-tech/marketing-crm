@@ -29,9 +29,38 @@ async function request(method, path, body) {
   return data;
 }
 
+// Raw authenticated fetch for binary responses (photos, report exports),
+// since <img src> / <a href> can't carry the bearer token.
+async function blob(path) {
+  const token = localStorage.getItem("crm_token");
+  const res = await fetch(`${BASE}${path}`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+  if (!res.ok) {
+    const err = new Error(`HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
+  }
+  return res.blob();
+}
+
+async function download(path, filename) {
+  const b = await blob(path);
+  const url = URL.createObjectURL(b);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
+}
+
 export const api = {
   get:   (p)    => request("GET",    p),
   post:  (p, b) => request("POST",   p, b),
   patch: (p, b) => request("PATCH",  p, b),
   del:   (p)    => request("DELETE", p),
+  blob,
+  download,
 };
