@@ -22,6 +22,7 @@ const IconImage    = svg(<><rect x="3" y="3" width="18" height="18" rx="2" /><ci
 const IconPipeline = svg(<><path d="M3 4h18l-7 8v7l-4 2v-9z" /></>);
 const IconChat     = svg(<><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" /></>);
 const IconInbox    = svg(<><path d="M22 12h-6l-2 3h-4l-2-3H2" /><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z" /></>);
+const IconMapPin   = svg(<><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0z" /><circle cx="12" cy="10" r="3" /></>);
 const IconSettings = svg(<><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" /></>);
 
 const LINKS = {
@@ -37,6 +38,10 @@ const LINKS = {
     { to: "/admin/users",        label: "Users",            icon: IconUsers },
     { to: "/admin/targets",      label: "Targets",          icon: IconTarget },
     { to: "/admin/email-designer", label: "Email Designer", icon: IconBolt },
+    { to: "/admin/map",             label: "Live Map",        icon: IconMapPin },
+    { to: "/admin/field-reports",   label: "Staff Field Reports",  icon: IconMapPin },
+    { to: "/admin/client-reports",  label: "Client Visit Reports", icon: IconReport },
+    { to: "/admin/field",           label: "Field Work",      icon: IconMapPin },
     { to: "/admin/reports",      label: "User Reports",     icon: IconReport,    module: "module_reports" },
     { to: "/admin/retention",    label: "Retention Report", icon: IconReport,    module: "module_reports" },
     { to: "/admin/expenses",     label: "Expenses",         icon: IconReport },
@@ -46,6 +51,7 @@ const LINKS = {
   ],
   sales_marketing: [
     { to: "/sales_marketing",             label: "Dashboard",        icon: IconHome },
+    { to: "/sales_marketing/field",       label: "Field Work",       icon: IconMapPin },
     { to: "/sales_marketing/clients",     label: "Clients",          icon: IconUsers },
     { to: "/sales_marketing/leads",       label: "Leads (marketing)",icon: IconUsers },
     { to: "/sales_marketing/pipeline",    label: "Pipeline",         icon: IconPipeline, module: "module_pipeline" },

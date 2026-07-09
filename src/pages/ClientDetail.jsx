@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ClientVisits from "../components/ClientVisits.jsx";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { fmtNpr } from "../lib/money";
@@ -255,6 +256,8 @@ export default function ClientDetail() {
 
         <Triggers triggers={triggers} onRun={runTrigger} lastTriggerType={client.last_trigger_type} lastTriggerSent={client.last_trigger_sent} />
       </div>
+
+      <ClientVisits clientId={id} />
 
       <ClientMessages items={messages} onOpenCompose={() => setComposeOpen(true)} />
 

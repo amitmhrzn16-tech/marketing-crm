@@ -6,6 +6,7 @@ import { StatusPill } from "./Clients.jsx";
 import PriorityPill from "../components/PriorityPill.jsx";
 import AddLeadDialog from "../components/AddLeadDialog.jsx";
 import AdminScraperDialog from "../components/AdminScraperDialog.jsx";
+import { AdminFieldOpsPanel } from "../components/FieldAnalytics.jsx";
 
 export default function AdminDashboard() {
   const [report, setReport]   = useState({ rows: [], totals: {} });
@@ -73,6 +74,9 @@ export default function AdminDashboard() {
 
       {/* Admin-set monthly target */}
       <TargetProgress totals={totals} loading={loading} />
+
+      {/* Field operations: live duty status + this month's visit analytics */}
+      <AdminFieldOpsPanel />
 
       {/* Message usage per user */}
       <UsagePanel usage={usage} loading={loading} />

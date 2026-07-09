@@ -61,6 +61,27 @@ class User extends Authenticatable
         return $this->hasMany(Lead::class, 'assigned_to');
     }
 
+    public function assignedClients()
+    {
+        return $this->hasMany(Client::class, 'assigned_user_id');
+    }
+
+    public function dutySessions()
+    {
+        return $this->hasMany(DutySession::class)->latest('started_at');
+    }
+
+    public function clientVisits()
+    {
+        return $this->hasMany(ClientVisit::class)->latest('checkin_at');
+    }
+
+    /** The currently open duty session, if the user is on duty. */
+    public function openDutySession(): ?DutySession
+    {
+        return $this->dutySessions()->whereNull('ended_at')->first();
+    }
+
     public function contentSchedules()
     {
         return $this->hasMany(ContentSchedule::class, 'creator_id');

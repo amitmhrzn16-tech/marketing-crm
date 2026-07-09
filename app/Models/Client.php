@@ -15,6 +15,7 @@ class Client extends Model
 {
     protected $fillable = [
         'name', 'mobile', 'phone_normalized', 'email', 'address',
+        'latitude', 'longitude', 'geo_updated_at',
         'website', 'facebook_url', 'instagram_url', 'linkedin_url', 'twitter_url',
         'remarks', 'business_type',
         'status', 'priority', 'assigned_user_id', 'created_by', 'onboarding_date',
@@ -34,6 +35,9 @@ class Client extends Model
         'kyc_business_complete'   => 'boolean',
         'kyc_personal_complete'   => 'boolean',
         'last_trigger_sent'       => 'datetime',
+        'latitude'                => 'decimal:7',
+        'longitude'               => 'decimal:7',
+        'geo_updated_at'          => 'datetime',
     ];
 
     public function comments(): HasMany
@@ -59,6 +63,11 @@ class Client extends Model
     public function codCashouts(): HasMany
     {
         return $this->hasMany(CodCashout::class)->latest('cashout_date');
+    }
+
+    public function visits(): HasMany
+    {
+        return $this->hasMany(ClientVisit::class)->latest('checkin_at');
     }
 
     public function assignedUser(): BelongsTo
