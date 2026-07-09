@@ -63,6 +63,9 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/auth/logout', [AuthController::class, 'logout']);
     Route::get ('/me', fn (\Illuminate\Http\Request $r) => $r->user());
 
+    // Lightweight user list for assignee / created-by filter dropdowns.
+    Route::get ('/users/assignees', [UserController::class, 'assignees']);
+
     // Expenses — visible to all authenticated users (own rows; admins see all)
     Route::get   ('/expenses',                      [ExpenseController::class, 'index']);
     Route::get   ('/expenses/summary',              [ExpenseController::class, 'summary']);
@@ -137,6 +140,20 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/leads/{lead}/parcels/sync', [LeadController::class, 'syncParcels']);
             Route::post  ('/leads/{lead}/whatsapp',     [LeadController::class, 'quickChat']);
             Route::post  ('/leads/{lead}/convert-to-client', [LeadController::class, 'convertToClient']);
+
+            // Comments
+            Route::get   ('/leads/{lead}/comments',                  [LeadController::class, 'comments']);
+            Route::post  ('/leads/{lead}/comments',                  [LeadController::class, 'addComment']);
+            Route::delete('/leads/{lead}/comments/{comment}',        [LeadController::class, 'deleteComment']);
+
+            // Activities (read-only audit trail)
+            Route::get   ('/leads/{lead}/activities',                [LeadController::class, 'activities']);
+
+            // Attachments
+            Route::get   ('/leads/{lead}/attachments',               [LeadController::class, 'attachments']);
+            Route::get   ('/leads/{lead}/attachments/{attachment}',  [LeadController::class, 'downloadAttachment']);
+            Route::post  ('/leads/{lead}/attachments',               [LeadController::class, 'uploadAttachment']);
+            Route::delete('/leads/{lead}/attachments/{attachment}',  [LeadController::class, 'deleteAttachment']);
 
             Route::get   ('/messages',                     [MessageController::class, 'index']);
             Route::get   ('/leads/{lead}/messages/whatsapp', [MessageController::class, 'thread']);

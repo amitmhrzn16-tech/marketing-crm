@@ -14,9 +14,13 @@ export default function Clients() {
   const { user } = useAuth();
   const nav = useNavigate();
   const [rows, setRows]       = useState([]);
+  const [meta, setMeta]       = useState({ current_page: 1, last_page: 1, total: 0, from: 0, to: 0 });
+  const [page, setPage]       = useState(1);
   const [q, setQ]             = useState("");
   const [status, setStatus]   = useState("");
   const [priority, setPriority] = useState("");
+  const [createdBy, setCreatedBy] = useState("");
+  const [users, setUsers]     = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
   const [open, setOpen]       = useState(false);
@@ -26,22 +30,47 @@ export default function Clients() {
   const [selected, setSelected]     = useState(() => new Set());
 
   const base = user.role === "admin" ? "/admin/clients" : "/sales_marketing/clients";
+  const PER_PAGE = 25;
+
+  // Reset to page 1 whenever filters change.
+  useEffect(() => { setPage(1); }, [q, status, priority, createdBy]);
 
   useEffect(() => {
     const id = setTimeout(load, 200);
     return () => clearTimeout(id);
     // eslint-disable-next-line
-  }, [q, status, priority]);
+  }, [q, status, priority, createdBy, page]);
+
+  useEffect(() => {
+    api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
+  }, []);
 
   async function load() {
     setLoading(true); setError("");
     try {
       const p = new URLSearchParams();
-      if (q)        p.set("q", q);
-      if (status)   p.set("status", status);
-      if (priority) p.set("priority", priority);
+      p.set("per_page", String(PER_PAGE));
+      p.set("page", String(page));
+      if (q)         p.set("q", q);
+      if (status)    p.set("status", status);
+      if (priority)  p.set("priority", priority);
+      if (createdBy) p.set("created_by", createdBy);
       const r = await api.get(`/clients?${p}`);
       setRows(r.data ?? []);
+      setMeta({
+        current_page: r.current_page ?? 1,
+        last_page:    r.last_page ?? 1,
+        total:        r.total ?? 0,
+        from:         r.from ?? 0,
+        to:           r.to ?? 0,
+      });
+      // Drop selections that don't appear on the visible page anymore.
+      setSelected((prev) => {
+        const visible = new Set((r.data ?? []).map((row) => row.id));
+        const next = new Set();
+        prev.forEach((id) => { if (visible.has(id)) next.add(id); });
+        return next;
+      });
     } catch (e) { setError(e.message); }
     finally     { setLoading(false); }
   }
@@ -79,6 +108,13 @@ export default function Clients() {
           >
             <option value="">All priorities</option>
             {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
+          </select>
+          <select
+            value={createdBy} onChange={(e) => setCreatedBy(e.target.value)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="">All users</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
           <button
             onClick={() => setImportOpen(true)}
@@ -128,7 +164,7 @@ export default function Clients() {
                 />
               </th>
               <Th>Client</Th><Th>Status</Th><Th>Priority</Th><Th>Business</Th><Th>Mobile</Th>
-              <Th>Revenue</Th><Th>Expected</Th><Th>KYC</Th><Th>Onboarded</Th><Th></Th>
+              <Th>Revenue</Th><Th>Expected</Th><Th>KYC</Th><Th>Created by</Th><Th>Onboarded</Th><Th>Open</Th>
             </tr>
           </thead>
           <tbody>
@@ -147,7 +183,9 @@ export default function Clients() {
                   />
                 </td>
                 <Td>
-                  <div className="font-medium text-slate-900 dark:text-slate-100">{c.name}</div>
+                  <Link to={`${base}/${c.id}`} className="font-medium text-slate-900 hover:text-emerald-700 dark:text-slate-100 dark:hover:text-emerald-300">
+                    {c.name}
+                  </Link>
                   <div className="text-xs text-slate-500 dark:text-slate-500">{c.email}</div>
                 </Td>
                 <Td><StatusPill value={c.status} /></Td>
@@ -162,6 +200,9 @@ export default function Clients() {
                     <KycDot on={c.kyc_personal_complete} label="P" />
                   </div>
                 </Td>
+                <Td className="whitespace-nowrap text-slate-600 dark:text-slate-400">
+                  {c.creator?.name ?? "—"}
+                </Td>
                 <Td className="text-slate-500 dark:text-slate-500">
                   {c.onboarding_date ? new Date(c.onboarding_date).toLocaleDateString() : "—"}
                 </Td>
@@ -173,12 +214,50 @@ export default function Clients() {
               </tr>
             ))}
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={11} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
+              <tr><td colSpan={12} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
                 No clients yet. Click "New client" to add the first one.
               </td></tr>
             )}
           </tbody>
         </table>
+        </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="text-slate-500 dark:text-slate-500">
+          {meta.total > 0
+            ? `Showing ${meta.from}–${meta.to} of ${meta.total} · page ${meta.current_page} of ${Math.max(1, meta.last_page)}`
+            : "No clients"}
+        </span>
+        <div className="flex gap-2">
+          <button
+            onClick={() => setPage(1)}
+            disabled={page <= 1}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+          >
+            « First
+          </button>
+          <button
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            disabled={page <= 1}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+          >
+            ‹ Prev
+          </button>
+          <button
+            onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
+            disabled={page >= meta.last_page}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+          >
+            Next ›
+          </button>
+          <button
+            onClick={() => setPage(meta.last_page)}
+            disabled={page >= meta.last_page}
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+          >
+            Last »
+          </button>
         </div>
       </div>
 

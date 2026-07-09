@@ -31,11 +31,14 @@ class ClientController extends Controller
 
     public function index(Request $request): JsonResponse
     {
-        $q = Client::query()->with('assignedUser:id,name,email')->orderByDesc('id');
+        $q = Client::query()
+            ->with(['assignedUser:id,name,email', 'creator:id,name,avatar_url'])
+            ->orderByDesc('id');
 
         if ($s = $request->query('status'))   $q->where('status', $s);
         if ($p = $request->query('priority')) $q->where('priority', $p);
         if ($u = $request->query('assigned_user_id')) $q->where('assigned_user_id', $u);
+        if ($c = $request->query('created_by'))       $q->where('created_by', $c);
         if ($kw = $request->query('q')) {
             $q->where(fn ($w) => $w
                 ->where('name',   'like', "%{$kw}%")
@@ -44,19 +47,21 @@ class ClientController extends Controller
                 ->orWhere('business_type','like', "%{$kw}%"));
         }
 
-        return response()->json($q->paginate(100));
+        $perPage = max(1, min(1000, (int) $request->query('per_page', 25)));
+
+        return response()->json($q->paginate($perPage));
     }
 
     public function show(Client $client): JsonResponse
     {
-        $client->load('assignedUser:id,name,email');
+        $client->load(['assignedUser:id,name,email', 'creator:id,name,avatar_url']);
         return response()->json($client);
     }
 
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request, creating: true);
-        $client = Client::create($data);
+        $client = Client::create($data + ['created_by' => $request->user()?->id]);
 
         ClientActivity::create([
             'client_id'  => $client->id,
@@ -68,7 +73,13 @@ class ClientController extends Controller
 
         app(SlackNotifier::class)->notifyClient('client.created', $client);
 
-        return response()->json($client->fresh('assignedUser'), 201);
+        return response()->json(
+            $client->fresh()->load([
+                'assignedUser:id,name,email',
+                'creator:id,name,avatar_url',
+            ]),
+            201
+        );
     }
 
     public function update(Request $request, Client $client): JsonResponse
@@ -141,6 +152,7 @@ class ClientController extends Controller
         ];
 
         $created = 0; $updated = 0; $skipped = 0; $errors = [];
+        $userId  = $request->user()?->id;
 
         foreach ($rows as $i => $row) {
             $assoc = [];
@@ -177,7 +189,7 @@ class ClientController extends Controller
                     $existing->fill($assoc)->save();
                     $updated++;
                 } else {
-                    Client::create($assoc);
+                    Client::create($assoc + ['created_by' => $userId]);
                     $created++;
                 }
             } catch (\Throwable $e) {
@@ -282,17 +294,57 @@ class ClientController extends Controller
      * via PHP — so it works regardless of the public/storage symlink, APP_URL,
      * or web-server static-file config. Inline disposition so PDFs/images open
      * in the browser tab.
+     *
+     * Returns BinaryFileResponse for local-disk files (handled cleanly by
+     * Symfony's X-Sendfile-compatible path) and falls back to a buffered
+     * response for non-local disks. Exceptions are reported as JSON so the
+     * SPA can show a useful error instead of an opaque 500.
      */
-    public function downloadAttachment(Client $client, ClientAttachment $attachment): \Symfony\Component\HttpFoundation\StreamedResponse
+    public function downloadAttachment(Client $client, ClientAttachment $attachment)
     {
         abort_if($attachment->client_id !== $client->id, 404);
 
-        $disk = Storage::disk('public');
-        abort_unless($attachment->path && $disk->exists($attachment->path), 404);
+        try {
+            $disk = Storage::disk('public');
+            abort_unless($attachment->path && $disk->exists($attachment->path), 404);
 
-        return $disk->response($attachment->path, $attachment->original_name, [
-            'Content-Type' => $attachment->mime ?: 'application/octet-stream',
-        ]);
+            $mime = $attachment->mime ?: 'application/octet-stream';
+            $name = $attachment->original_name ?: basename($attachment->path);
+            $safeName = preg_replace('/[\r\n"]+/', '_', $name);
+            $disposition = 'inline; filename="' . $safeName . '"';
+
+            // Local-disk fast path: stream via BinaryFileResponse so nginx/apache
+            // sendfile and Range requests work, and PHP doesn't have to buffer.
+            $adapter = $disk->getAdapter();
+            if ($adapter instanceof \League\Flysystem\Local\LocalFilesystemAdapter) {
+                $absolute = $disk->path($attachment->path);
+                if (!is_readable($absolute)) abort(404);
+                return response()->file($absolute, [
+                    'Content-Type'        => $mime,
+                    'Content-Disposition' => $disposition,
+                ]);
+            }
+
+            // Non-local disk: fall back to streamed download.
+            return $disk->response($attachment->path, $safeName, [
+                'Content-Type'        => $mime,
+                'Content-Disposition' => $disposition,
+            ]);
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $e) {
+            throw $e;
+        } catch (\Throwable $e) {
+            \Log::error('attachment download failed', [
+                'client_id'     => $client->id,
+                'attachment_id' => $attachment->id,
+                'path'          => $attachment->path,
+                'error'         => $e->getMessage(),
+                'trace'         => $e->getTraceAsString(),
+            ]);
+            return response()->json([
+                'message' => 'Attachment download failed: ' . $e->getMessage(),
+                'type'    => class_basename($e),
+            ], 500);
+        }
     }
 
     public function uploadAttachment(Request $request, Client $client): JsonResponse

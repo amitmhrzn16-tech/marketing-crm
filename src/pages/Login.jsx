@@ -6,8 +6,8 @@ import ThemeToggle from "../components/ThemeToggle.jsx";
 export default function Login() {
   const { login } = useAuth();
   const nav = useNavigate();
-  const [email, setEmail]       = useState("admin@crm.test");
-  const [password, setPassword] = useState("password");
+  const [email, setEmail]       = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError]       = useState("");
   const [busy, setBusy]         = useState(false);
 
@@ -62,14 +62,6 @@ export default function Login() {
         >
           {busy ? "Signing in…" : "Sign in"}
         </button>
-
-        <div className="border-t border-slate-200 pt-3 text-xs text-slate-500 dark:border-slate-800 dark:text-slate-500">
-          Demo accounts (password: <code className="rounded bg-slate-100 px-1 dark:bg-slate-800">password</code>):
-          <ul className="mt-1 ml-4 list-disc space-y-0.5">
-            <li>admin@crm.test</li>
-            <li>sales@crm.test</li>
-          </ul>
-        </div>
       </form>
     </div>
   );

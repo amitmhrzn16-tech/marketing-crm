@@ -8,6 +8,7 @@ use App\Enums\LeadStatus;
 use App\Enums\ParcelSyncMode;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Lead extends Model
 {
@@ -18,7 +19,7 @@ class Lead extends Model
         'source', 'source_handle', 'profile_url', 'bio', 'bio_link',
         'scrape_keyword', 'scrape_location', 'raw_scraped_payload',
         'location_label', 'city', 'country', 'latitude', 'longitude',
-        'status', 'assigned_to',
+        'status', 'assigned_to', 'created_by',
         'parcel_sync_mode', 'total_parcels', 'revenue_earned', 'retention_cost',
         'logistics_external_id', 'parcel_last_synced_at', 'parcel_last_sync_error',
         'converted_at', 'notes',
@@ -40,6 +41,26 @@ class Lead extends Model
     public function owner()
     {
         return $this->belongsTo(User::class, 'assigned_to');
+    }
+
+    public function creator()
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function comments(): HasMany
+    {
+        return $this->hasMany(LeadComment::class)->latest();
+    }
+
+    public function activities(): HasMany
+    {
+        return $this->hasMany(LeadActivity::class)->latest('created_at');
+    }
+
+    public function attachments(): HasMany
+    {
+        return $this->hasMany(LeadAttachment::class)->latest();
     }
 
     public function getProfitMarginAttribute(): float

@@ -22,6 +22,8 @@ export default function LeadList() {
   const [page, setPage]       = useState(1);
   const [status, setStatus]   = useState("");
   const [source, setSource]   = useState("");
+  const [createdBy, setCreatedBy] = useState("");
+  const [users, setUsers]     = useState([]);
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo]     = useState("");
   const [q, setQ]             = useState("");
@@ -30,13 +32,17 @@ export default function LeadList() {
   const [showImport, setShowImport] = useState(false);
 
   // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [status, source, dateFrom, dateTo, q]);
+  useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q]);
+
+  useEffect(() => {
+    api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
+  }, []);
 
   useEffect(() => {
     const id = setTimeout(load, 200);
     return () => clearTimeout(id);
     // eslint-disable-next-line
-  }, [status, source, dateFrom, dateTo, q, page]);
+  }, [status, source, createdBy, dateFrom, dateTo, q, page]);
 
   async function load() {
     setLoading(true); setError("");
@@ -44,11 +50,12 @@ export default function LeadList() {
       const params = new URLSearchParams();
       params.set("per_page", String(PER_PAGE));
       params.set("page", String(page));
-      if (status)   params.set("status", status);
-      if (source)   params.set("source", source);
-      if (dateFrom) params.set("date_from", dateFrom);
-      if (dateTo)   params.set("date_to", dateTo);
-      if (q)        params.set("q", q);
+      if (status)    params.set("status", status);
+      if (source)    params.set("source", source);
+      if (createdBy) params.set("created_by", createdBy);
+      if (dateFrom)  params.set("date_from", dateFrom);
+      if (dateTo)    params.set("date_to", dateTo);
+      if (q)         params.set("q", q);
       const res = await api.get(`/leads?${params}`);
       setRows(res.data ?? []);
       setMeta({
@@ -63,10 +70,10 @@ export default function LeadList() {
   }
 
   function clearFilters() {
-    setStatus(""); setSource(""); setDateFrom(""); setDateTo(""); setQ("");
+    setStatus(""); setSource(""); setCreatedBy(""); setDateFrom(""); setDateTo(""); setQ("");
   }
 
-  const hasFilters = status || source || dateFrom || dateTo || q;
+  const hasFilters = status || source || createdBy || dateFrom || dateTo || q;
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
@@ -120,6 +127,16 @@ export default function LeadList() {
             {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
           </select>
         </Field>
+        <Field label="Created by">
+          <select
+            value={createdBy}
+            onChange={(e) => setCreatedBy(e.target.value)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="">All users</option>
+            {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
+          </select>
+        </Field>
         <Field label="From">
           <input
             type="date"
@@ -154,7 +171,7 @@ export default function LeadList() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
-              <Th>Name</Th><Th>Status</Th><Th>Platform</Th><Th>Created</Th><Th>Parcels</Th><Th>Revenue</Th><Th>Margin</Th><Th></Th>
+              <Th>Name</Th><Th>Status</Th><Th>Platform</Th><Th>Created by</Th><Th>Created</Th><Th>Parcels</Th><Th>Revenue</Th><Th>Margin</Th><Th></Th>
             </tr>
           </thead>
           <tbody>
@@ -170,6 +187,7 @@ export default function LeadList() {
                   </Td>
                   <Td><StatusPill value={l.status} /></Td>
                   <Td className="capitalize text-slate-600 dark:text-slate-400">{l.source ?? "—"}</Td>
+                  <Td className="whitespace-nowrap text-slate-600 dark:text-slate-400">{l.creator?.name ?? "—"}</Td>
                   <Td className="whitespace-nowrap text-slate-500 dark:text-slate-500">
                     {l.created_at ? new Date(l.created_at).toLocaleDateString() : "—"}
                   </Td>
@@ -185,7 +203,7 @@ export default function LeadList() {
               );
             })}
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={8} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
+              <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
                 {hasFilters ? "No leads match these filters." : "No leads yet."}
               </td></tr>
             )}
