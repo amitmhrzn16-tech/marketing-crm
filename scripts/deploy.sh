@@ -65,7 +65,7 @@ if [[ ! -f .env ]]; then
 
                                                                                   git fetch origin "${BRANCH}"
                                                                                   git checkout "${BRANCH}"
-                                                                                  git pull --ff-only origin "${BRANCH}"
+                                                                                  git reset --hard "origin/${BRANCH}"
 
                                                                                   composer install --no-interaction --prefer-dist --optimize-autoloader --no-dev
                                                                                   npm ci
