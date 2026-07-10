@@ -30,4 +30,7 @@ jobs:
             if [ -n "${APIFY_TOKEN:-}" ]; then
               grep -q '^APIFY_TOKEN=' .env 2>/dev/null && sed -i "s/^APIFY_TOKEN=.*/APIFY_TOKEN=${APIFY_TOKEN}/" .env || echo "APIFY_TOKEN=${APIFY_TOKEN}" >> .env
             fi
+            git fetch origin "${DEPLOY_BRANCH}"
+            git checkout "${DEPLOY_BRANCH}"
+            git reset --hard "origin/${DEPLOY_BRANCH}"
             ./scripts/deploy.sh
