@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { MapContainer, TileLayer, Marker, Popup, Polyline } from "react-leaflet";
 import { api } from "../lib/api";
+import { useOutcomes, OUTCOME_PILL_CLASSES } from "../lib/useOutcomes";
 import AuthImage from "../components/AuthImage.jsx";
 import { visitIcon, DEFAULT_CENTER, TILE_URL, TILE_ATTRIBUTION } from "../lib/leafletSetup";
 
@@ -195,16 +196,12 @@ function VisitRow({ visit: v }) {
 }
 
 export function OutcomePill({ outcome }) {
-  const styles = {
-    interested:    "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300",
-    follow_up:     "bg-sky-100 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300",
-    closed:        "bg-violet-100 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300",
-    not_available: "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
-    other:         "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-400",
-  };
+  const { byValue } = useOutcomes();
+  const meta = byValue[outcome];
+  const cls = OUTCOME_PILL_CLASSES[meta?.color] ?? OUTCOME_PILL_CLASSES.slate;
   return (
-    <span className={`rounded-full px-2 py-0.5 text-xs font-medium capitalize ${styles[outcome] ?? styles.other}`}>
-      {String(outcome).replace("_", " ")}
+    <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${cls}`}>
+      {meta?.label ?? String(outcome).replaceAll("_", " ")}
     </span>
   );
 }

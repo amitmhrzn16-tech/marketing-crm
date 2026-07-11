@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Enums\VisitOutcome;
 use App\Models\Client;
 use App\Models\ClientActivity;
 use App\Models\ClientVisit;
@@ -14,7 +13,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Enum;
 
 /**
  * Client visits: GPS-verified check-in/check-out with notes, outcome,
@@ -101,7 +99,7 @@ class ClientVisitController extends Controller
             'latitude'          => 'nullable|numeric|between:-90,90',
             'longitude'         => 'nullable|numeric|between:-180,180',
             'notes'             => 'nullable|string|max:4000',
-            'outcome'           => ['required', new Enum(VisitOutcome::class)],
+            'outcome'           => ['required', 'string', Rule::exists('visit_outcomes', 'value')->where('is_active', true)],
             'next_follow_up_at' => 'nullable|date|after_or_equal:today',
         ]);
 

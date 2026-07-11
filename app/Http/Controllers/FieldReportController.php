@@ -10,6 +10,7 @@ use App\Models\ClientVisit;
 use App\Models\DutySession;
 use App\Models\LocationPing;
 use App\Models\User;
+use App\Models\VisitOutcome;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonInterface;
 use Illuminate\Http\JsonResponse;
@@ -72,18 +73,20 @@ class FieldReportController extends Controller
         $rows   = $this->staffRows($from, $to);
         $totals = $this->staffTotals($rows);
 
-        $headers = [
-            'Staff', 'Email', 'Clients assigned', 'Clients visited', 'Visits',
-            'Completed', 'Interested', 'Follow-up', 'Closed', 'Not available',
-            'Follow-ups set', 'Duty hours', 'Distance (km)',
-        ];
-        $cells = $rows->map(fn ($r) => [
-            $r['name'], $r['email'], $r['clients_assigned'], $r['clients_visited'],
-            $r['visits_total'], $r['visits_completed'],
-            $r['outcomes']['interested'], $r['outcomes']['follow_up'],
-            $r['outcomes']['closed'], $r['outcomes']['not_available'],
-            $r['follow_ups_set'], $r['duty_hours'], $r['distance_km'],
-        ])->all();
+        $outcomes = VisitOutcome::orderBy('sort_order')->get(['value', 'label']);
+        $headers = array_merge(
+            ['Staff', 'Email', 'Clients assigned', 'Clients visited', 'Visits', 'Completed'],
+            $outcomes->pluck('label')->all(),
+            ['Follow-ups set', 'Duty hours', 'Distance (km)'],
+        );
+        $cells = $rows->map(fn ($r) => array_merge(
+            [
+                $r['name'], $r['email'], $r['clients_assigned'], $r['clients_visited'],
+                $r['visits_total'], $r['visits_completed'],
+            ],
+            $outcomes->map(fn ($o) => $r['outcomes'][$o->value] ?? 0)->all(),
+            [$r['follow_ups_set'], $r['duty_hours'], $r['distance_km']],
+        ))->all();
 
         $title = 'Staff field report ' . $from->toDateString() . ' to ' . $to->toDateString();
 
@@ -107,7 +110,9 @@ class FieldReportController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'email', 'role', 'avatar_url']);
 
-        return $users->map(function (User $u) use ($from, $to) {
+        $outcomeValues = $this->outcomeValues();
+
+        return $users->map(function (User $u) use ($from, $to, $outcomeValues) {
             $visits = ClientVisit::where('user_id', $u->id)
                 ->whereBetween('checkin_at', [$from, $to])
                 ->get();
@@ -131,7 +136,7 @@ class FieldReportController extends Controller
                 );
             }
 
-            $outcome = fn (string $v) => $visits->filter(fn ($x) => $x->outcome?->value === $v)->count();
+            $byOutcome = $visits->whereNotNull('outcome')->countBy('outcome');
 
             return [
                 'id'               => $u->id,
@@ -142,13 +147,9 @@ class FieldReportController extends Controller
                 'clients_visited'  => $visits->pluck('client_id')->unique()->count(),
                 'visits_total'     => $visits->count(),
                 'visits_completed' => $visits->whereNotNull('checkout_at')->count(),
-                'outcomes'         => [
-                    'interested'    => $outcome('interested'),
-                    'follow_up'     => $outcome('follow_up'),
-                    'closed'        => $outcome('closed'),
-                    'not_available' => $outcome('not_available'),
-                    'other'         => $outcome('other'),
-                ],
+                'outcomes'         => $outcomeValues
+                    ->mapWithKeys(fn (string $v) => [$v => (int) ($byOutcome[$v] ?? 0)])
+                    ->all(),
                 'follow_ups_set'   => $visits->whereNotNull('next_follow_up_at')->count(),
                 'duty_sessions'    => $sessions->count(),
                 'duty_hours'       => round($dutySeconds / 3600, 1),
@@ -266,7 +267,7 @@ class FieldReportController extends Controller
                 'visits_completed'  => $group->whereNotNull('checkout_at')->count(),
                 'visited_by'        => $group->pluck('user.name')->filter()->unique()->implode(', '),
                 'last_visit_at'     => $last->checkin_at->toDateTimeString(),
-                'last_outcome'      => $last->outcome?->value,
+                'last_outcome'      => $last->outcome,
                 'next_follow_up_at' => $group->pluck('next_follow_up_at')->filter()->max()?->toDateString(),
             ];
         })->sortByDesc('visits_total')->values();
@@ -275,6 +276,12 @@ class FieldReportController extends Controller
     /* ---------------------------------------------------------------------
      | Helpers
      * -------------------------------------------------------------------*/
+
+    /** Configured outcome slugs, in display order. */
+    private function outcomeValues(): Collection
+    {
+        return VisitOutcome::orderBy('sort_order')->orderBy('id')->pluck('value');
+    }
 
     /** @return array{0: CarbonInterface, 1: CarbonInterface} */
     private function range(Request $request): array
