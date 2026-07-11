@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
+import { useOutcomes } from "../lib/useOutcomes";
 
 function defaultRange() {
   const to = new Date();
@@ -15,8 +16,10 @@ export default function FieldStaffReports() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
   const [exporting, setExporting] = useState("");
+  const { outcomes } = useOutcomes();
 
   const qs = `?from=${range.from}&to=${range.to}`;
+  const cols = 8 + outcomes.length;
 
   const load = useCallback(() => {
     setLoading(true);
@@ -90,14 +93,14 @@ export default function FieldStaffReports() {
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
               <Th>Staff</Th><Th>Assigned</Th><Th>Visited</Th><Th>Visits</Th><Th>Completed</Th>
-              <Th>Interested</Th><Th>Follow-up</Th><Th>Closed</Th><Th>N/A</Th>
+              {outcomes.map((o) => <Th key={o.value}>{o.label}</Th>)}
               <Th>Duty hrs</Th><Th>Km</Th><Th></Th>
             </tr>
           </thead>
           <tbody>
-            {loading && <tr><td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-500">Loading…</td></tr>}
+            {loading && <tr><td colSpan={cols} className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-500">Loading…</td></tr>}
             {!loading && (data.rows ?? []).length === 0 && (
-              <tr><td colSpan={12} className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-500">No field staff yet.</td></tr>
+              <tr><td colSpan={cols} className="px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-500">No field staff yet.</td></tr>
             )}
             {!loading && (data.rows ?? []).map((r) => (
               <tr key={r.id} className="border-t border-slate-200 dark:border-slate-800/50">
@@ -109,10 +112,9 @@ export default function FieldStaffReports() {
                 <Td className="text-slate-900 dark:text-slate-100">{r.clients_visited}</Td>
                 <Td className="text-slate-900 dark:text-slate-100">{r.visits_total}</Td>
                 <Td className="text-emerald-700 dark:text-emerald-300">{r.visits_completed}</Td>
-                <Td className="text-slate-600 dark:text-slate-400">{r.outcomes.interested}</Td>
-                <Td className="text-slate-600 dark:text-slate-400">{r.outcomes.follow_up}</Td>
-                <Td className="text-slate-600 dark:text-slate-400">{r.outcomes.closed}</Td>
-                <Td className="text-slate-600 dark:text-slate-400">{r.outcomes.not_available}</Td>
+                {outcomes.map((o) => (
+                  <Td key={o.value} className="text-slate-600 dark:text-slate-400">{r.outcomes?.[o.value] ?? 0}</Td>
+                ))}
                 <Td className="tabular-nums text-slate-900 dark:text-slate-100">{r.duty_hours}</Td>
                 <Td className="tabular-nums text-slate-600 dark:text-slate-400">{r.distance_km}</Td>
                 <Td>
