@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Enums\VisitOutcome;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,7 +25,8 @@ class ClientVisit extends Model
         'checkin_longitude'  => 'decimal:7',
         'checkout_latitude'  => 'decimal:7',
         'checkout_longitude' => 'decimal:7',
-        'outcome'            => VisitOutcome::class,
+        // outcome is a plain string slug validated against the admin-managed
+        // visit_outcomes dataset (see VisitOutcomeController).
         'next_follow_up_at'  => 'date',
     ];
 

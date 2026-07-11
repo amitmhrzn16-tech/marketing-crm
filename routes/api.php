@@ -12,6 +12,7 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DutyController;
 use App\Http\Controllers\FieldReportController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\VisitOutcomeController;
 use App\Http\Controllers\DashboardSnapshotController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\ExpenseController;
@@ -117,6 +118,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch ('/admin/slack/{channel}',    [SlackController::class, 'update']);
         Route::post  ('/admin/slack/{channel}/test', [SlackController::class, 'test']);
 
+        // Visit-outcome dataset management (Settings → Visit outcomes).
+        Route::post  ('/admin/visit-outcomes',           [VisitOutcomeController::class, 'store']);
+        Route::patch ('/admin/visit-outcomes/{outcome}', [VisitOutcomeController::class, 'update']);
+        Route::delete('/admin/visit-outcomes/{outcome}', [VisitOutcomeController::class, 'destroy']);
+
         Route::get   ('/admin/users',              [UserController::class, 'index']);
         Route::get   ('/admin/users/permissions',  [UserController::class, 'permissionsCatalog']);
         Route::post  ('/admin/users',              [UserController::class, 'store']);
@@ -193,6 +199,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/duty/end',     [DutyController::class, 'end']);
 
             // Client visits — GPS-verified check-in/out, photos, own history.
+            Route::get   ('/visit-outcomes',                [VisitOutcomeController::class, 'index']);
             Route::get   ('/visits/active',                 [ClientVisitController::class, 'active']);
             Route::get   ('/visits/mine',                   [ClientVisitController::class, 'mine']);
             Route::get   ('/my/field-report',               [FieldReportController::class, 'me']);

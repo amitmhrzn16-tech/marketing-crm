@@ -1,14 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
-
-const OUTCOME_LABELS = {
-  interested:    "Interested",
-  follow_up:     "Follow-up needed",
-  closed:        "Closed / converted",
-  not_available: "Not available",
-  other:         "Other",
-};
+import { useOutcomes } from "../lib/useOutcomes";
 
 function monthStart() {
   const d = new Date();
@@ -26,6 +19,7 @@ export function AdminFieldOpsPanel() {
   const [live, setLive]     = useState({ rows: [] });
   const [report, setReport] = useState({ rows: [], totals: {} });
   const [loading, setLoading] = useState(true);
+  const { outcomes: outcomeDefs } = useOutcomes();
 
   useEffect(() => {
     Promise.all([
@@ -86,8 +80,8 @@ export function AdminFieldOpsPanel() {
             <p className="text-sm text-slate-500 dark:text-slate-500">No visits recorded this month.</p>
           )}
           <div className="space-y-1.5">
-            {Object.entries(OUTCOME_LABELS).map(([k, label]) => (
-              <OutcomeBar key={k} label={label} count={outcomes[k] ?? 0} total={t.visits_total ?? 0} />
+            {outcomeDefs.map((o) => (
+              <OutcomeBar key={o.value} label={o.label} count={outcomes[o.value] ?? 0} total={t.visits_total ?? 0} />
             ))}
           </div>
         </div>

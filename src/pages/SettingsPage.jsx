@@ -3,6 +3,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 import { useTheme } from "../context/ThemeContext.jsx";
 import { api } from "../lib/api";
 import SlackSettings from "../components/SlackSettings.jsx";
+import VisitOutcomeSettings from "../components/VisitOutcomeSettings.jsx";
 
 export default function SettingsPage() {
   const { user, logout } = useAuth();
@@ -106,6 +107,8 @@ export default function SettingsPage() {
           ))}
         </div>
       </Card>
+
+      {user?.role === "admin" && <VisitOutcomeSettings />}
 
       {user?.role === "admin" && <SlackSettings />}
 

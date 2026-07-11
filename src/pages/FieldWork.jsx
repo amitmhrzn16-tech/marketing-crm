@@ -1,16 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/api";
 import { getPosition, ensureDutyTracking, stopDutyTracking } from "../lib/geo";
+import { useOutcomes } from "../lib/useOutcomes";
 import AuthImage from "../components/AuthImage.jsx";
 import { OutcomePill } from "./FieldStaffDetail.jsx";
-
-const OUTCOMES = [
-  { value: "interested",    label: "Interested" },
-  { value: "follow_up",     label: "Follow-up needed" },
-  { value: "closed",        label: "Closed / converted" },
-  { value: "not_available", label: "Not available" },
-  { value: "other",         label: "Other" },
-];
 
 function defaultRange() {
   const to = new Date();
@@ -29,6 +22,7 @@ export default function FieldWork() {
   const [statsLoading, setStatsLoading] = useState(true);
   const [error, setError]       = useState("");
   const [busy, setBusy]         = useState("");
+  const { outcomes } = useOutcomes();
 
   const loadStatus = useCallback(() => {
     Promise.all([
@@ -161,7 +155,7 @@ export default function FieldWork() {
 
         {stats && stats.visits_total > 0 && (
           <div className="mt-4 space-y-1.5">
-            {OUTCOMES.map((o) => (
+            {outcomes.map((o) => (
               <OutcomeBar
                 key={o.value}
                 label={o.label}
@@ -186,7 +180,7 @@ export default function FieldWork() {
           >
             <option value="">All outcomes</option>
             <option value="open">In progress</option>
-            {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {outcomes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </div>
         {history.length === 0 && (
@@ -344,6 +338,7 @@ function ActiveVisit({ visit, run, busy }) {
   const [notes, setNotes]       = useState(visit.notes ?? "");
   const [outcome, setOutcome]   = useState("");
   const [followUp, setFollowUp] = useState("");
+  const { active: activeOutcomes } = useOutcomes();
   const fileRef = useRef(null);
 
   const elapsedMin = Math.max(1, Math.round((Date.now() - new Date(visit.checkin_at)) / 60000));
@@ -430,7 +425,7 @@ function ActiveVisit({ visit, run, busy }) {
             className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">Select…</option>
-            {OUTCOMES.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {activeOutcomes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         </label>
         <label className="text-sm text-slate-600 dark:text-slate-400">
