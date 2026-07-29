@@ -64,12 +64,22 @@ class FieldTrackingDemoSeeder extends Seeder
             ['Gongabu Wholesale Mart',   'Gongabu, Kathmandu',       27.7350, 85.3140],
         ];
 
-        $clients = collect($clientDefs)->map(function ($c, $i) use ($staff) {
+        // Birthdays spread over the next ~3 months (relative to the seed run,
+        // so the dashboard birthday panel always has something to show), with
+        // varied ages so the "turning N" label differs per client.
+        $birthdayInDays = [0, 2, 6, 13, 21, 27, 34, 41, 47, 59, 68, 82];
+        $birthdayAges   = [41, 29, 35, 52, 24, 45, 47, 31, 33, 58, 38, 26];
+
+        $clients = collect($clientDefs)->map(function ($c, $i) use ($staff, $birthdayInDays, $birthdayAges) {
             return Client::firstOrCreate(
                 ['name' => $c[0]],
                 [
                     'mobile'           => '98510' . str_pad((string) (10000 + $i), 5, '0'),
                     'address'          => $c[1],
+                    'birthday'         => now()
+                        ->addDays($birthdayInDays[$i % count($birthdayInDays)])
+                        ->subYears($birthdayAges[$i % count($birthdayAges)])
+                        ->toDateString(),
                     'status'           => ['New', 'In-Progress', 'Added'][$i % 3],
                     'assigned_user_id' => $staff[$i % $staff->count()]->id,
                     'latitude'         => $c[2],
