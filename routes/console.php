@@ -12,6 +12,11 @@ Artisan::command('inspire', function () {
 
 Schedule::command('crm:generate-todos')->dailyAt('23:50');
 
+// Client birthday greetings. The command only sends when BIRTHDAY_AUTO_SEND
+// is enabled — otherwise it just logs who has a birthday today and the
+// greeting goes out manually from the dashboard panel.
+Schedule::command('crm:send-birthday-greetings')->dailyAt('09:00');
+
 Schedule::command('queue:work --queue=scrapers,default --stop-when-empty --max-time=290 --tries=3')
     ->everyMinute()
     ->withoutOverlapping(10)

@@ -6,6 +6,7 @@ use App\Enums\UserRole;
 use App\Http\Controllers\AdminReportController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AutomationController;
+use App\Http\Controllers\BirthdayController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientVisitController;
 use App\Http\Controllers\ContentController;
@@ -191,6 +192,12 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/clients/{client}/attachments/{attachment}',   [ClientController::class, 'deleteAttachment']);
 
             Route::post  ('/clients/{client}/triggers/{trigger}/run',     [ClientController::class, 'runTrigger']);
+
+            // Birthday reminders (dashboard panel + notification bell) and the
+            // promotional SMS sent from them via aakashsms.
+            Route::get   ('/birthdays',                [BirthdayController::class, 'index']);
+            Route::post  ('/birthdays/send',           [BirthdayController::class, 'sendToday']);
+            Route::post  ('/birthdays/{client}/send',  [BirthdayController::class, 'send']);
 
             // Duty tracking — manual on/off toggle + GPS breadcrumb pings.
             Route::get   ('/duty/current', [DutyController::class, 'current']);

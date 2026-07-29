@@ -55,6 +55,26 @@ return [
         'send_path'  => env('AAKASHSMS_SEND_PATH', 'sms/v3/send'),
     ],
 
+    // Client birthday reminders on the dashboard + the promotional SMS that
+    // goes out from there (aakashsms, falling back to Brevo when unset).
+    'birthday' => [
+        // How far ahead the dashboard panel looks for upcoming birthdays.
+        'window_days' => (int) env('BIRTHDAY_WINDOW_DAYS', 7),
+        // Default promotional SMS. Supports the usual {{placeholders}}
+        // (see MessagePersonalizer) — e.g. {{first_name}}, {{name}}.
+        'message' => env(
+            'BIRTHDAY_SMS_TEMPLATE',
+            'Happy Birthday, {{first_name}}! 🎂 From all of us at {{company}} — thank you for being with us. '
+            . 'Enjoy {{offer}} on your next order today. Use code {{offer_code}}.'
+        ),
+        'offer'      => env('BIRTHDAY_SMS_OFFER', '10% off'),
+        'offer_code' => env('BIRTHDAY_SMS_OFFER_CODE', 'BDAY10'),
+        // When true, the scheduled crm:send-birthday-greetings command sends
+        // today's greetings automatically. Off by default — the dashboard
+        // button is the manual path.
+        'auto_send' => (bool) env('BIRTHDAY_AUTO_SEND', false),
+    ],
+
     'whatchimp' => [
         'api_key'            => env('WHATCHIMP_API_KEY'),
         'base_url'           => env('WHATCHIMP_BASE_URL', 'https://app.whatchimp.com/api/v1'),

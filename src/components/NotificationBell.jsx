@@ -1,9 +1,51 @@
 import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { useAuth } from "../context/AuthContext.jsx";
+import { api } from "../lib/api";
+
+/** Poll interval for birthday reminders (ms). */
+const REFRESH_MS = 10 * 60 * 1000;
 
 export default function NotificationBell() {
+  const { user } = useAuth();
   const [open, setOpen] = useState(false);
-  const [items] = useState([]); // backend wiring TODO
+  const [items, setItems] = useState([]);
   const ref = useRef(null);
+
+  const dashboard = user?.role === "admin" ? "/admin" : `/${user?.role ?? ""}`;
+
+  useEffect(() => {
+    let alive = true;
+
+    async function load() {
+      // Birthdays are gated to admin / sales_marketing — other roles just
+      // get an empty bell rather than an error.
+      const r = await api.get("/birthdays").catch(() => null);
+      if (!alive || !r) return;
+
+      const today = (r.today ?? []).map((b) => ({
+        id: `birthday-${b.id}`,
+        title: `🎂 ${b.name} has a birthday today`,
+        body: b.already_greeted
+          ? "Promotional SMS already sent."
+          : `Send the promotional SMS${b.turning ? ` · turning ${b.turning}` : ""}.`,
+        read: !!b.already_greeted,
+      }));
+
+      const soon = (r.upcoming ?? []).slice(0, 5).map((b) => ({
+        id: `birthday-soon-${b.id}`,
+        title: `${b.name} · birthday ${b.birthday_label}`,
+        body: `In ${b.days_until} day${b.days_until === 1 ? "" : "s"}.`,
+        read: true,
+      }));
+
+      setItems([...today, ...soon]);
+    }
+
+    load();
+    const t = setInterval(load, REFRESH_MS);
+    return () => { alive = false; clearInterval(t); };
+  }, [user?.role]);
 
   useEffect(() => {
     if (!open) return;
@@ -51,6 +93,15 @@ export default function NotificationBell() {
                 </li>
               ))}
             </ul>
+          )}
+          {unread > 0 && (
+            <Link
+              to={dashboard}
+              onClick={() => setOpen(false)}
+              className="block border-t border-slate-200 px-4 py-2 text-center text-xs font-medium text-emerald-600 hover:bg-slate-50 dark:border-slate-800 dark:text-emerald-400 dark:hover:bg-slate-800/60"
+            >
+              Open birthday panel →
+            </Link>
           )}
         </div>
       )}

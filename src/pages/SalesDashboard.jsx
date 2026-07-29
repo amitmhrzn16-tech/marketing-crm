@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { MyFieldPanel } from "../components/FieldAnalytics.jsx";
+import BirthdayPanel from "../components/BirthdayPanel.jsx";
 
 export default function SalesDashboard() {
   const [stats, setStats] = useState({ total: 0, byStatus: {} });
@@ -30,6 +31,9 @@ export default function SalesDashboard() {
         <Kpi label="Converted"    value={stats.byStatus.converted ?? 0} accent="emerald" />
         <Kpi label="Lost"         value={stats.byStatus.lost ?? 0}      accent="rose" />
       </section>
+
+      {/* Client birthdays + promotional SMS (aakashsms) */}
+      <BirthdayPanel />
 
       {/* Own field-work analytics (this month) */}
       <MyFieldPanel />

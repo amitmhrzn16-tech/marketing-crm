@@ -20,8 +20,9 @@ use Illuminate\Support\Facades\Log;
  * accounting is down).
  *
  * Only the safe common subset is shared (name, mobile, email, address,
- * business_type) — CRM fields (status, KYC, revenue, socials) never leave
- * marketing.
+ * business_type, birthday) — CRM fields (status, KYC, revenue, socials) never
+ * leave marketing. Accounting ignores keys it doesn't know, so sending
+ * birthday is safe before its vendor form has the field.
  */
 class AccountingVendorSync
 {
@@ -62,6 +63,7 @@ class AccountingVendorSync
                 'email' => $c->email,
                 'address' => $c->address,
                 'business_type' => $c->business_type,
+                'birthday' => $c->birthday?->toDateString(),
             ])->all(),
         ];
 

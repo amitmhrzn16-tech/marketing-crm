@@ -24,6 +24,11 @@ final class BrevoService
         $this->smsSender = config('services.brevo.sms_sender');
     }
 
+    public function isConfigured(): bool
+    {
+        return $this->apiKey !== '';
+    }
+
     private function ensureConfigured(): void
     {
         if ($this->apiKey === '') {
