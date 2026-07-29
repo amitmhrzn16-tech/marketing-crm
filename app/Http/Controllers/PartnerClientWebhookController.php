@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Support\PhoneNormalizer;
+use Illuminate\Support\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -41,6 +42,7 @@ class PartnerClientWebhookController extends Controller
             'clients.*.email' => 'nullable|email|max:160',
             'clients.*.address' => 'nullable|string|max:255',
             'clients.*.business_type' => 'nullable|string|max:120',
+            'clients.*.birthday' => 'nullable|date|before_or_equal:today',
         ]);
 
         $created = 0;
@@ -64,6 +66,11 @@ class PartnerClientWebhookController extends Controller
                 // Industry category, shared as business_type on both systems;
                 // keep the existing value when the push omits it.
                 'business_type' => $row['business_type'] ?? ($existing->business_type ?? null),
+                // Drives the dashboard birthday panel; same keep-on-omit rule,
+                // normalized to Y-m-d since accounting may send a full datetime.
+                'birthday' => isset($row['birthday'])
+                    ? Carbon::parse($row['birthday'])->toDateString()
+                    : ($existing?->birthday?->toDateString()),
             ];
 
             // Only set email when it won't trip the unique index on another row.

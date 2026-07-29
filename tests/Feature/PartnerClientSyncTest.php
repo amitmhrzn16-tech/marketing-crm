@@ -104,6 +104,35 @@ class PartnerClientSyncTest extends TestCase
         $this->assertSame('Restaurant', Client::firstOrFail()->fresh()->business_type);
     }
 
+    public function test_inbound_stores_birthday_and_keeps_it_when_omitted(): void
+    {
+        Http::fake();
+
+        // Accounting may send a full datetime — it lands as a plain date.
+        $this->postClients([
+            ['name' => 'Dated Vendor', 'phone' => '9808882222', 'birthday' => '1990-07-29T00:00:00Z'],
+        ])->assertOk()->assertJson(['created' => 1]);
+
+        $this->assertSame('1990-07-29', Client::firstOrFail()->birthday->toDateString());
+
+        // A push without birthday must not wipe the stored value.
+        $this->postClients([['name' => 'Dated Vendor', 'phone' => '9808882222']])
+            ->assertOk()->assertJson(['updated' => 1]);
+
+        $this->assertSame('1990-07-29', Client::firstOrFail()->fresh()->birthday->toDateString());
+    }
+
+    public function test_inbound_rejects_a_birthday_in_the_future(): void
+    {
+        Http::fake();
+
+        $this->postClients([
+            ['name' => 'Future Vendor', 'phone' => '9808883333', 'birthday' => '2099-01-01'],
+        ])->assertStatus(422);
+
+        $this->assertSame(0, Client::count());
+    }
+
     public function test_inbound_rejects_bad_token(): void
     {
         Http::fake();
@@ -121,6 +150,7 @@ class PartnerClientSyncTest extends TestCase
             'mobile' => '+977 9808889999',
             'email' => 'lead@x.test',
             'business_type' => 'Retail',
+            'birthday' => '1990-07-29',
         ]);
 
         Http::assertSent(function (ClientRequest $r) {
@@ -130,7 +160,18 @@ class PartnerClientSyncTest extends TestCase
                 && $r->hasHeader('Authorization', 'Bearer acc-token')
                 && $row['name'] === 'New Lead'
                 && $row['phone'] === '+977 9808889999'
-                && $row['business_type'] === 'Retail';
+                && $row['business_type'] === 'Retail'
+                && $row['birthday'] === '1990-07-29';
         });
+    }
+
+    public function test_outbound_sends_a_null_birthday_when_the_client_has_none(): void
+    {
+        Http::fake([self::VENDORS_URL => Http::response(['ok' => true], 200)]);
+
+        Client::create(['name' => 'No Birthday', 'mobile' => '9807776666', 'email' => 'nb@x.test']);
+
+        Http::assertSent(fn (ClientRequest $r) => array_key_exists('birthday', $r['clients'][0])
+            && $r['clients'][0]['birthday'] === null);
     }
 }
