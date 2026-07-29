@@ -23,10 +23,11 @@ only exist on `_runtime`.
 | Area | What's in it |
 |---|---|
 | Leads | Pipeline kanban, paginated list (20/page) with platform/date/status filters, drag-to-change-status, per-lead profile + activities + WhatsApp thread |
-| Clients | KYC, revenue/projection (NPR), priority + assigned-user, comments, attachments, activity log, CSV/XLSX import, bulk + ad-hoc messaging |
+| Clients | KYC, revenue/projection (NPR), priority + assigned-user, comments, attachments, activity log, CSV/XLSX import, bulk + ad-hoc messaging, birthday capture |
 | Scraper | Apify-backed scraping for TikTok, Instagram, Facebook, Google Maps; live status (queued → running → done/failed) with elapsed time + records-fetched / leads-created counts |
 | Automations | Event → Condition → Action → Delay. Events for both leads (`lead.*`) and clients (`client.*`); actions: WhatsApp / email / SMS / assign / tag / webhook |
 | Content | Calendar, schedule approval workflow, daily todos, metric sync |
+| Birthdays | Dashboard panel + notification bell for client birthdays today / next N days, one-click or bulk promotional SMS via aakashsms, optional daily auto-send |
 | Admin | Retention vs. revenue report, user reports, email templates, Slack notification routing |
 | Auth | Sanctum tokens; RBAC: admin / sales_marketing / content_creator |
 
@@ -34,7 +35,7 @@ only exist on `_runtime`.
 
 - **Backend** — Laravel 11, Sanctum, SQLite (dev), database queues, observers fire automation events
 - **Frontend** — React 18, Vite 5, React Router 6, Tailwind 3
-- **Integrations** — Apify (scraping), Brevo (email/SMS), WhatsApp Cloud API, Slack webhooks
+- **Integrations** — Apify (scraping), Brevo (email/SMS), aakashsms (Nepal SMS), WhatsApp Cloud API, Slack webhooks
 
 ## Quick start (local dev)
 
@@ -99,6 +100,15 @@ WHATSAPP_ACCESS_TOKEN=
 BREVO_API_KEY=
 BREVO_FROM_EMAIL=
 SLACK_WEBHOOK_URL=
+
+# aakashsms (Nepal SMS gateway) — SMS sends incl. the birthday promo
+AAKASHSMS_AUTH_TOKEN=
+
+# Birthday reminders
+BIRTHDAY_WINDOW_DAYS=7          # how far ahead the dashboard panel looks
+BIRTHDAY_SMS_OFFER="10% off"    # {{offer}} in the template
+BIRTHDAY_SMS_OFFER_CODE=BDAY10  # {{offer_code}} in the template
+BIRTHDAY_AUTO_SEND=false        # true → scheduler sends today's greetings at 09:00
 ```
 
 ## Architecture notes

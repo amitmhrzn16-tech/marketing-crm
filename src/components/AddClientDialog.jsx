@@ -12,6 +12,7 @@ export default function AddClientDialog({ initial, onClose, onSaved }) {
     email:                   initial?.email ?? "",
     address:                 initial?.address ?? "",
     business_type:           initial?.business_type ?? "",
+    birthday:                initial?.birthday?.slice(0, 10) ?? "",
     status:                  initial?.status ?? "New",
     priority:                initial?.priority ?? "Medium",
     website:                 initial?.website ?? "",
@@ -38,6 +39,8 @@ export default function AddClientDialog({ initial, onClose, onSaved }) {
     try {
       const body = {
         ...form,
+        // Empty date input → clear the birthday rather than send "".
+        birthday:                form.birthday || null,
         total_sale_value:        Number(form.total_sale_value) || 0,
         expected_annual_revenue: Number(form.expected_annual_revenue) || 0,
         projected_sales:         Number(form.projected_sales) || 0,
@@ -97,6 +100,18 @@ export default function AddClientDialog({ initial, onClose, onSaved }) {
             <select value={form.priority} onChange={(e) => setForm({ ...form, priority: e.target.value })} className={inputCls}>
               {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
+          </Field>
+          <Field label="Birthday">
+            <input
+              type="date"
+              max={new Date().toISOString().slice(0, 10)}
+              value={form.birthday}
+              onChange={(e) => setForm({ ...form, birthday: e.target.value })}
+              className={inputCls}
+            />
+            <span className="mt-1 block text-[11px] text-slate-500 dark:text-slate-500">
+              Shows on the dashboard birthday panel for the promo SMS.
+            </span>
           </Field>
           <Field label="Onboarding date">
             <input type="date" value={form.onboarding_date} onChange={(e) => setForm({ ...form, onboarding_date: e.target.value })} className={inputCls} />

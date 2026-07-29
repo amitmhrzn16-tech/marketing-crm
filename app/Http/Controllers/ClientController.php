@@ -123,7 +123,7 @@ class ClientController extends Controller
     /**
      * Bulk import clients from .csv or .xlsx. Header row required.
      * Recognized columns (case-insensitive): name, mobile, email, address,
-     * business_type, status, priority, pan_number, citizenship_id,
+     * business_type, birthday, status, priority, pan_number, citizenship_id,
      * total_sale_value, expected_annual_revenue, projected_sales,
      * website, facebook_url, instagram_url, linkedin_url, twitter_url,
      * remarks.
@@ -143,7 +143,7 @@ class ClientController extends Controller
         array_shift($rows);
 
         $allowed = [
-            'name', 'mobile', 'email', 'address', 'business_type',
+            'name', 'mobile', 'email', 'address', 'business_type', 'birthday',
             'status', 'priority',
             'total_sale_value', 'expected_annual_revenue', 'projected_sales',
             'pan_number', 'citizenship_id',
@@ -178,6 +178,13 @@ class ClientController extends Controller
                 if (isset($assoc[$k])) $assoc[$k] = is_numeric($assoc[$k]) ? (float) $assoc[$k] : 0;
             }
 
+            // Birthday: accept anything strtotime understands; an unparseable
+            // value is dropped rather than failing the whole row.
+            if (array_key_exists('birthday', $assoc)) {
+                $assoc['birthday'] = self::parseDate($assoc['birthday']);
+                if ($assoc['birthday'] === null) unset($assoc['birthday']);
+            }
+
             try {
                 $existing = Client::where(function ($q) use ($assoc) {
                     if (!empty($assoc['email'])) {
@@ -205,6 +212,19 @@ class ClientController extends Controller
             'errors'  => array_slice($errors, 0, 20),
             'total_rows' => count($rows),
         ]);
+    }
+
+    /** Normalize an imported date cell to Y-m-d, or null when unusable. */
+    private static function parseDate(?string $value): ?string
+    {
+        $value = trim((string) $value);
+        if ($value === '') return null;
+
+        try {
+            return \Carbon\Carbon::parse($value)->toDateString();
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** @internal Used by ContentController for shared CSV/XLSX parsing. */
@@ -448,6 +468,7 @@ class ClientController extends Controller
             'twitter_url'             => 'nullable|url|max:255',
             'remarks'                 => 'nullable|string|max:4000',
             'business_type'           => 'nullable|string|max:120',
+            'birthday'                => 'sometimes|nullable|date|before_or_equal:today',
             'status'                  => ['sometimes', new Enum(ClientStatus::class)],
             'priority'                => ['sometimes', new Enum(ClientPriority::class)],
             'assigned_user_id'        => 'sometimes|nullable|exists:users,id',
