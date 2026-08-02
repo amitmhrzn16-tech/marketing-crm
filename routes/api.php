@@ -52,6 +52,10 @@ Route::post('/webhooks/leads/meta',   [LeadWebhookController::class, 'meta']);
 Route::post('/webhooks/leads/tiktok', [LeadWebhookController::class, 'tiktok']);
 Route::post('/webhooks/leads/google', [LeadWebhookController::class, 'google']);
 
+// Inbound "Book a Pickup" form submissions from the packrs website —
+// HMAC-SHA256 signed (X-Packrs-Signature) with PACKRS_WEBSITE_LEAD_SECRET.
+Route::post('/webhooks/leads/website', [LeadWebhookController::class, 'website']);
+
 // Inbound COD cashout sync from packrs-accounting — authenticated by a
 // shared Bearer secret (PACKRS_WEBHOOK_SECRET), idempotent batch upsert.
 Route::post('/webhooks/packrs-cod-cashouts', [PackrsCashoutWebhookController::class, 'store']);

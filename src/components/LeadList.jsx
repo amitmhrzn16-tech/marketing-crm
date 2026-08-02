@@ -12,6 +12,7 @@ const SOURCES = [
   { value: "instagram", label: "Instagram" },
   { value: "facebook",  label: "Facebook" },
   { value: "maps",      label: "Google Maps" },
+  { value: "website",   label: "Website (Pickup Form)" },
 ];
 
 const STATUSES = ["new", "contacted", "qualified", "converted", "lost", "dormant"];

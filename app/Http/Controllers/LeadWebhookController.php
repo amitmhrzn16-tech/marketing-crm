@@ -170,6 +170,131 @@ class LeadWebhookController extends Controller
     }
 
     /**
+     * POST /api/webhooks/leads/website — "Book a Pickup" form on the packrs site.
+     *
+     * The site posts one booking per request (MarketingLeadDispatcher), signed
+     * with HMAC-SHA256 over the raw body using the shared secret both sides hold
+     * (MARKETING_LEADS_WEBHOOK_SECRET there, PACKRS_WEBSITE_LEAD_SECRET here).
+     *
+     * The pickup form carries fields no ad platform does — address, business
+     * type, average volume — so after ingest() has deduped/created the lead we
+     * fold those into notes + location_label, keyed by booking id so a re-send
+     * never appends the same block twice.
+     */
+    public function website(Request $request, ScraperService $scraper): JsonResponse
+    {
+        $this->verifyWebsiteSignature($request);
+
+        $data = $request->validate([
+            'id'                  => 'required|integer',
+            'name'                => 'required|string|max:160',
+            'phone'               => 'required|string|max:40',
+            'email'               => 'nullable|email|max:160',
+            'address'             => 'nullable|string|max:500',
+            'business_registered' => 'nullable|boolean',
+            'business_type'       => 'nullable|string|max:120',
+            'avg_volume'          => 'nullable|string|max:120',
+            'notes'               => 'nullable|string|max:5000',
+            'submitted_at'        => 'nullable|string|max:40',
+        ]);
+
+        $handle = 'packrs_booking:' . $data['id'];
+
+        $records = [[
+            'name'           => $data['name'],
+            'email'          => $data['email'] ?? null,
+            'phone'          => $data['phone'],
+            'source_handle'  => $handle,
+            'location_label' => $data['address'] ?? null,
+            'raw'            => $request->all(),
+        ]];
+
+        $result = $scraper->ingest('website', 'packrs_pickup_form', $records);
+
+        $this->attachPickupDetails($data, $handle);
+
+        $this->notifyWebhook('Website · Book a Pickup', 'website', (string) $data['id'], $result);
+
+        Log::info('webhook.website.ingested', ['booking_id' => $data['id']] + $result);
+
+        return response()->json(['ok' => true, ...$result]);
+    }
+
+    /**
+     * Fold the pickup-only fields onto the lead ingest() just wrote.
+     *
+     * ingest() dedupes on email > phone > source+handle and, on a duplicate,
+     * only back-fills the columns it knows about — so without this the address
+     * and business details of a repeat customer would be silently dropped.
+     */
+    private function attachPickupDetails(array $data, string $handle): void
+    {
+        $lead = $this->resolveLead($data, $handle);
+        if (!$lead) {
+            return;
+        }
+
+        $marker = "Pickup request #{$data['id']}";
+        if (str_contains((string) $lead->notes, $marker)) {
+            return; // Already recorded — the site re-sent an earlier booking.
+        }
+
+        $submittedAt = $data['submitted_at'] ?? '';
+        $lines = [$submittedAt !== '' ? "{$marker} · {$submittedAt}" : $marker];
+
+        foreach ([
+            'Address'             => $data['address'] ?? null,
+            'Business registered' => array_key_exists('business_registered', $data) && $data['business_registered'] !== null
+                ? ($data['business_registered'] ? 'Yes' : 'No')
+                : null,
+            'Business type'       => $data['business_type'] ?? null,
+            'Avg volume'          => $data['avg_volume'] ?? null,
+            'Customer notes'      => $data['notes'] ?? null,
+        ] as $label => $value) {
+            if ($value !== null && $value !== '') {
+                $lines[] = "{$label}: {$value}";
+            }
+        }
+
+        $block = implode("\n", $lines);
+
+        $lead->notes = $lead->notes ? $lead->notes . "\n\n" . $block : $block;
+        $lead->location_label = $lead->location_label ?: ($data['address'] ?? null);
+        $lead->save();
+    }
+
+    /** Mirror of ingest()'s dedupe precedence so we land on the same row it did. */
+    private function resolveLead(array $data, string $handle): ?Lead
+    {
+        $email = strtolower(trim((string) ($data['email'] ?? '')));
+        $email = filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+
+        $digits = preg_replace('/\D+/', '', (string) $data['phone']) ?? '';
+        $phone  = strlen($digits) >= 7 ? $digits : null;
+
+        return match (true) {
+            (bool) $email => Lead::where('email', $email)->first(),
+            (bool) $phone => Lead::where('phone', $phone)->first(),
+            default       => Lead::where('source', 'website')->where('source_handle', $handle)->first(),
+        };
+    }
+
+    private function verifyWebsiteSignature(Request $request): void
+    {
+        $secret = (string) config('services.packrs.website_lead_secret');
+        if ($secret === '') {
+            Log::warning('webhook.website.secret_not_configured');
+            abort(401, 'Website lead webhook not configured');
+        }
+
+        $sig      = (string) $request->header('X-Packrs-Signature', '');
+        $expected = 'sha256=' . hash_hmac('sha256', $request->getContent(), $secret);
+        if (!hash_equals($expected, $sig)) {
+            abort(401, 'Invalid Packrs signature');
+        }
+    }
+
+    /**
      * Send a single summary Slack notification per webhook batch — per-lead
      * pings would flood the channel during ad campaigns.
      */
