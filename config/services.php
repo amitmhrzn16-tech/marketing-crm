@@ -134,6 +134,9 @@ return [
     // Inbound webhook from the packrs-accounting system (COD cashout sync).
     'packrs' => [
         'webhook_secret' => env('PACKRS_WEBHOOK_SECRET'),
+        // Shared with the packrs website's MARKETING_LEADS_WEBHOOK_SECRET —
+        // signs "Book a Pickup" submissions posted to /webhooks/leads/website.
+        'website_lead_secret' => env('PACKRS_WEBSITE_LEAD_SECRET'),
     ],
 
     'instagram' => [
