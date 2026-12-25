@@ -1,9 +1,13 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { LazyMotion, MotionConfig, domMax } from "motion/react";
+import * as m from "motion/react-m";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
 import Sidebar, { BottomBar, Tabs } from "./components/Sidebar.jsx";
 import { api } from "./lib/api.js";
-import TopBar  from "./components/TopBar.jsx";
+import Band from "./components/Band.jsx";
+import { arrive } from "./lib/motion.js";
+import { menuFor, placeOf } from "./lib/menu.js";
 
 import Login            from "./pages/Login.jsx";
 import AdminDashboard   from "./pages/AdminDashboard.jsx";
@@ -45,10 +49,14 @@ import RetentionReport   from "./components/RetentionReport.jsx";
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
-        <Route path="/login" element={<Login />} />
-        <Route path="/*"     element={<Protected><Shell /></Protected>} />
-      </Routes>
+      <LazyMotion features={domMax} strict>
+        <MotionConfig reducedMotion="user">
+          <Routes>
+            <Route path="/login" element={<Login />} />
+            <Route path="/*"     element={<Protected><Shell /></Protected>} />
+          </Routes>
+        </MotionConfig>
+      </LazyMotion>
     </AuthProvider>
   );
 }
@@ -83,12 +91,13 @@ function Shell() {
   }, [pathname, sells, user.role]);
 
   return (
-    <div className="flex h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
+    <div className="flex h-full bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100">
       <Sidebar open={navOpen} onClose={() => setNavOpen(false)} waiting={waiting} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
+        <Band />
         <Tabs />
         <main className="min-h-0 flex-1 overflow-y-auto">
+          <m.div key={placeOf(menuFor(user), pathname)?.tab.to ?? pathname} {...arrive} className="h-full">
           <Routes>
             <Route path="/" element={<Navigate to={`/${user.role}`} replace />} />
 
@@ -152,6 +161,7 @@ function Shell() {
 
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </m.div>
         </main>
         <BottomBar onMore={() => setNavOpen(true)} waiting={waiting} />
       </div>

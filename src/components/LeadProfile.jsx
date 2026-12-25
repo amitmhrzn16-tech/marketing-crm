@@ -177,7 +177,7 @@ function LeadComments({ items, onAdd, onDelete, me }) {
         <div className="flex items-center justify-between">
           {err && <span className="text-xs text-rose-600 dark:text-rose-400">{err}</span>}
           <div className="ml-auto">
-            <button disabled={busy || !body.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-500 disabled:opacity-50">
+            <button disabled={busy || !body.trim()} className="rounded-md bg-press px-3 py-1.5 text-sm text-onpress hover:bg-press-over disabled:opacity-50">
               {busy ? "Posting…" : "Post comment"}
             </button>
           </div>
@@ -232,7 +232,7 @@ function LeadAttachments({ items, onUpload, onDelete, onView, me }) {
         Attachments <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-500">({items.length})</span>
       </h3>
       <div className="mb-3 flex items-center gap-2">
-        <label className="cursor-pointer rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+        <label className="cursor-pointer rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
           {busy ? "Uploading…" : "+ Upload file"}
           <input type="file" hidden disabled={busy} onChange={pick} />
         </label>
@@ -436,7 +436,7 @@ function WhatsAppQuickChat({ lead }) {
         onClick={() => setOpen((o) => !o)}
         disabled={!lead.phone}
         title={lead.phone ? "" : "No phone number on file"}
-        className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+        className="rounded-lg bg-press px-3 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
       >
         WhatsApp Quick-Chat
       </button>
@@ -461,7 +461,7 @@ function WhatsAppQuickChat({ lead }) {
             <button
               onClick={send}
               disabled={sending}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-500 disabled:opacity-60"
+              className="rounded-md bg-press px-3 py-1.5 text-xs text-onpress hover:bg-press-over disabled:opacity-60"
             >
               {sending ? "Sending…" : "Send"}
             </button>
@@ -547,7 +547,7 @@ function ParcelSync({ lead, onPatch }) {
             <button
               onClick={sync}
               disabled={syncing || !lead.logistics_external_id}
-              className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white hover:bg-brand-500 disabled:opacity-50"
+              className="rounded-md bg-press px-3 py-2 text-sm text-onpress hover:bg-press-over disabled:opacity-50"
             >
               {syncing ? "Syncing…" : "Sync now"}
             </button>
@@ -583,7 +583,7 @@ function EditableRow({ label, value, type = "text", onSave }) {
                 setBusy(true);
                 try { await onSave(draft); setEditing(false); } finally { setBusy(false); }
               }}
-              className="rounded bg-brand-600 px-2 text-xs text-white hover:bg-brand-500"
+              className="rounded bg-press px-2 text-xs text-onpress hover:bg-press-over"
             >
               Save
             </button>

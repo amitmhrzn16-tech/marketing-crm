@@ -65,7 +65,6 @@ export default function MediaVault() {
     <div className="space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Media Vault</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">Raw videos, photos, PDFs. Uploads are private to your account.</p>
         </div>
         <div className="flex gap-2">
@@ -81,7 +80,7 @@ export default function MediaVault() {
             <option value="audio">Audio</option>
             <option value="other">Other</option>
           </select>
-          <label className="cursor-pointer rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-500">
+          <label className="cursor-pointer rounded-md bg-press px-4 py-2 text-sm text-onpress hover:bg-press-over">
             {busy ? "Uploading…" : "Upload"}
             <input ref={fileRef} type="file" hidden disabled={busy} onChange={upload} />
           </label>

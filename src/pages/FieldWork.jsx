@@ -86,7 +86,6 @@ export default function FieldWork() {
   return (
     <div className="mx-auto max-w-2xl space-y-6 p-4 sm:p-6">
       <header>
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Field work</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Duty tracking, client check-ins and your visit history.
         </p>
@@ -323,7 +322,7 @@ function CheckIn({ run, busy, onDuty }) {
             <button
               onClick={() => checkin(c)}
               disabled={busy === "checkin"}
-              className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+              className="shrink-0 rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-50"
             >
               {busy === "checkin" ? "…" : "Check in"}
             </button>
@@ -443,7 +442,7 @@ function ActiveVisit({ visit, run, busy }) {
       <button
         onClick={checkout}
         disabled={busy === "checkout" || !outcome}
-        className="mt-4 w-full rounded-lg bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
+        className="mt-4 w-full rounded-lg bg-press py-2.5 text-sm font-semibold text-onpress hover:bg-press-over disabled:opacity-50"
       >
         {busy === "checkout" ? "Checking out…" : "Check out"}
       </button>

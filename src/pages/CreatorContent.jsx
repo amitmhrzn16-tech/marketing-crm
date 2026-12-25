@@ -58,7 +58,6 @@ export default function CreatorContent() {
     <div className="space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Content</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Add new posts, see the review status, comment back, and pick the date they should go out.
           </p>
@@ -75,7 +74,7 @@ export default function CreatorContent() {
             ↻ Refresh
           </button>
           <button onClick={() => setAdding(true)}
-            className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+            className="rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
             + Add new content
           </button>
         </div>
@@ -96,7 +95,7 @@ export default function CreatorContent() {
             className={
               "rounded-full px-3 py-1 text-xs " +
               (filter === f.key
-                ? "bg-brand-600 text-white"
+                ? "bg-press text-onpress"
                 : "border border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
             }>
             {f.label}
@@ -175,7 +174,7 @@ function Thumb({ post }) {
   }
   return (
     <div className={"grid h-20 w-28 shrink-0 place-items-center rounded-md text-xs font-medium uppercase tracking-wide text-white " +
-      (post.platform === "instagram" ? "bg-gradient-to-br from-amber-500 via-rose-500 to-violet-600" :
+      (post.platform === "instagram" ? "bg-rose-600" :
        post.platform === "tiktok"    ? "bg-slate-900" :
        post.platform === "facebook"  ? "bg-blue-600" :
        post.platform === "youtube"   ? "bg-rose-600" :

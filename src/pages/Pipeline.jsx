@@ -32,7 +32,7 @@ export default function Pipeline() {
   const by = useMemo(() => Object.groupBy?.(leads ?? [], columnOf) ?? (leads ?? []).reduce((m, l) => ((m[columnOf(l)] ??= []).push(l), m), {}), [leads]);
 
   return (
-    <Page title="Leads" about="A shop stays a lead until somebody presses Make vendor. Moving it along the board makes nothing."
+    <Page about="A shop stays a lead until somebody presses Make vendor. Moving it along the board makes nothing."
       action={<div className="flex w-full gap-2.5 sm:w-auto"><button className="btn flex-1" onClick={() => setDialog("import")}>Import a file</button><button className="btn-main flex-1" onClick={() => setDialog("add")}>New lead</button></div>}>
       <Trouble>{trouble}</Trouble>
       {!leads ? <Loading /> : (
@@ -47,7 +47,7 @@ export default function Pipeline() {
                 {items.length === 0 && <p className="soft px-1 text-sm">None here.</p>}
                 <div className="space-y-2.5">
                   {items.slice(0, 100).map((l) => <Lead key={l.id} l={l} base={base} column={key} onMove={move} />)}
-                  {items.length > 100 && <Link className="btn w-full" to={`${base}/leads`}>{items.length - 100} more in All leads</Link>}
+                  {items.length > 100 && <Link className="btn w-full" to={`${base}/leads`}>{items.length - 100} more in Leads</Link>}
                 </div>
               </section>
             );

@@ -78,7 +78,6 @@ export default function LeadList() {
   return (
     <div className="space-y-4 p-4 sm:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Leads</h2>
         <div className="flex items-center gap-3">
           <div className="text-xs text-slate-500 dark:text-slate-500">
             {meta.total > 0 ? `Showing ${meta.from}–${meta.to} of ${meta.total}` : "No leads"}

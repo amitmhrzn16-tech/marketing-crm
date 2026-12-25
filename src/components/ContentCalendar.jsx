@@ -117,7 +117,6 @@ export default function ContentCalendar() {
     <div className="space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Content Calendar</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">
             {range.from} → {range.to}
           </p>
@@ -142,7 +141,7 @@ export default function ContentCalendar() {
           </button>
           <button
             onClick={() => openCreate(selectedDate)}
-            className="rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500"
+            className="rounded-md bg-press px-4 py-1.5 text-sm font-medium text-onpress hover:bg-press-over"
           >
             + New post
           </button>
@@ -162,7 +161,7 @@ export default function ContentCalendar() {
               className={
                 "rounded-full border px-3 py-1 text-xs transition " +
                 (active
-                  ? "border-brand-500 bg-brand-600 text-white"
+                  ? "border-brand-500 bg-press text-onpress"
                   : "border-slate-200 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
               }
             >
@@ -470,7 +469,7 @@ function NewPostModal({ date, onClose, onCreated }) {
                   className={
                     "rounded-full border px-3 py-1 text-sm transition-colors " +
                     (on
-                      ? "border-brand-500 bg-brand-600 text-white"
+                      ? "border-brand-500 bg-press text-onpress"
                       : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500")
                   }
                 >
@@ -504,7 +503,7 @@ function NewPostModal({ date, onClose, onCreated }) {
             Cancel
           </button>
           <button disabled={busy}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
+            className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-60">
             {busy ? "Saving…" : "Save post"}
           </button>
         </div>
@@ -683,7 +682,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
               <>
                 {post.approval_status !== "approved" && (
                   <button type="button" onClick={approve} disabled={busy}
-                    className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+                    className="rounded-md bg-press px-3 py-1 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
                     Approve
                   </button>
                 )}
@@ -710,7 +709,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
               <>
                 {post.approval_status === "rejected" ? (
                   <button type="button" onClick={resubmitForReview} disabled={busy}
-                    className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+                    className="rounded-md bg-press px-3 py-1 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
                     Resubmit for review
                   </button>
                 ) : post.approval_status === "approved" ? (
@@ -793,7 +792,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
                     className={
                       "rounded-full border px-3 py-1 text-xs " +
                       (on
-                        ? "border-brand-500 bg-brand-600 text-white"
+                        ? "border-brand-500 bg-press text-onpress"
                         : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
                     }>
                     {p.label}
@@ -802,7 +801,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
               })}
               <button type="button" onClick={cloneToOtherPlatforms}
                 disabled={busy || clonePicks.length === 0}
-                className="ml-auto rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+                className="ml-auto rounded-md bg-press px-3 py-1 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
                 Clone to {clonePicks.length || 0}
               </button>
             </div>
@@ -847,7 +846,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
           )}
           {isAdmin && post.approval_status !== "approved" && (
             <button type="button" onClick={approve} disabled={busy}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+              className="rounded-md bg-press px-3 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
               Approve
             </button>
           )}
@@ -862,7 +861,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
           </button>
           {(isOwner || isAdmin) && (
             <button disabled={busy}
-              className="rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60">
+              className="rounded-md bg-press px-4 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-60">
               {busy ? "Saving…" : "Save changes"}
             </button>
           )}
@@ -900,7 +899,7 @@ function ContentPreview({ post, form }) {
         {/* Mock platform header */}
         <div className="flex items-center gap-2 border-b border-slate-200 px-3 py-2 dark:border-slate-800">
           <div className={"grid h-7 w-7 place-items-center rounded-full text-[10px] font-bold text-white " +
-            (platform === "instagram" ? "bg-gradient-to-br from-amber-500 via-rose-500 to-violet-600" :
+            (platform === "instagram" ? "bg-rose-600" :
              platform === "tiktok"    ? "bg-slate-900" :
              platform === "facebook"  ? "bg-blue-600" :
              platform === "youtube"   ? "bg-rose-600" :

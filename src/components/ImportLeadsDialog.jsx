@@ -102,7 +102,7 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
             {res ? "Done" : "Cancel"}
           </button>
           {!res && (
-            <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
+            <button disabled={busy} className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-60">
               {busy ? "Importing…" : "Import"}
             </button>
           )}

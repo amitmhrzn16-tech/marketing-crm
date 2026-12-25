@@ -49,7 +49,6 @@ export default function SettingsPage() {
   return (
     <div className="max-w-3xl space-y-6 p-4 sm:p-6">
       <header>
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Settings</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Account, appearance, and session.</p>
       </header>
 
@@ -65,7 +64,7 @@ export default function SettingsPage() {
             <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} />
           </Field>
           <div className="flex justify-end">
-            <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
+            <button disabled={busy} className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-60">
               {busy ? "Saving…" : "Save profile"}
             </button>
           </div>
@@ -81,7 +80,7 @@ export default function SettingsPage() {
             <input type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} className={inputCls} />
           </Field>
           <div className="flex justify-end">
-            <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
+            <button disabled={busy} className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-60">
               {busy ? "Saving…" : "Change password"}
             </button>
           </div>
@@ -98,7 +97,7 @@ export default function SettingsPage() {
               className={
                 "rounded-md border px-4 py-2 text-sm capitalize transition-colors " +
                 (theme === t
-                  ? "border-brand-500 bg-brand-600 text-white"
+                  ? "border-brand-500 bg-press text-onpress"
                   : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200")
               }
             >

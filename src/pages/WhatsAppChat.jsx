@@ -53,7 +53,7 @@ export default function WhatsAppChat() {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-3.5rem)]">
+    <div className="flex flex-col lg:flex-row lg:h-full">
       {/* Lead list */}
       <aside className="flex w-full lg:w-72 lg:shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
         <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-100">
@@ -109,7 +109,7 @@ export default function WhatsAppChat() {
                 <div className={
                   "max-w-[70%] rounded-2xl px-3 py-2 text-sm " +
                   (out
-                    ? "bg-brand-600 text-white"
+                    ? "bg-press text-onpress"
                     : "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100")
                 }>
                   {m.body ?? (m.template ? <em className="opacity-80">[template: {m.template}]</em> : <em>—</em>)}
@@ -135,7 +135,7 @@ export default function WhatsAppChat() {
           />
           <button
             disabled={!thread.lead || busy || !body.trim()}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+            className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-50"
           >
             {busy ? "Sending…" : "Send"}
           </button>

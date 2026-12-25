@@ -64,7 +64,6 @@ export default function ScraperPanel() {
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <header>
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Apify Scraper</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">Keyword-based scraping of TikTok, Instagram, Facebook, and Google Maps via Apify actors.</p>
       </header>
 
@@ -100,7 +99,7 @@ export default function ScraperPanel() {
         </label>
         <button
           disabled={busy}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-500 disabled:opacity-60"
+          className="rounded-md bg-press px-4 py-2 text-sm text-onpress hover:bg-press-over disabled:opacity-60"
         >
           {busy ? "Dispatching…" : "Dispatch scrape"}
         </button>

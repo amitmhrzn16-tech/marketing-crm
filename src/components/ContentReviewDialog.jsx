@@ -240,7 +240,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
               <span className="flex items-center gap-2">
                 <span className="text-xs text-slate-600 dark:text-slate-300">Confirm post is ready to go live?</span>
                 <button onClick={approve} disabled={busy}
-                  className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+                  className="rounded-md bg-press px-3 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
                   Yes, approve
                 </button>
                 <button onClick={() => setConfirming(false)}
@@ -250,7 +250,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
               </span>
             ) : (
               <button onClick={() => setConfirming(true)} disabled={busy}
-                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+                className="rounded-md bg-press px-3 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
                 Approve & confirm
               </button>
             )

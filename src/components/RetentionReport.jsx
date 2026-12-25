@@ -29,7 +29,6 @@ export default function RetentionReport() {
     <div className="space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Retention Cost vs. Revenue</h2>
           <p className="text-sm text-slate-600 dark:text-slate-400">Per-client breakdown of ad/gift spend against logistics revenue.</p>
         </div>
         <div className="flex items-center gap-2">

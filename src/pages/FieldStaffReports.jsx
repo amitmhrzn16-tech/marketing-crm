@@ -51,7 +51,6 @@ export default function FieldStaffReports() {
     <div className="space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Staff field reports</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Clients handled, visits, duty hours and distance per staff member.
           </p>
@@ -63,7 +62,7 @@ export default function FieldStaffReports() {
           <button
             onClick={() => doExport("xlsx")}
             disabled={!!exporting}
-            className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
+            className="rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-50"
           >
             {exporting === "xlsx" ? "Exporting…" : "Excel"}
           </button>

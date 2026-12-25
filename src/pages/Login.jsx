@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext.jsx";
+import * as m from "motion/react-m";
+import logo from "../assets/packrs-logo.png";
+import Scene from "../components/Scene.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
+import { arrive } from "../lib/motion.js";
+import { SCENES } from "../lib/scenes.js";
 
 export default function Login() {
   const { login } = useAuth();
@@ -25,58 +30,32 @@ export default function Login() {
   }
 
   return (
-    <div className="relative grid min-h-screen place-items-center bg-slate-50 px-4 dark:bg-slate-950">
-      <div className="absolute right-4 top-4"><ThemeToggle /></div>
+    <div className="grid min-h-full bg-white dark:bg-slate-950 lg:grid-cols-[minmax(0,1.35fr)_minmax(400px,1fr)]">
+      <header className="band band-door" style={{ "--sky": SCENES.signIn.sky }}>
+        <Scene scene={SCENES.signIn} plays />
+        <m.div {...arrive} className="relative z-[2]">
+          <img src={logo} alt="Packrs Courier" width="116" height="56" className="mb-5 rounded-xl bg-ink px-3 py-1.5" />
+          <p className="display max-w-[21ch]">Every shop, from first hello to first parcel.</p>
+        </m.div>
+      </header>
 
-      <form
-        onSubmit={submit}
-        className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-800 dark:bg-slate-900/60 dark:shadow-cardDk"
-      >
-        <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-lg bg-brand-600 text-white font-semibold">C</div>
+      <main className="relative grid content-center px-6 py-10 sm:px-12">
+        <div className="absolute right-4 top-4"><ThemeToggle /></div>
+        <form onSubmit={submit} className="mx-auto grid w-full max-w-sm gap-5">
           <div>
-            <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Sign in to PACKRS COURIER</h1>
-            <p className="text-xs text-slate-500 dark:text-slate-500">Marketing & Sales Dept</p>
+            <h1 className="display text-[2.1rem]">Sign in</h1>
+            <p className="soft mt-1.5 text-base">Packrs marketing and sales</p>
           </div>
-        </div>
-
-        <Field label="Email">
-          <input
-            type="email" required value={email} onChange={(e) => setEmail(e.target.value)}
-            className={inputCls}
-          />
-        </Field>
-
-        <Field label="Password">
-          <input
-            type="password" required value={password} onChange={(e) => setPassword(e.target.value)}
-            className={inputCls}
-          />
-        </Field>
-
-        {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
-
-        <button
-          disabled={busy}
-          className="w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-500 disabled:opacity-60"
-        >
-          {busy ? "Signing in…" : "Sign in"}
-        </button>
-      </form>
+          <label className="text-[15px] font-medium">Email
+            <input type="email" required autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} className="field" />
+          </label>
+          <label className="text-[15px] font-medium">Password
+            <input type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} className="field" />
+          </label>
+          {error && <p role="alert" className="rounded-xl bg-rose-100 px-4 py-3 text-rose-800 dark:bg-rose-950 dark:text-rose-200">{error}</p>}
+          <button disabled={busy} className="btn-main min-h-[50px] text-base">{busy ? "Signing in" : "Sign in"}</button>
+        </form>
+      </main>
     </div>
-  );
-}
-
-const inputCls =
-  "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
-  "dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
-
-function Field({ label, children }) {
-  return (
-    <label className="block">
-      <span className="text-[11px] uppercase tracking-wide text-slate-600 dark:text-slate-400">{label}</span>
-      {children}
-    </label>
   );
 }

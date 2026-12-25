@@ -101,7 +101,7 @@ export default function VisitOutcomeSettings() {
         <ColorSelect value={newColor} onChange={setNewColor} />
         <button
           disabled={busy || !newLabel.trim()}
-          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+          className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-50"
         >
           Add outcome
         </button>
@@ -142,7 +142,7 @@ function OutcomeRow({ row, busy, first, last, onSave, onToggle, onDelete, onUp, 
         <button
           onClick={() => onSave({ label, color })}
           disabled={busy || !label.trim()}
-          className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+          className="rounded-md bg-press px-3 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50"
         >
           Save
         </button>

@@ -11,6 +11,7 @@ const PATHS = {
   todos: "M5 12l4 4L19 7",
   more: "M4 7h16M4 12h16M4 17h16",
   close: "M18 6 6 18M6 6l12 12",
+  fold: "M6 9l6 6 6-6",
 };
 
 export default function Icon({ name, size = 19 }) {

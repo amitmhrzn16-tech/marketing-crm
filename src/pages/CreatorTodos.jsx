@@ -26,7 +26,6 @@ export default function CreatorTodos() {
     <div className="space-y-6 p-4 sm:p-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Daily todos</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {done} done · {remaining} remaining
           </p>

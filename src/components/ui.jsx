@@ -1,3 +1,5 @@
+import { SCENES } from "../lib/scenes.js";
+
 /** The few pieces the new pages share. Colour never stands alone: each state has its words. */
 
 const TONES = {
@@ -24,13 +26,13 @@ export const noteCls = (tone) => NOTE[tone] ?? "soft";
 export function Page({ title, about, action, children }) {
   return (
     <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-8">
-      <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
+      {(title || about || action) && <header className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h2 className="text-balance text-2xl font-semibold tracking-tight">{title}</h2>
-          {about && <p className="soft mt-1 text-[15px]">{about}</p>}
+          {title && <h2 className="display text-balance text-[1.7rem]">{title}</h2>}
+          {about && <p className="soft mt-1 text-pretty text-base">{about}</p>}
         </div>
         {action}
-      </header>
+      </header>}
       {children}
     </div>
   );
@@ -50,7 +52,13 @@ export function Panel({ title, aside, children, className = "" }) {
   );
 }
 
-export const Empty = ({ children }) => <p className="soft px-5 py-7">{children}</p>;
+/** Nothing here, said by the small box that lost its way. */
+export const Empty = ({ children }) => (
+  <div className="flex items-center gap-4 px-5 py-6">
+    <img src={SCENES.lost.picture} alt="" width="100" height="80" className="lost h-16 w-20 shrink-0 rounded-xl object-cover" />
+    <p className="soft max-w-prose text-pretty">{children}</p>
+  </div>
+);
 
 export const Loading = () => (
   <div role="status" className="space-y-3 p-5">

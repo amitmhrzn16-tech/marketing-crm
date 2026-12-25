@@ -8,13 +8,13 @@ export default function Connections() {
   const [trouble, setTrouble] = useState("");
   useEffect(() => { api.get("/admin/connections").then(setC).catch((e) => setTrouble(wordsOf(e))); }, []);
 
-  if (!c) return <Page title="Connections"><Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
+  if (!c) return <Page><Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
   const nv = c.new_vendors;
   const [tone, word, line] = !nv.on ? ["none", "Not connected", "New clients go to accounting's vendor list without approval, and not to the DMS."]
     : nv.problem ? ["bad", "No answer", nv.problem] : MODES[nv.mode];
 
   return (
-    <Page title="Connections" about="Where a vendor goes from here, and what sends things in.">
+    <Page about="Where a vendor goes from here, and what sends things in.">
       <Panel title="New vendors to accounting and the DMS">
         <div className="space-y-2 p-5">
           <State tone={tone}>{word}</State>

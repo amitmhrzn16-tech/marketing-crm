@@ -191,7 +191,7 @@ export default function ClientDetail() {
           )}
           <button
             onClick={() => setComposeOpen(true)}
-            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500"
+            className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over"
           >
             ＋ Message
           </button>
@@ -314,7 +314,7 @@ function Comments({ items, onAdd, onDelete, me }) {
         <div className="flex items-center justify-between">
           {err && <span className="text-xs text-rose-600 dark:text-rose-400">{err}</span>}
           <div className="ml-auto">
-            <button disabled={busy || !body.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-500 disabled:opacity-50">
+            <button disabled={busy || !body.trim()} className="rounded-md bg-press px-3 py-1.5 text-sm text-onpress hover:bg-press-over disabled:opacity-50">
               {busy ? "Posting…" : "Post comment"}
             </button>
           </div>
@@ -491,7 +491,7 @@ function Remarks({ value, onSave }) {
         <button
           onClick={save}
           disabled={busy || draft === (value ?? "")}
-          className="rounded-md bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-500 disabled:opacity-50"
+          className="rounded-md bg-press px-3 py-1.5 text-sm text-onpress hover:bg-press-over disabled:opacity-50"
         >
           {busy ? "Saving…" : "Save remarks"}
         </button>
@@ -523,7 +523,7 @@ function Attachments({ items, onUpload, onDelete, onView, me }) {
   return (
     <Section title={`Attachments (${items.length})`}>
       <div className="mb-3 flex items-center gap-2">
-        <label className="cursor-pointer rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+        <label className="cursor-pointer rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
           {busy ? "Uploading…" : "+ Upload file"}
           <input type="file" hidden disabled={busy} onChange={pick} />
         </label>
@@ -597,7 +597,7 @@ function Triggers({ triggers, onRun, lastTriggerType, lastTriggerSent }) {
             <button
               onClick={run}
               disabled={!picked || busy}
-              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+              className="rounded-md bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-50"
             >
               {busy ? "Queuing…" : "Run now"}
             </button>
@@ -629,7 +629,7 @@ function ClientMessages({ items, onOpenCompose }) {
             Email {counts.email ?? 0} · SMS {counts.sms ?? 0} · WhatsApp {counts.whatsapp ?? 0}
           </p>
         </div>
-        <button onClick={onOpenCompose} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+        <button onClick={onOpenCompose} className="rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
           ＋ Send message
         </button>
       </header>

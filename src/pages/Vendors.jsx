@@ -37,7 +37,7 @@ export default function Vendors() {
   const close = () => { setOpen(null); if (params.has("open")) setParams(show ? { show } : {}, { replace: true }); load(); };
 
   return (
-    <Page title="Vendors" about="Each shop, and where it has arrived." action={<Link className="btn-main w-full sm:w-auto" to={`/${user.role}/vendors/new`}>New vendor</Link>}>
+    <Page about="Each shop, and where it has arrived." action={<Link className="btn-main w-full sm:w-auto" to={`/${user.role}/vendors/new`}>New vendor</Link>}>
       <Trouble>{trouble}</Trouble>
       <div className="mb-4 grid gap-2.5 sm:grid-cols-[minmax(0,1fr)_240px]">
         <input type="search" aria-label="Search vendors" placeholder="Shop, owner or number" value={q} onChange={(e) => { setQ(e.target.value); setPage(1); }} className="field !mt-0" />

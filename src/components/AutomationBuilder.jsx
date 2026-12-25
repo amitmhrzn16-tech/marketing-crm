@@ -210,7 +210,6 @@ export default function AutomationBuilder() {
   return (
     <div className="space-y-8 p-4 sm:p-6">
       <header>
-        <h2 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">Automation Builder</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Event → Condition → Action → Delay. Pick a preset or build a rule by field.
         </p>
@@ -276,7 +275,7 @@ export default function AutomationBuilder() {
         {error && <p className="text-sm text-rose-600 dark:text-rose-400 md:col-span-2">{error}</p>}
 
         <div className="flex gap-3 md:col-span-2">
-          <button disabled={saving} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
+          <button disabled={saving} className="rounded-lg bg-press px-4 py-2 text-sm font-medium text-onpress hover:bg-press-over disabled:opacity-60">
             {saving ? "Saving…" : "Save automation"}
           </button>
           <button type="button" onClick={() => setDraft(emptyDraft())} className="rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">

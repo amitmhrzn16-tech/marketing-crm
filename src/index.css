@@ -1,16 +1,22 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+/* Anek Latin, the website's typeface (SIL Open Font Licence, assets/anek-latin-OFL.txt). */
+@font-face {
+  font-family: 'Anek Latin';
+  src: url('./assets/anek-latin.woff2') format('woff2');
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  font-display: swap;
+}
 
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 html, body, #root { height: 100%; }
-html { color-scheme: light; }
-html.dark { color-scheme: dark; }
+html { color-scheme: light; --press: 7 22 49; --press-over: 8 118 109; --onpress: 255 255 255; }
+html.dark { color-scheme: dark; --press: 255 217 26; --press-over: 255 255 255; --onpress: 7 22 49; }
 
 body {
-  @apply bg-slate-50 text-slate-900 antialiased;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  @apply bg-white font-sans text-slate-900 antialiased;
   font-variant-numeric: tabular-nums;
   /* Stop pull-to-refresh / rubber-banding fighting the in-app scroll on Android. */
   overscroll-behavior-y: none;
@@ -27,7 +33,7 @@ html.dark body {
 
 /* Keep wide tables usable on phones: scroll horizontally instead of
    blowing out the page width. Wrap a <table> in <div class="table-scroll">. */
-.table-scroll { @apply -mx-4 overflow-x-auto sm:mx-0; }
+.table-scroll { @apply overflow-x-auto; }
 .table-scroll > table { @apply min-w-full; }
 
 /* Prevent mobile browsers from auto-zooming when focusing small inputs. */
@@ -39,14 +45,57 @@ html.dark body {
 ::-webkit-scrollbar-thumb { @apply bg-slate-300 rounded; }
 html.dark ::-webkit-scrollbar-thumb { @apply bg-slate-800; }
 
-:focus-visible { @apply outline outline-2 outline-offset-2 outline-brand-600 dark:outline-brand-400; }
+:focus-visible { @apply outline outline-[3px] outline-offset-2 outline-brand-600 dark:outline-brand-400; }
+.on-ink :focus-visible { @apply outline-sun; }
+.menu-scroll { scrollbar-width: thin; scrollbar-color: #33466b transparent; }
 
 @layer components {
-  .btn { @apply inline-flex whitespace-nowrap min-h-[42px] items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-900 transition-colors hover:bg-slate-100 disabled:cursor-default disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:bg-slate-800; }
-  .btn-main { @apply btn border-brand-600 bg-brand-600 text-white hover:bg-brand-700 dark:border-brand-400 dark:bg-brand-400 dark:text-slate-950 dark:hover:bg-brand-300; }
-  .btn-quiet { @apply btn border-transparent bg-transparent px-2 text-brand-600 dark:border-transparent dark:bg-transparent dark:text-brand-400; }
-  .field { @apply mt-1.5 block min-h-[44px] w-full rounded-lg border border-slate-400 bg-white px-3 py-2 text-base font-normal text-slate-900 dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100; }
-  .panel { @apply overflow-hidden rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900; }
+  .btn { @apply inline-flex whitespace-nowrap min-h-[44px] items-center justify-center gap-2 rounded-xl border-[1.5px] border-slate-300 bg-white px-4 text-[15px] font-semibold text-slate-900 hover:border-ink disabled:cursor-default disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100 dark:hover:border-slate-400;
+    transition: transform .12s, background-color .15s, border-color .15s; }
+  .btn-main { @apply btn border-press bg-press px-5 text-onpress hover:border-press-over hover:bg-press-over dark:border-press dark:bg-press dark:text-onpress dark:hover:border-press-over dark:hover:bg-press-over; }
+  .btn-quiet { @apply btn border-transparent bg-transparent px-2 text-brand-600 hover:border-transparent hover:underline dark:border-transparent dark:bg-transparent dark:text-brand-300 dark:hover:border-transparent; }
+  .field { @apply mt-1.5 block min-h-[46px] w-full rounded-xl border-[1.5px] border-slate-400 bg-white px-3.5 py-2 text-base font-normal text-slate-900 focus:border-ink dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:focus:border-slate-300; }
+  .panel { @apply overflow-hidden rounded-2xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900; }
   .panel-row { @apply flex items-center gap-x-4 gap-y-2 border-t border-slate-200 px-4 py-3 first:border-t-0 dark:border-slate-800 sm:px-5; }
   .soft { @apply text-slate-600 dark:text-slate-400; }
+  .display { font-weight: 750; font-stretch: 112%; letter-spacing: -.015em; line-height: 1.08; }
 }
+main h2, dialog h2 { font-stretch: 110%; letter-spacing: -.01em; }
+
+/* A press can be felt. */
+@media (prefers-reduced-motion: no-preference) {
+  button:active:not(:disabled), a.btn:active, a.btn-main:active { transform: scale(.97); }
+}
+
+/* The band at the top of a page, with its scene. The canvas (.live, from scene/stage.js) lies under the words and shows
+   more of the same world than the picture does. */
+.band { position: relative; isolation: isolate; display: flex; align-items: center; min-height: 76px; overflow: clip; background: var(--sky); color: #071631; padding: max(.75rem, env(safe-area-inset-top)) 6.5rem .75rem 1.15rem; }
+.band .display { font-size: 1.55rem; }
+.scene { position: absolute; z-index: 1; right: 96px; bottom: calc(var(--drop) * -1); width: 118px; aspect-ratio: 5 / 4; cursor: grab; touch-action: pan-y pinch-zoom; }
+.scene:active { cursor: grabbing; }
+.scene img { width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); mask-image: linear-gradient(90deg, transparent, #000 9% 91%, transparent); }
+.live { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .15s; pointer-events: none; -webkit-mask-image: linear-gradient(90deg, transparent calc(var(--set-left) - 60px), #000 calc(var(--set-left) + 50px)); mask-image: linear-gradient(90deg, transparent calc(var(--set-left) - 60px), #000 calc(var(--set-left) + 50px)); }
+.playing .live { opacity: 1; }
+.playing .scene img { opacity: 0; transition: opacity .25s .15s; } /* the 3D is there before the picture goes */
+@media (max-width: 639px) { .band-long .scene { display: none; } } /* the name needs the room */
+.band-tall { min-height: 236px; align-items: flex-start; padding-top: max(1.4rem, env(safe-area-inset-top)); }
+.band-tall .display { font-size: clamp(2rem, 4.4vw, 3.1rem); }
+.band-tall .scene { right: -4px; bottom: -22px; width: 236px; }
+@media (min-width: 640px) {
+  .band { min-height: 104px; padding-left: 2rem; }
+  .band .display { font-size: 2.1rem; }
+  .scene { right: 130px; width: 210px; }
+  .band-tall { min-height: 260px; align-items: center; padding-top: 1rem; }
+  .band-tall .display { font-size: clamp(2.4rem, 4.4vw, 3.3rem); }
+  .band-tall .scene { right: 90px; bottom: -34px; width: 380px; }
+}
+/* The sign-in page: the street fills the whole side. */
+.band-door { min-height: 300px; align-items: flex-start; padding: max(1.4rem, env(safe-area-inset-top)) 1.5rem 0; }
+.band-door .display { font-size: clamp(1.75rem, 3.3vw, 3.4rem); }
+.band-door .scene { right: 0; bottom: -14px; width: min(100%, 290px); }
+@media (min-width: 1024px) {
+  .band-door { padding: 3rem 3.2rem; }
+  .band-door .scene { inset: auto 0 0; width: 100%; }
+}
+html.dark .band { background: color-mix(in srgb, var(--sky) 24%, #071631); color: #fff; }
+html.dark .scene img, html.dark .live, html.dark .lost { filter: brightness(.8); }

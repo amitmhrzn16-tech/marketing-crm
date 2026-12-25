@@ -76,7 +76,7 @@ export default function OmniInbox() {
   }
 
   return (
-    <div className="flex flex-col lg:flex-row lg:h-[calc(100vh-3.5rem)]">
+    <div className="flex flex-col lg:flex-row lg:h-full">
       <aside className="flex w-full lg:w-80 lg:shrink-0 flex-col border-b lg:border-b-0 lg:border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
         <div className="border-b border-slate-200 px-4 py-3 text-sm font-semibold text-slate-900 dark:border-slate-800 dark:text-slate-100">
           Omni Inbox
@@ -133,7 +133,7 @@ export default function OmniInbox() {
                 <SyncButton clientId={thread.client.id} onDone={() => { loadThread(); loadList(); }} />
                 <button
                   onClick={() => setCompose(true)}
-                  className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500"
+                  className="rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over"
                 >
                   ＋ Compose
                 </button>
@@ -156,7 +156,7 @@ export default function OmniInbox() {
                 <div className={
                   "max-w-[70%] rounded-2xl px-3 py-2 text-sm " +
                   (out
-                    ? "bg-brand-600 text-white"
+                    ? "bg-press text-onpress"
                     : "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100")
                 }>
                   <div className={"mb-0.5 text-[10px] uppercase tracking-wide " + (out ? "text-emerald-100" : "text-slate-500")}>

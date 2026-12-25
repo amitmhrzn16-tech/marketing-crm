@@ -55,13 +55,12 @@ export default function AdminContent() {
     <div className="space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Content review</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             All content posts across creators. Open one to do the final review with full preview + comments, then approve or request changes.
           </p>
         </div>
         <button onClick={() => setAdding(true)}
-          className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+          className="rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
           + New content
         </button>
       </header>

@@ -167,7 +167,7 @@ export default function AddContentDialog({ onClose, onCreated, defaultDate }) {
                   className={
                     "rounded-full border px-3 py-1 text-xs " +
                     (on
-                      ? "border-brand-500 bg-brand-600 text-white"
+                      ? "border-brand-500 bg-press text-onpress"
                       : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
                   }>
                   {p.label}
@@ -277,7 +277,7 @@ export default function AddContentDialog({ onClose, onCreated, defaultDate }) {
             Cancel
           </button>
           <button disabled={busy}
-            className="rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60">
+            className="rounded-md bg-press px-4 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-60">
             {busy ? "Submitting…" : (isAdmin ? `Assign to ${platforms.length} platform${platforms.length === 1 ? "" : "s"}` : `Submit ${platforms.length} post${platforms.length === 1 ? "" : "s"} for review`)}
           </button>
         </div>

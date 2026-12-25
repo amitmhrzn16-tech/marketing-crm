@@ -12,19 +12,24 @@ test("every tab has a page, and every page that had a link still has one", () =>
   for (const page of pages.filter((p) => !p.includes(":") && !p.endsWith("/new") && p !== "/login")) assert.ok(tabs.includes(page), `${page} has no tab`);
 });
 
-test("the admin has eight things in the menu", () => {
-  assert.equal(menuFor({ role: "admin" }).length, 8);
+test("the admin sees every page in the side menu, in eight groups", () => {
+  const menu = menuFor({ role: "admin" });
+  assert.equal(menu.length, 8);
+  const names = menu.flatMap((x) => x.tabs.map((t) => t.label));
+  for (const name of ["Dashboard", "Clients", "Leads", "Pipeline", "Omni inbox", "Messages log", "WhatsApp", "Automations", "Users", "Targets", "Email designer", "Live map",
+    "Staff field reports", "Client visit reports", "Field work", "User reports", "Retention report", "Expenses", "Content review", "Content calendar", "Settings"]) assert.ok(names.includes(name), `${name} is missing`);
+  assert.equal(new Set(names).size, names.length);
 });
 
 test("a person without a permission doesn't see the tab, and the section opens on what is left", () => {
   const menu = menuFor({ role: "sales_marketing", permissions: {} });
   assert.equal(menu.find((x) => x.key === "leads").to, "/sales_marketing/leads");
-  assert.deepEqual(menu.find((x) => x.key === "messages").tabs.map((t) => t.label), ["Automatic messages"]);
+  assert.deepEqual(menu.find((x) => x.key === "messages").tabs.map((t) => t.label), ["Automations"]);
 });
 
 test("a page inside a tab belongs to that tab", () => {
   const menu = menuFor({ role: "admin" });
-  assert.equal(placeOf(menu, "/admin/leads/7").tab.label, "All leads");
+  assert.equal(placeOf(menu, "/admin/leads/7").tab.label, "Leads");
   assert.equal(placeOf(menu, "/admin/vendors/new").section.key, "vendors");
   assert.equal(placeOf(menu, "/admin").section.key, "today");
   assert.equal(placeOf(menu, "/admin/nowhere"), null);

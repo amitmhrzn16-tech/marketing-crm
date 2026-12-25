@@ -11,11 +11,11 @@ export default function Growth() {
   const [trouble, setTrouble] = useState("");
   useEffect(() => { api.get("/admin/reports/growth").then(setR).catch((e) => setTrouble(wordsOf(e))); }, []);
 
-  if (!r) return <Page title="Growth"><Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
+  if (!r) return <Page><Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
   const most = Math.max(1, ...r.sources.map((s) => s.leads));
 
   return (
-    <Page title="Growth" about="What marketing brought in, in the last three months.">
+    <Page about="What marketing brought in, in the last three months.">
       <div className="grid items-start gap-x-5 lg:grid-cols-2">
         <Panel title="Earned" aside="COD commission, from accounting">
           <table className="w-full text-[15px]">

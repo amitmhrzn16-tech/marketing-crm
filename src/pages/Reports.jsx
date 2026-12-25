@@ -19,7 +19,6 @@ export default function Reports() {
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <header>
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">User performance</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Per-user client counts, revenue (NPR), and monthly target progress.
         </p>

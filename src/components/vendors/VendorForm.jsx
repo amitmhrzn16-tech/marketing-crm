@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../../lib/api";
+import { fillBox } from "../../lib/box.js";
 import { sayFound, tenDigits } from "../../lib/vendors.js";
 import { noteCls, wordsOf } from "../ui.jsx";
 
@@ -15,6 +16,10 @@ export default function VendorForm({ start, id = null, setup, saveWords, onSave,
   const asked = useRef(0);
   const box = useRef(null);
   const number = tenDigits(v.mobile);
+
+  const full = Object.values(v).filter((x) => String(x).trim()).length / Object.keys(BLANK).length;
+  useEffect(() => { if (!id) fillBox(full); }, [full, id]);
+  useEffect(() => () => fillBox(0), []);
 
   // Ask once the number is whole or the name is there, a moment after the last letter.
   useEffect(() => {

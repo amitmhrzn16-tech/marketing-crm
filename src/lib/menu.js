@@ -1,6 +1,5 @@
 /**
- * The menu: eight things for an admin instead of twenty-one links. A page that
- * was there keeps its address and is a tab inside its section.
+ * The menu: every page by the name people know it by, in groups. `tabs` are the pages of a group.
  * `module` is the permission a person needs, as before.
  */
 const a = (to, label, module) => ({ to: `/admin${to}`, label, module });
@@ -9,34 +8,34 @@ const c = (to, label) => ({ to: `/content_creator${to}`, label });
 
 export const MENU = {
   admin: [
-    { key: "today", label: "Today", icon: "today", tabs: [a("", "Today")] },
-    { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Board", "module_pipeline"), a("/leads", "All leads")] },
-    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/clients", "Client records")] },
-    { key: "posts", label: "Posts", icon: "posts", tabs: [a("/content", "To review"), a("/calendar", "Calendar")] },
+    { key: "today", label: "Today", icon: "today", tabs: [a("", "Today"), a("/overview", "Dashboard")] },
+    { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Pipeline", "module_pipeline"), a("/leads", "Leads")] },
+    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/clients", "Clients")] },
+    { key: "posts", label: "Posts", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
-      a("/inbox", "Inbox", "module_messages"), a("/whatsapp", "WhatsApp", "module_whatsapp"), a("/messages", "Sent", "module_messages"),
-      a("/email-designer", "Email designs"), a("/automations", "Automatic messages")] },
+      a("/inbox", "Omni inbox", "module_messages"), a("/whatsapp", "WhatsApp", "module_whatsapp"), a("/messages", "Messages log", "module_messages"),
+      a("/email-designer", "Email designer"), a("/automations", "Automations")] },
     { key: "field", label: "Field visits", icon: "field", tabs: [
-      a("/map", "Who is out"), a("/field", "My visits"), a("/field-reports", "By staff"), a("/client-reports", "By shop")] },
+      a("/map", "Live map"), a("/field", "Field work"), a("/field-reports", "Staff field reports"), a("/client-reports", "Client visit reports")] },
     { key: "reports", label: "Reports", icon: "reports", tabs: [
-      a("/growth", "Growth"), a("/overview", "Overview"), a("/reports", "By person", "module_reports"), a("/retention", "Cost per lead", "module_reports"),
+      a("/growth", "Growth"), a("/reports", "User reports", "module_reports"), a("/retention", "Retention report", "module_reports"),
       a("/targets", "Targets"), a("/expenses", "Expenses")] },
-    { key: "connections", label: "Connections", icon: "connections", tabs: [a("/connections", "Connections"), a("/users", "People"), a("/settings", "Settings")] },
+    { key: "connections", label: "Setup", icon: "connections", tabs: [a("/connections", "Connections"), a("/users", "Users"), a("/settings", "Settings")] },
   ],
   sales_marketing: [
     { key: "today", label: "Today", icon: "today", tabs: [s("", "Today")] },
-    { key: "leads", label: "Leads", icon: "leads", tabs: [s("/pipeline", "Board", "module_pipeline"), s("/leads", "All leads"), s("/scraper", "Find shops")] },
-    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [s("/vendors", "Vendors"), s("/clients", "Client records")] },
+    { key: "leads", label: "Leads", icon: "leads", tabs: [s("/pipeline", "Pipeline", "module_pipeline"), s("/leads", "Leads"), s("/scraper", "Lead scraper")] },
+    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [s("/vendors", "Vendors"), s("/clients", "Clients")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
-      s("/inbox", "Inbox", "module_messages"), s("/whatsapp", "WhatsApp", "module_whatsapp"), s("/messages", "Sent", "module_messages"), s("/automations", "Automatic messages")] },
-    { key: "field", label: "Field visits", icon: "field", tabs: [s("/field", "My visits")] },
+      s("/inbox", "Omni inbox", "module_messages"), s("/whatsapp", "WhatsApp", "module_whatsapp"), s("/messages", "Messages log", "module_messages"), s("/automations", "Automations")] },
+    { key: "field", label: "Field work", icon: "field", tabs: [s("/field", "Field work")] },
     { key: "reports", label: "Expenses", icon: "reports", tabs: [s("/expenses", "Expenses")] },
     { key: "connections", label: "Settings", icon: "settings", tabs: [s("/settings", "Settings")] },
   ],
   content_creator: [
-    { key: "today", label: "Today", icon: "today", tabs: [c("", "Today")] },
-    { key: "posts", label: "Posts", icon: "posts", tabs: [c("/content", "My posts"), c("/calendar", "Calendar"), c("/media", "Pictures and videos")] },
-    { key: "todos", label: "To do", icon: "todos", tabs: [c("/todos", "To do")] },
+    { key: "today", label: "Dashboard", icon: "today", tabs: [c("", "Dashboard")] },
+    { key: "posts", label: "Content", icon: "posts", tabs: [c("/content", "Content"), c("/calendar", "Calendar"), c("/media", "Media vault")] },
+    { key: "todos", label: "Daily to-dos", icon: "todos", tabs: [c("/todos", "Daily to-dos")] },
     { key: "reports", label: "Expenses", icon: "reports", tabs: [c("/expenses", "Expenses")] },
     { key: "connections", label: "Settings", icon: "settings", tabs: [c("/settings", "Settings")] },
   ],
@@ -51,7 +50,7 @@ export function menuFor(user) {
     .map((section) => ({ ...section, to: section.tabs[0].to }));
 }
 
-/** The section and tab a page is in: the longest address that fits, so /admin/leads/7 is in "All leads". */
+/** The section and tab a page is in: the longest address that fits, so /admin/leads/7 is in "Leads". */
 export function placeOf(menu, pathname) {
   let best = null;
   for (const section of menu) {

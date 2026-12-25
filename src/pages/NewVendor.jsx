@@ -26,7 +26,7 @@ export default function NewVendor() {
 
   const on = setup?.on;
   return (
-    <Page title="New vendor" about={!setup ? "" : on ? "Typed here once. Accounting and the DMS get it after an admin approves." : "Saved here, and in accounting when that is connected."}>
+    <Page about={!setup ? "" : on ? "Accounting and the DMS get it after an admin approves." : "Saved here, and in accounting when that is connected."}>
       <Panel className="max-w-3xl">
         {setup && start ? <VendorForm start={start} setup={setup} saveWords={on ? "Send for approval" : "Save"} onSave={save} onCancel={() => nav(-1)} /> : <Loading />}
       </Panel>

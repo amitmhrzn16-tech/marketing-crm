@@ -94,7 +94,7 @@ export default function CreatorDashboard() {
           </p>
         </div>
         <Link to="/content_creator/content"
-          className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+          className="rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
           + Add new content
         </Link>
       </header>
@@ -309,7 +309,7 @@ function InstagramSection({ ig, loading, error, onRefresh, onSetOwn, onAddCompet
               placeholder={ig.own ? "Change handle…" : "your_handle"}
               className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
-            <button disabled={busy === "own"} className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+            <button disabled={busy === "own"} className="rounded-md bg-press px-3 py-1 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
               {busy === "own" ? "Saving…" : "Set"}
             </button>
           </form>

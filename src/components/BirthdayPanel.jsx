@@ -103,7 +103,7 @@ export default function BirthdayPanel() {
               type="button"
               disabled={busyId !== null}
               onClick={sendAll}
-              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60"
+              className="rounded-md bg-press px-3 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-60"
             >
               {busyId === "all" ? "Sending…" : `Send to all (${pending.length})`}
             </button>
@@ -186,7 +186,7 @@ export default function BirthdayPanel() {
                   type="button"
                   disabled={busyId !== null}
                   onClick={() => sendOne(b)}
-                  className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60"
+                  className="rounded-md bg-press px-3 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-60"
                 >
                   {busyId === b.id ? "Sending…" : "Send promo SMS"}
                 </button>

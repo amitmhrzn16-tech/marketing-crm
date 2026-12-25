@@ -59,7 +59,6 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-8 p-4 sm:p-6">
       <header>
-        <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">CRM Overview</h2>
         <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
           Team performance, retained clients, and pipeline — all values in NPR.
         </p>

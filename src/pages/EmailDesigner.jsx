@@ -78,12 +78,12 @@ export default function EmailDesigner() {
   }
 
   return (
-    <div className="flex h-[calc(100vh-3.5rem)]">
+    <div className="flex h-full">
       {/* Template list */}
       <aside className="flex w-72 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Templates</h3>
-          <button onClick={newTemplate} className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500">+ New</button>
+          <button onClick={newTemplate} className="rounded-md bg-press px-3 py-1 text-xs font-medium text-onpress hover:bg-press-over">+ New</button>
         </div>
         <div className="flex-1 overflow-y-auto">
           {loading && <p className="p-4 text-sm text-slate-500 dark:text-slate-500">Loading…</p>}
@@ -127,7 +127,7 @@ export default function EmailDesigner() {
               {active.id && (
                 <button onClick={() => remove(active)} className="rounded-md bg-rose-600 px-3 py-1.5 text-sm text-white hover:bg-rose-500">Delete</button>
               )}
-              <button onClick={save} className="rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+              <button onClick={save} className="rounded-md bg-press px-4 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
                 {active.id ? "Save changes" : "Create template"}
               </button>
             </div>
@@ -523,7 +523,7 @@ function RightRail({ active, stats, onUpload, onDeleteAtt }) {
         {tab === "attachments" && (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <label className="cursor-pointer rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
+              <label className="cursor-pointer rounded-md bg-press px-3 py-1.5 text-sm font-medium text-onpress hover:bg-press-over">
                 {busy ? "Uploading…" : "+ Upload attachment"}
                 <input type="file" hidden disabled={busy || !active.id} onChange={pick} />
               </label>

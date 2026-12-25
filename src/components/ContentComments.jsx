@@ -105,7 +105,7 @@ export default function ContentComments({ scheduleId, onCountChange }) {
         <div className="flex justify-end">
           <button
             disabled={busy || !text.trim()}
-            className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
+            className="rounded-md bg-press px-3 py-1 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50"
           >
             {busy ? "Posting…" : "Post comment"}
           </button>

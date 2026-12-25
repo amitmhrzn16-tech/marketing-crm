@@ -57,7 +57,6 @@ export default function LiveMap() {
     <div className="flex h-full flex-col gap-4 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Live staff map</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             {onDuty.length} on duty · refreshes every 15s
             {updatedAt && <> · updated {updatedAt.toLocaleTimeString()}</>}

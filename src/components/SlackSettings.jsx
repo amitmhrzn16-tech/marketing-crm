@@ -168,7 +168,7 @@ function ChannelCard({ initial, onSaved }) {
           Send test
         </button>
         <button onClick={save} disabled={busy}
-          className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
+          className="rounded-md bg-press px-3 py-1.5 text-xs font-medium text-onpress hover:bg-press-over disabled:opacity-50">
           {busy ? "Saving…" : "Save"}
         </button>
       </div>

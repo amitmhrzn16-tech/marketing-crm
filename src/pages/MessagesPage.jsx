@@ -38,7 +38,6 @@ export default function MessagesPage() {
     <div className="space-y-4 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Messages</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             Unified log of outgoing & incoming WhatsApp, email, and SMS.
           </p>

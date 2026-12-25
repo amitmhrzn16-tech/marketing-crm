@@ -1,67 +1,97 @@
+import { useEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
+import * as m from "motion/react-m";
 import { useAuth } from "../context/AuthContext.jsx";
+import logo from "../assets/packrs-logo.png";
 import { menuFor, placeOf } from "../lib/menu.js";
+import { spring } from "../lib/motion.js";
 import Icon from "./Icon.jsx";
 
-function Mark() {
-  return (
-    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true" className="shrink-0">
-      <rect width="34" height="34" rx="9" className="fill-brand-600" />
-      <path d="M9 12.5 17 8.5l8 4v9l-8 4-8-4zM9 12.5l8 4 8-4M17 16.5v9" fill="none" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Item({ section, on, waiting }) {
-  return (
-    <Link
-      to={section.to}
-      aria-current={on ? "page" : undefined}
-      className={"flex min-h-[42px] items-center gap-3 rounded-lg px-2.5 text-[15px] font-medium " +
-        (on ? "bg-brand-50 text-brand-600 dark:bg-brand-400/15 dark:text-brand-300" : "hover:bg-slate-100 dark:hover:bg-slate-800")}
-    >
-      <Icon name={section.icon} />
-      {section.label}
-      {waiting > 0 && <Count n={waiting} />}
-    </Link>
-  );
-}
+const FOLDED = "crm.menu.folded";
+const readFolded = () => { try { return JSON.parse(localStorage.getItem(FOLDED)) ?? []; } catch { return []; } };
 
 const Count = ({ n, className = "ml-auto" }) => (
-  <b className={`${className} rounded-full bg-amber-100 px-2 text-[13px] font-semibold text-amber-900 dark:bg-amber-950 dark:text-amber-200`}>
+  <b className={`${className} rounded-full bg-sun px-2 text-[13px] font-semibold leading-5 text-ink`}>
     {n}<span className="sr-only"> need somebody</span>
   </b>
 );
 
-/** The side menu on a computer, and the same list as a drawer on a phone. */
+/** Brings the page somebody is on into view in a list that scrolls. */
+function useInView(on) {
+  const el = useRef(null);
+  useEffect(() => { if (on) el.current?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [on]);
+  return el;
+}
+
+function Item({ to, label, icon, on, waiting }) {
+  const el = useInView(on);
+  return (
+    <Link ref={el} to={to} aria-current={on ? "page" : undefined}
+      className={"relative flex min-h-[44px] items-center gap-3 rounded-xl px-3 text-[15.5px] font-medium lg:min-h-[36px] " +
+        (on ? "text-ink" : "text-[#c6cedd] hover:bg-white/10 hover:text-white")}>
+      {on && <m.span layoutId="here" transition={spring} className="absolute inset-0 rounded-xl bg-sun" />}
+      {icon ? <span className="relative"><Icon name={icon} /></span> : <span className="w-[19px] shrink-0" />}
+      <span className="relative min-w-0 truncate">{label}</span>
+      {waiting > 0 && <Count n={waiting} className={"relative ml-auto" + (on ? " !bg-ink !text-sun" : "")} />}
+    </Link>
+  );
+}
+
+/** Every page, in groups that fold. The side menu on a computer, and the same list as a drawer on a phone. */
 export default function Sidebar({ open = false, onClose = () => {}, waiting = 0 }) {
   const { user, logout } = useAuth();
   const { pathname } = useLocation();
+  const [folded, setFolded] = useState(readFolded);
   if (!user) return null;
   const menu = menuFor(user);
-  const here = placeOf(menu, pathname)?.section.key;
+  const here = placeOf(menu, pathname)?.tab;
+
+  function fold(key) {
+    const next = folded.includes(key) ? folded.filter((k) => k !== key) : [...folded, key];
+    setFolded(next);
+    try { localStorage.setItem(FOLDED, JSON.stringify(next)); } catch { /* the choice lasts until the page closes */ }
+  }
 
   return (
     <>
       <div onClick={onClose} aria-hidden="true"
-        className={"fixed inset-0 z-40 bg-slate-950/60 transition-opacity lg:hidden " + (open ? "opacity-100" : "pointer-events-none opacity-0")} />
+        className={"fixed inset-0 z-40 bg-ink/60 transition-opacity lg:hidden " + (open ? "opacity-100" : "pointer-events-none opacity-0")} />
       <aside className={
-        "fixed inset-y-0 left-0 z-50 flex w-72 max-w-[82vw] shrink-0 flex-col overflow-y-auto border-r border-slate-200 bg-white p-3 pt-[max(1.1rem,env(safe-area-inset-top))] transition-[transform,visibility] duration-200 dark:border-slate-800 dark:bg-slate-900 " +
-        "lg:visible lg:static lg:z-auto lg:w-56 lg:max-w-none lg:translate-x-0 " + (open ? "visible translate-x-0" : "invisible -translate-x-full")}>
-        <div className="mb-4 flex items-center gap-2.5 px-2.5">
-          <Mark />
-          <div className="font-semibold leading-tight">Packrs<span className="soft block text-[13px] font-normal">Marketing</span></div>
-          <button onClick={onClose} aria-label="Close menu" className="ml-auto grid h-11 w-11 place-items-center rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 lg:hidden">
+        "on-ink fixed inset-y-0 left-0 z-50 flex w-72 max-w-[84vw] shrink-0 flex-col bg-ink pt-[max(1rem,env(safe-area-inset-top))] text-white transition-[transform,visibility] duration-200 dark:border-r dark:border-slate-800 " +
+        "lg:visible lg:static lg:z-auto lg:w-60 lg:max-w-none lg:translate-x-0 " + (open ? "visible translate-x-0" : "invisible -translate-x-full")}>
+        <div className="mb-3 flex items-center gap-3 px-6">
+          <img src={logo} alt="Packrs Courier" width="84" height="41" />
+          <span className="border-l border-white/25 pl-3 text-[15px] text-[#c6cedd]">Marketing</span>
+          <button onClick={onClose} aria-label="Close menu" className="-mr-3 ml-auto grid h-11 w-11 place-items-center rounded-xl hover:bg-white/10 lg:hidden">
             <Icon name="close" />
           </button>
         </div>
-        <nav aria-label="Main" className="space-y-0.5">
-          {menu.map((x) => <Item key={x.key} section={x} on={x.key === here} waiting={x.key === "vendors" ? waiting : 0} />)}
-        </nav>
-        <div className="mt-auto border-t border-slate-200 px-2.5 pt-3 text-sm dark:border-slate-800">
-          <div className="truncate font-medium">{user.name}</div>
-          <div className="soft truncate">{user.email}</div>
-          <button onClick={logout} className="btn mt-2 w-full">Sign out</button>
+        <m.nav layoutScroll aria-label="Main" className="menu-scroll min-h-0 flex-1 overflow-y-auto px-3 pb-4">
+          {menu.map((group) => {
+            const count = group.key === "vendors" ? waiting : 0;
+            if (group.tabs.length === 1) return <Item key={group.key} to={group.to} label={group.tabs[0].label} icon={group.icon} on={group.tabs[0] === here} waiting={count} />;
+            const shut = folded.includes(group.key);
+            return (
+              <section key={group.key} aria-label={group.label} className="mt-2 first:mt-0">
+                <button onClick={() => fold(group.key)} aria-expanded={!shut}
+                  className="flex min-h-[44px] w-full items-center gap-3 rounded-xl px-3 text-left text-[15.5px] font-semibold hover:bg-white/10 lg:min-h-[36px]">
+                  <Icon name={group.icon} />{group.label}
+                  {shut && count > 0 && <Count n={count} />}
+                  <span className={"text-[#8fa0bd] transition-transform " + (shut ? "" : "rotate-180") + (shut && count > 0 ? "" : " ml-auto")}><Icon name="fold" size={16} /></span>
+                </button>
+                {group.tabs.filter((t) => !shut || t === here).map((t) => (
+                  <Item key={t.to} to={t.to} label={t.label} on={t === here} waiting={t.label === "Vendors" && !shut ? count : 0} />
+                ))}
+              </section>
+            );
+          })}
+        </m.nav>
+        <div className="flex items-center gap-2 border-t border-white/15 px-6 py-3 text-sm">
+          <div className="min-w-0 flex-1">
+            <div className="truncate font-semibold">{user.name}</div>
+            <div className="truncate text-[#a9b5ca]">{user.email}</div>
+          </div>
+          <button onClick={logout} className="-mr-3 min-h-[44px] shrink-0 rounded-xl px-3 font-medium hover:bg-white/10">Sign out</button>
         </div>
       </aside>
     </>
@@ -75,35 +105,38 @@ export function BottomBar({ onMore, waiting = 0 }) {
   const menu = menuFor(user);
   const here = placeOf(menu, pathname)?.section.key;
   const four = menu.slice(0, 4);
-  const cls = "relative flex min-h-[54px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium ";
+  const cls = "relative flex min-h-[58px] flex-1 flex-col items-center justify-center gap-0.5 text-[13px] font-medium ";
+  const lit = (on) => (on ? "text-sun" : "text-[#c6cedd]");
 
   return (
-    <nav aria-label="Main, short" className="flex border-t border-slate-200 bg-white px-1 dark:border-slate-800 dark:bg-slate-900 lg:hidden">
+    <nav aria-label="Main, short" className="on-ink flex bg-ink px-1 lg:hidden">
       {four.map((x) => (
-        <Link key={x.key} to={x.to} aria-current={x.key === here ? "page" : undefined} className={cls + (x.key === here ? "text-brand-600 dark:text-brand-300" : "")}>
+        <Link key={x.key} to={x.to} aria-current={x.key === here ? "page" : undefined} className={cls + lit(x.key === here)}>
+          {x.key === here && <m.span layoutId="here-short" transition={spring} className="absolute inset-x-5 top-0 h-[3px] rounded-b bg-sun" />}
           <Icon name={x.icon} />{x.label}
-          {x.key === "vendors" && waiting > 0 && <Count n={waiting} className="absolute left-[calc(50%+6px)] top-0.5" />}
+          {x.key === "vendors" && waiting > 0 && <Count n={waiting} className="absolute left-[calc(50%+6px)] top-1" />}
         </Link>
       ))}
-      <button onClick={onMore} className={cls + (four.some((x) => x.key === here) ? "" : "text-brand-600 dark:text-brand-300")}><Icon name="more" />More</button>
+      <button onClick={onMore} className={cls + lit(!four.some((x) => x.key === here))}><Icon name="more" />All pages</button>
     </nav>
   );
 }
 
-/** The pages inside a section. */
+/** On a phone and a tablet, where the side menu is away: the pages of this group. */
 export function Tabs() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const place = placeOf(menuFor(user), pathname);
+  const el = useInView(place?.tab.to);
   if (!place || place.section.tabs.length < 2) return null;
 
   return (
-    <nav aria-label={place.section.label} className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3 dark:border-slate-800 dark:bg-slate-900 sm:px-7">
+    <nav aria-label={place.section.label} className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-2 dark:border-slate-800 dark:bg-slate-900 sm:px-6 lg:hidden">
       {place.section.tabs.map((t) => (
-        <Link key={t.to} to={t.to} aria-current={t === place.tab ? "page" : undefined}
-          className={"flex min-h-[44px] shrink-0 items-center border-b-2 px-2.5 text-[15px] font-medium " +
-            (t === place.tab ? "border-brand-600 text-brand-600 dark:border-brand-300 dark:text-brand-300" : "border-transparent text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-slate-100")}>
+        <Link key={t.to} ref={t === place.tab ? el : null} to={t.to} aria-current={t === place.tab ? "page" : undefined}
+          className={"relative flex min-h-[46px] shrink-0 items-center px-2.5 text-[15.5px] font-medium " + (t === place.tab ? "" : "text-slate-600 dark:text-slate-400")}>
           {t.label}
+          {t === place.tab && <m.span layoutId="tab" transition={spring} className="absolute inset-x-2.5 bottom-0 h-1 rounded-t bg-sun-deep dark:bg-sun" />}
         </Link>
       ))}
     </nav>
