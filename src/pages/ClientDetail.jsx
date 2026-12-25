@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import CareBlock from "../components/vendors/CareBlock.jsx";
 import ClientVisits from "../components/ClientVisits.jsx";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { api } from "../lib/api";
@@ -218,6 +219,8 @@ export default function ClientDetail() {
         <Card label="Expected annual" value={fmtNpr(client.expected_annual_revenue)} />
         <Card label="Projected sales" value={fmtNpr(client.projected_sales)} />
       </section>
+
+      <CareBlock id={client.id} className="panel grid gap-x-10 gap-y-5 p-5 sm:p-6 lg:grid-cols-2" />
 
       <div className="grid gap-6 lg:grid-cols-2">
         <Section title="Profile">

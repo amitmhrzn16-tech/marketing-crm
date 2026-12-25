@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\AakashSmsService;
 use App\Services\BrevoService;
 use App\Services\MessagePersonalizer;
+use App\Services\WhatchimpChats;
 use App\Services\WhatchimpService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
@@ -270,7 +271,7 @@ class MessageController extends Controller
         return response()->json(['sent' => $queued, 'failed' => $failed, 'records' => $records]);
     }
 
-    public function syncWhatchimp(Request $request, Client $client, WhatchimpService $wc): JsonResponse
+    public function syncWhatchimp(Request $request, Client $client, WhatchimpService $wc, WhatchimpChats $chats): JsonResponse
     {
         if (!$wc->isConfigured()) {
             abort(422, 'Whatchimp is not configured.');
@@ -278,59 +279,12 @@ class MessageController extends Controller
         abort_if(!$client->mobile, 422, 'Client has no mobile number.');
 
         try {
-            $data = $wc->fetchConversation($client->mobile);
+            [$imported, $seen] = $chats->import($client);
         } catch (\Throwable $e) {
             return response()->json(['message' => $e->getMessage()], 502);
         }
 
-        // Whatchimp returns {status, message, data?} — reject if envelope says fail.
-        if (isset($data['status']) && (string) $data['status'] !== '1' && !isset($data['data']) && !isset($data['messages']) && !isset($data['conversation'])) {
-            return response()->json([
-                'message'  => $data['message'] ?? 'Whatchimp returned an error envelope',
-                'provider' => $data,
-            ], 502);
-        }
-
-        $list = $data['data']
-            ?? $data['messages']
-            ?? $data['conversation']
-            ?? (is_array($data) && isset($data[0]) ? $data : []);
-
-        $imported = 0;
-        foreach ($list as $m) {
-            if (!is_array($m)) continue;
-
-            $externalId = $m['id'] ?? $m['message_id'] ?? $m['uuid'] ?? null;
-            $body       = $m['message'] ?? $m['text'] ?? $m['body'] ?? null;
-            $direction  = ($m['direction'] ?? $m['type'] ?? null);
-            $direction  = in_array($direction, ['in', 'incoming', 'received'], true) ? 'in' : 'out';
-            $sentAt     = $m['sent_at'] ?? $m['created_at'] ?? $m['timestamp'] ?? now();
-
-            $dedupe = Message::query()
-                ->where('client_id', $client->id)
-                ->where('channel', 'whatsapp')
-                ->when($externalId, fn ($q) => $q->where('meta->external_id', $externalId))
-                ->when(!$externalId && $body, fn ($q) => $q->where('body', $body)->whereBetween('created_at', [now()->subDays(14), now()]))
-                ->first();
-
-            if ($dedupe) continue;
-
-            Message::create([
-                'client_id' => $client->id,
-                'user_id'   => null,
-                'channel'   => 'whatsapp',
-                'direction' => $direction,
-                'to_addr'   => $direction === 'out' ? $client->mobile : null,
-                'from_addr' => $direction === 'in'  ? $client->mobile : null,
-                'body'      => $body,
-                'status'    => $direction === 'in' ? 'received' : 'sent',
-                'sent_at'   => $sentAt,
-                'meta'      => ['external_id' => $externalId, 'provider' => 'whatchimp', 'raw' => $m],
-            ]);
-            $imported++;
-        }
-
-        return response()->json(['imported' => $imported, 'total_seen' => count($list)]);
+        return response()->json(['imported' => $imported, 'total_seen' => $seen]);
     }
 
     public function refreshMessageStatus(Request $request, Message $message, WhatchimpService $wc): JsonResponse

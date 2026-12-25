@@ -32,6 +32,7 @@ import FieldWork         from "./pages/FieldWork.jsx";
 import Expenses         from "./pages/Expenses.jsx";
 import Today            from "./pages/Today.jsx";
 import Vendors          from "./pages/Vendors.jsx";
+import VendorCare       from "./pages/VendorCare.jsx";
 import NewVendor        from "./pages/NewVendor.jsx";
 import Growth           from "./pages/Growth.jsx";
 import Connections      from "./pages/Connections.jsx";
@@ -107,6 +108,7 @@ function Shell() {
             <Route path="/admin/growth"      element={<Role allow="admin"><Growth /></Role>} />
             <Route path="/admin/connections" element={<Role allow="admin"><Connections /></Role>} />
             <Route path="/admin/vendors"     element={<Role allow="admin"><Vendors /></Role>} />
+            <Route path="/admin/vendor-care" element={<Role allow="admin"><VendorCare /></Role>} />
             <Route path="/admin/vendors/new" element={<Role allow="admin"><NewVendor /></Role>} />
             <Route path="/admin/targets"     element={<Role allow="admin"><TargetsEditor /></Role>} />
             <Route path="/admin/retention"   element={<Role allow="admin"><RetentionReport /></Role>} />
@@ -138,6 +140,7 @@ function Shell() {
             {/* Sales / Marketing */}
             <Route path="/sales_marketing"             element={<Role allow="sales_marketing"><Today /></Role>} />
             <Route path="/sales_marketing/vendors"     element={<Role allow="sales_marketing"><Vendors /></Role>} />
+            <Route path="/sales_marketing/vendor-care" element={<Role allow="sales_marketing"><VendorCare /></Role>} />
             <Route path="/sales_marketing/vendors/new" element={<Role allow="sales_marketing"><NewVendor /></Role>} />
             <Route path="/sales_marketing/leads"       element={<Role allow="sales_marketing"><LeadList /></Role>} />
             <Route path="/sales_marketing/leads/:id"   element={<Role allow="sales_marketing"><LeadDetailPage /></Role>} />

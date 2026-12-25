@@ -5,6 +5,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { MODES, isGoing, owner, sayFound, stateOf, stepOf } from "../../lib/vendors.js";
 import Icon from "../Icon.jsx";
 import { State, Trouble, noteCls, wordsOf } from "../ui.jsx";
+import CareBlock from "./CareBlock.jsx";
 import VendorForm from "./VendorForm.jsx";
 
 const day = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
@@ -96,6 +97,8 @@ export default function VendorPanel({ vendor, setup, onClose, onChanged }) {
                 ))}
               </ol>
             )}
+
+            <CareBlock id={v.id} />
 
             {waiting && isAdmin && (
               <div className="space-y-1.5">

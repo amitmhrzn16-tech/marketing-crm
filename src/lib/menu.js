@@ -10,7 +10,7 @@ export const MENU = {
   admin: [
     { key: "today", label: "Today", icon: "today", tabs: [a("", "Today"), a("/overview", "Dashboard")] },
     { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Pipeline", "module_pipeline"), a("/leads", "Leads")] },
-    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/clients", "Clients")] },
+    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/vendor-care", "Parcels and COD"), a("/clients", "Clients")] },
     { key: "posts", label: "Posts", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
       a("/inbox", "Omni inbox", "module_messages"), a("/whatsapp", "WhatsApp", "module_whatsapp"), a("/messages", "Messages log", "module_messages"),
@@ -25,7 +25,7 @@ export const MENU = {
   sales_marketing: [
     { key: "today", label: "Today", icon: "today", tabs: [s("", "Today")] },
     { key: "leads", label: "Leads", icon: "leads", tabs: [s("/pipeline", "Pipeline", "module_pipeline"), s("/leads", "Leads"), s("/scraper", "Lead scraper")] },
-    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [s("/vendors", "Vendors"), s("/clients", "Clients")] },
+    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [s("/vendors", "Vendors"), s("/vendor-care", "Parcels and COD"), s("/clients", "Clients")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
       s("/inbox", "Omni inbox", "module_messages"), s("/whatsapp", "WhatsApp", "module_whatsapp"), s("/messages", "Messages log", "module_messages"), s("/automations", "Automations")] },
     { key: "field", label: "Field work", icon: "field", tabs: [s("/field", "Field work")] },

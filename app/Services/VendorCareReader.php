@@ -1,0 +1,143 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Models\Client;
+use App\Models\Message;
+use App\Models\VendorCare;
+use App\Models\VendorFigure;
+use App\Models\VendorProblem;
+use App\Support\PhoneNormalizer;
+use App\Support\ProblemWords;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use RuntimeException;
+
+/**
+ * Reads each vendor's parcels and COD from accounting, and the problems its
+ * WhatsApp chats mention. Both are off until an admin switches them on, and
+ * both only read: nothing is sent to a vendor, accounting or the DMS.
+ */
+class VendorCareReader
+{
+    /** Conversations asked of WhatChimp in one run. The longest unread go first. */
+    private const CHATS_A_RUN = 40;
+
+    /** Older messages than this are history, not a problem to settle. */
+    public const DAYS_BACK = 30;
+
+    public function __construct(private readonly WhatchimpChats $chats, private readonly WhatchimpService $whatchimp) {}
+
+    /** Beside the address clients already go to, so there is nothing new to set up on the server. */
+    public static function url(): string
+    {
+        $own = rtrim(trim((string) config('services.accounting.figures_url')), '/');
+        $vendors = rtrim(trim((string) config('services.accounting.vendors_url')), '/');
+
+        return $own !== '' ? $own : (str_ends_with($vendors, '/vendors') ? substr($vendors, 0, -strlen('/vendors')).'/vendor-figures' : '');
+    }
+
+    public function figures(VendorCare $care): void
+    {
+        try {
+            $token = trim((string) config('services.accounting.api_token'));
+            if (self::url() === '' || $token === '') {
+                throw new RuntimeException("Accounting's address or key is not set on the server.");
+            }
+            try {
+                $answer = Http::timeout(30)->acceptJson()->withToken($token)->get(self::url());
+            } catch (\Throwable) {
+                throw new RuntimeException('Accounting could not be reached.');
+            }
+            if (! $answer->successful() || ! is_array($answer->json('vendors'))) {
+                throw new RuntimeException(match ($answer->status()) {
+                    401, 403 => 'Accounting refused the key.',
+                    404 => "Accounting doesn't offer the figures yet.",
+                    default => "Accounting answered with an error ({$answer->status()}).",
+                });
+            }
+            if ($answer->json('read_at') === null) {
+                // It reads the DMS only after the first ask.
+                $care->update(['figures_problem' => $answer->json('problem') ?: 'Accounting is reading the DMS for the first time. The figures come within the hour.']);
+
+                return;
+            }
+            $this->keep($answer->json('vendors'));
+            $care->update(['figures_from' => $answer->json('from'), 'figures_to' => $answer->json('to'), 'figures_read_at' => Carbon::parse($answer->json('read_at'))->setTimezone(config('app.timezone')), 'figures_problem' => $answer->json('problem')]);
+        } catch (RuntimeException $e) {
+            $care->update(['figures_problem' => $e->getMessage()]);
+        }
+    }
+
+    private function keep(array $vendors): void
+    {
+        $find = VendorFigure::finder();
+        DB::transaction(function () use ($vendors, $find) {
+            $kept = [];
+            foreach ($vendors as $v) {
+                $key = VendorFigure::key((string) ($v['name'] ?? ''));
+                if ($key === '' || isset($kept[$key])) {
+                    continue;
+                }
+                $kept[$key] = true;
+                VendorFigure::updateOrCreate(['name_key' => $key], [
+                    'name' => mb_substr((string) $v['name'], 0, 255), 'phone' => PhoneNormalizer::canonical($v['phone'] ?? null), 'client_id' => $find((string) $v['name'], $v['phone'] ?? null),
+                    'parcels' => (int) ($v['parcels'] ?? 0), 'cancelled' => (int) ($v['cancelled'] ?? 0), 'on_the_way' => (int) ($v['on_the_way'] ?? 0),
+                    'late' => isset($v['late']) ? (int) $v['late'] : null,
+                    'cod_paid' => (float) ($v['cod_paid'] ?? 0), 'cod_on_the_way' => (float) ($v['cod_on_the_way'] ?? 0), 'cod_delivered' => (float) ($v['cod_delivered'] ?? 0),
+                    'charges_due' => (float) ($v['charges_due'] ?? 0), 'last_parcel_on' => $v['last_parcel_on'] ?? null,
+                ]);
+            }
+            // Accounting's list is every vendor of the month. One that left it has no figures any more.
+            if ($kept !== []) {
+                VendorFigure::query()->whereNotIn('name_key', array_map('strval', array_keys($kept)))->delete();
+            }
+        });
+    }
+
+    public function chats(VendorCare $care): void
+    {
+        $problem = null;
+        if (! $this->whatchimp->isConfigured()) {
+            $problem = 'WhatChimp has no key yet, so only chats already here are read.';
+        } else {
+            $due = Client::query()->whereNotNull('phone_normalized')->where(fn ($q) => $q->whereNull('chat_read_at')->orWhere('chat_read_at', '<=', now()->subHours(6)))
+                ->orderBy('chat_read_at')->orderByDesc('id')->limit(self::CHATS_A_RUN)->get();
+            $none = 0;
+            foreach ($due as $client) {
+                try {
+                    $this->chats->import($client);
+                } catch (NoConversation $e) {
+                    // Most vendors never wrote there. All of them saying so is more likely a wrong key.
+                    if (++$none === $due->count() && $none > 4) {
+                        $problem = 'WhatChimp showed no chat for any vendor. It says: '.mb_substr($e->getMessage(), 0, 200);
+                    }
+                } catch (\Throwable) {
+                    $problem = 'WhatChimp did not answer. It is asked again in an hour.';
+                    break;
+                }
+                DB::table('clients')->where('id', $client->id)->update(['chat_read_at' => now()]);
+            }
+        }
+        $this->sort($care);
+        $care->update(['chats_read_at' => now(), 'chats_problem' => $problem]);
+    }
+
+    /** Every message once, in the order it came in. */
+    private function sort(VendorCare $care): void
+    {
+        Message::query()->where('id', '>', $care->last_message_id)->where('channel', 'whatsapp')->where('direction', 'in')->whereNotNull('client_id')
+            ->chunkById(500, function ($messages) use ($care) {
+                foreach ($messages as $m) {
+                    $at = $m->sent_at ?? $m->created_at;
+                    foreach ($at->gte(now()->subDays(self::DAYS_BACK)) ? ProblemWords::in($m->body) : [] as $kind) {
+                        VendorProblem::firstOrCreate(['message_id' => $m->id, 'kind' => $kind], ['client_id' => $m->client_id, 'said_at' => $at]);
+                    }
+                }
+                $care->update(['last_message_id' => $messages->last()->id]);
+            });
+    }
+}

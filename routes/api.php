@@ -14,6 +14,7 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DutyController;
 use App\Http\Controllers\FieldReportController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\VendorCareController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\VisitOutcomeController;
 use App\Http\Controllers\DashboardSnapshotController;
@@ -123,6 +124,9 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post  ('/admin/email-templates/{template}/attachments', [EmailTemplateController::class, 'uploadAttachment']);
         Route::delete('/admin/email-templates/{template}/attachments/{attachment}', [EmailTemplateController::class, 'deleteAttachment']);
 
+        Route::get   ('/admin/vendor-care',        [VendorCareController::class, 'current']);
+        Route::patch ('/admin/vendor-care',        [VendorCareController::class, 'update']);
+
         Route::get   ('/admin/slack',              [SlackController::class, 'index']);
         Route::patch ('/admin/slack/{channel}',    [SlackController::class, 'update']);
         Route::post  ('/admin/slack/{channel}/test', [SlackController::class, 'test']);
@@ -190,6 +194,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/vendors',                 [VendorController::class, 'store']);
             Route::get   ('/vendors/{client}',        [VendorController::class, 'show']);
             Route::patch ('/vendors/{client}',        [VendorController::class, 'update']);
+
+            // Each vendor's parcels and COD from accounting, and the problems its chats mention.
+            Route::get   ('/vendor-care',                 [VendorCareController::class, 'index']);
+            Route::get   ('/vendor-care/{client}',        [VendorCareController::class, 'show']);
+            Route::post  ('/vendor-care/{client}/settle', [VendorCareController::class, 'settle']);
 
             Route::get   ('/clients',          [ClientController::class, 'index']);
             Route::post  ('/clients',          [ClientController::class, 'store']);

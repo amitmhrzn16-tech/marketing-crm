@@ -1,3 +1,4 @@
+import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -51,4 +52,18 @@ test("a client from before the redesign is not shown as stopped", () => {
   assert.deepEqual(stateOf({ vendor_state: null }), ["none", "From before"]);
   assert.equal(stepOf({ vendor_steps: null }, "dms"), null);
   assert.equal(stepOf({ vendor_steps: { dms: { state: "made", note: "" } } }, "dms")[1], "Made in the DMS");
+});
+
+test("a vendor's figures: money only for whoever may see it, and late only when somebody counts it", () => {
+  const f = { parcels: 40, on_the_way: 6, late: null, cancelled: 3, last_parcel_on: null };
+  assert.ok(!factsOf(f, true).some(([w]) => /COD|Late/.test(w)));
+  const money = factsOf({ ...f, late: 2, cod_to_pay: -700, cod_on_the_way: 0, cod_paid: 123456, charges_due: 900 }, true);
+  assert.deepEqual(money.find(([w]) => w === "Charges it owes us")?.[1], "Rs 700");
+  assert.equal(money.find(([w]) => w === "COD paid out")[1], "Rs 1,23,456");
+  assert.equal(money.find(([w]) => w.startsWith("Late"))[2], "warn");
+});
+
+test("the reading says what is wrong before it says when", () => {
+  assert.match(readingOf({ figures_on: false, chats_on: false }, false)[1], /admin/);
+  assert.equal(readingOf({ figures_on: true, figures_problem: "Accounting refused the key.", figures_read_at: "2026-12-26T00:00:00Z" }, true)[0], "warn");
 });

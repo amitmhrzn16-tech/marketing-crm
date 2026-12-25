@@ -165,6 +165,9 @@ return [
         // (here ACCOUNTING_API_TOKEN). Empty URL -> silent no-op.
         'accounting' => [
             'vendors_url' => env('ACCOUNTING_VENDORS_URL'),
+            // Each vendor's parcels and COD. Only needed when it isn't beside
+            // vendors_url, as …/marketing/vendor-figures.
+            'figures_url' => env('ACCOUNTING_FIGURES_URL'),
             // Vendors typed here, approved here, made there and in the DMS.
             // Empty URL -> a new client goes the old way, through vendors_url.
             'new_vendors_url' => env('ACCOUNTING_NEW_VENDORS_URL'),

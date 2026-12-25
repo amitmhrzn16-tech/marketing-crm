@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import CareSwitches from "../components/CareSwitches.jsx";
 import { MODES } from "../lib/vendors.js";
 import { Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 
@@ -23,6 +24,7 @@ export default function Connections() {
           {nv.on && <p className="soft text-sm">Off, Practice and Live are switched in accounting, on its page New Vendors.</p>}
         </div>
       </Panel>
+      <CareSwitches />
       <Panel title="Other systems" aside="Whether a key is set, not whether it works">
         {c.others.map((o) => (
           <div key={o.name} className="panel-row flex-wrap sm:flex-nowrap">
