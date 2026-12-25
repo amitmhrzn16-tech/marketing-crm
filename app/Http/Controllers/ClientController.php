@@ -6,12 +6,14 @@ namespace App\Http\Controllers;
 
 use App\Enums\ClientPriority;
 use App\Enums\ClientStatus;
+use App\Enums\VendorState;
 use App\Jobs\ExecuteAutomationJob;
 use App\Models\AutomationTrigger;
 use App\Models\Client;
 use App\Models\ClientActivity;
 use App\Models\ClientAttachment;
 use App\Models\ClientComment;
+use App\Services\NewVendors;
 use App\Services\SlackNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -61,7 +63,10 @@ class ClientController extends Controller
     public function store(Request $request): JsonResponse
     {
         $data = $this->validated($request, creating: true);
-        $client = Client::create($data + ['created_by' => $request->user()?->id]);
+        // Typed on the older form, which doesn't ask for all the DMS needs: it
+        // stays here until it is completed and approved on Vendors.
+        $held = app(NewVendors::class)->isOn() ? ['vendor_state' => VendorState::Incomplete] : [];
+        $client = Client::create($data + $held + ['created_by' => $request->user()?->id]);
 
         ClientActivity::create([
             'client_id'  => $client->id,

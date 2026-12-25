@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Enums\LeadStatus;
 use App\Models\Client;
+use App\Models\CodCashout;
 use App\Models\DailyTarget;
 use App\Models\Lead;
 use App\Models\User;
@@ -42,6 +44,33 @@ class AdminReportController extends Controller
                 'retention_cost' => round($rows->sum('retention_cost'), 2),
                 'profit'         => round($rows->sum('profit'), 2),
             ],
+        ]);
+    }
+
+    /**
+     * What came in and what is only hoped for, never in one figure. Earned is
+     * the commission on COD cash-outs, as accounting sends it. The last three
+     * months, this one included.
+     */
+    public function growth(): JsonResponse
+    {
+        $from = now()->startOfMonth()->subMonths(2);
+        $months = collect([0, 1, 2])->map(fn (int $i) => $from->copy()->addMonths($i)->format('Y-m'));
+        $rows = CodCashout::query()->where('cashout_date', '>=', $from->toDateString())
+            ->get(['cashout_date', 'commission', 'client_id'])->groupBy(fn ($c) => substr((string) $c->cashout_date, 0, 7));
+        $won = LeadStatus::Converted->value;
+
+        return response()->json([
+            'earned' => $months->reverse()->values()->map(fn (string $m) => [
+                'month' => $m,
+                'commission' => round((float) ($rows[$m] ?? collect())->sum('commission'), 2),
+                'cashouts' => ($rows[$m] ?? collect())->count(),
+            ]),
+            'hoped' => ['expected' => round((float) Client::sum('expected_annual_revenue') + (float) Client::sum('projected_sales'), 2)],
+            'sources' => Lead::query()->where('created_at', '>=', $from)
+                ->selectRaw('source, count(*) as leads, sum(case when status = ? then 1 else 0 end) as vendors', [$won])
+                ->groupBy('source')->orderByDesc('leads')->get()
+                ->map(fn ($r) => ['source' => $r->source ?: 'unknown', 'leads' => (int) $r->leads, 'vendors' => (int) $r->vendors]),
         ]);
     }
 

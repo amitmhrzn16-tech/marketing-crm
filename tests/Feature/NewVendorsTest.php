@@ -1,0 +1,189 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\Client;
+use App\Models\CodCashout;
+use App\Models\Lead;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Request as Sent;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** A shop typed once: asked for by sales, approved by an admin, handed to accounting. All shops are made up. */
+class NewVendorsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const URL = 'https://accounts.test/api/marketing/new-vendors';
+
+    private const SHOP = ['name' => 'Mint Leaf Skincare', 'mobile' => '980-0000021', 'email' => 'mint@example.com', 'owner_first_name' => 'Asha',
+        'owner_last_name' => 'Sample', 'city' => 'Lalitpur', 'branch' => 'Head Office', 'address' => 'Sample Road', 'business_type' => 'Beauty'];
+
+    private string $mode = 'live';
+
+    /** @var array{int, array} what accounting says to a vendor handed in or asked about */
+    private array $says = [201, ['state' => 'approved', 'steps' => ['accounting' => ['state' => 'not started', 'note' => ''], 'dms' => ['state' => 'not started', 'note' => '']]]];
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        config(['services.accounting.new_vendors_url' => self::URL, 'services.accounting.api_token' => 'sample-key',
+            'services.accounting.vendors_url' => 'https://accounts.test/api/marketing/vendors']);
+        Http::fake(fn (Sent $r) => match (true) {
+            $r->url() === self::URL.'/setup' => Http::response(['mode' => $this->mode, 'cities' => ['Kathmandu', 'Lalitpur'], 'branches' => ['Head Office']]),
+            $r->url() === self::URL.'/check' => Http::response(['wrong' => [], 'same' => [], 'close' => ['dms' => [['name' => 'Mint Leaf Skin Care', 'phone' => '980-0000099']]], 'unchecked' => []]),
+            default => Http::response($this->says[1], $this->says[0]),
+        });
+    }
+
+    private function as(UserRole $role): User
+    {
+        $user = User::factory()->create(['role' => $role, 'is_active' => true]);
+        $this->actingAs($user, 'sanctum');
+
+        return $user;
+    }
+
+    private function asked(): Client
+    {
+        $this->as(UserRole::SalesMarketing);
+        $id = $this->postJson('/api/vendors', self::SHOP)->assertCreated()->json('id');
+        $this->as(UserRole::Admin);
+
+        return Client::findOrFail($id);
+    }
+
+    /** @return list<string> */
+    private function toAccounting(): array
+    {
+        return Http::recorded(fn (Sent $r) => str_starts_with($r->url(), 'https://accounts.test/'))->map(fn ($x) => $x[0]->url())->values()->all();
+    }
+
+    public function test_asking_sends_nothing_out(): void
+    {
+        $this->assertSame('waiting', $this->asked()->vendor_state->value);
+        $this->assertSame([], $this->toAccounting());
+    }
+
+    public function test_only_an_admin_approves(): void
+    {
+        $client = $this->asked();
+        $this->as(UserRole::SalesMarketing);
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertForbidden();
+        $this->postJson("/api/admin/vendors/{$client->id}/again")->assertForbidden();
+        $this->assertSame([], $this->toAccounting());
+    }
+
+    public function test_an_approved_vendor_goes_to_accounting_once_and_is_followed(): void
+    {
+        $client = $this->asked();
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertOk()->assertJsonPath('vendor_state', 'approved');
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertStatus(409);
+        Http::assertSent(fn (Sent $r) => $r->url() === self::URL && $r['ref'] === "client-{$client->id}" && $r['vendor']['shop'] === 'Mint Leaf Skincare'
+            && $r['vendor']['lastName'] === 'Sample' && $r->hasHeader('Authorization', 'Bearer sample-key'));
+
+        // The older sync leaves it alone while it is on its way.
+        $this->assertNotContains('https://accounts.test/api/marketing/vendors', $this->toAccounting());
+
+        $this->says = [200, ['state' => 'done', 'steps' => ['accounting' => ['state' => 'made', 'note' => ''], 'dms' => ['state' => 'made', 'note' => '']]]];
+        $this->artisan('crm:follow-new-vendors')->assertSuccessful();
+        $this->assertSame('done', $client->refresh()->vendor_state->value);
+        $this->getJson('/api/vendors/path')->assertJson(['accounting' => 1, 'dms' => 1, 'waiting' => 0]);
+        $this->assertCount(1, Http::recorded(fn (Sent $r) => $r->url() === self::URL));
+    }
+
+    public function test_when_accounting_is_down_the_yes_is_kept_and_tried_again(): void
+    {
+        $client = $this->asked();
+        $this->says = [500, []];
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertOk()->assertJsonPath('vendor_state', 'approved')->assertJsonPath('vendor_steps', null);
+        $this->says = [201, ['state' => 'practised', 'steps' => ['accounting' => ['state' => 'would make', 'note' => ''], 'dms' => ['state' => 'would make', 'note' => '']]]];
+        $this->artisan('crm:follow-new-vendors');
+        $this->assertSame('practised', $client->refresh()->vendor_state->value);
+    }
+
+    public function test_switched_off_in_accounting_leaves_it_waiting(): void
+    {
+        $client = $this->asked();
+        $this->mode = 'off';
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertStatus(409)->assertJsonFragment(['message' => 'Making new vendors is switched off in accounting, so this vendor still waits.']);
+        $this->assertSame('waiting', $client->refresh()->vendor_state->value);
+    }
+
+    public function test_a_no_stops_it_until_an_admin_corrects_it(): void
+    {
+        $client = $this->asked();
+        $this->says = [200, ['state' => 'needs a person', 'steps' => ['accounting' => ['state' => 'made', 'note' => ''], 'dms' => ['state' => 'needs a person', 'note' => 'The email is used there.']]]];
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertJsonPath('vendor_state', 'needs a person');
+
+        $this->as(UserRole::SalesMarketing);
+        $this->patchJson("/api/vendors/{$client->id}", ['email' => 'other@example.com'])->assertStatus(409);
+        $this->as(UserRole::Admin);
+        $this->patchJson("/api/vendors/{$client->id}", ['email' => 'other@example.com'])->assertOk()->assertJsonPath('vendor_state', 'needs a person');
+        $this->says = [200, ['state' => 'approved', 'steps' => ['accounting' => ['state' => 'made', 'note' => ''], 'dms' => ['state' => 'not started', 'note' => '']]]];
+        $this->postJson("/api/admin/vendors/{$client->id}/again")->assertOk()->assertJsonPath('vendor_state', 'approved');
+        Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/again') && $r['vendor']['email'] === 'other@example.com');
+    }
+
+    public function test_sent_back_with_a_reason_and_asked_again(): void
+    {
+        $client = $this->asked();
+        $this->postJson("/api/admin/vendors/{$client->id}/back", ['why' => 'Which branch?'])->assertOk()->assertJsonPath('vendor_state', 'back')->assertJsonPath('vendor_note', 'Which branch?');
+        $this->as(UserRole::SalesMarketing);
+        $this->patchJson("/api/vendors/{$client->id}", ['branch' => 'Head Office'])->assertOk()->assertJsonPath('vendor_state', 'waiting')->assertJsonPath('vendor_note', null);
+    }
+
+    public function test_the_same_number_is_not_typed_twice(): void
+    {
+        $this->asked();
+        $this->postJson('/api/vendors', ['mobile' => '+977 9800000021', 'email' => 'two@example.com'] + self::SHOP)
+            ->assertStatus(422)->assertJsonPath('errors.mobile.0', 'This number is already here: Mint Leaf Skincare.');
+        $this->postJson('/api/vendors/check', ['mobile' => '9800000021'])->assertOk()->assertJsonPath('here.name', 'Mint Leaf Skincare')
+            ->assertJsonPath('close.dms.0.name', 'Mint Leaf Skin Care');
+    }
+
+    public function test_the_older_form_and_a_converted_lead_wait_for_the_missing_details(): void
+    {
+        $this->as(UserRole::Admin);
+        $this->postJson('/api/clients', ['name' => 'Corner Sock Shop', 'mobile' => '9800000022', 'email' => 'sock@example.com'])->assertCreated()->assertJsonPath('vendor_state', 'incomplete');
+        $lead = Lead::create(['name' => 'River Stone Jewels', 'phone' => '9800000023', 'source' => 'instagram', 'status' => 'qualified']);
+        $id = $this->postJson("/api/leads/{$lead->id}/convert-to-client")->assertCreated()->json('client.id');
+        $this->getJson("/api/vendors/{$id}")->assertJsonPath('vendor_state', 'incomplete')->assertJsonFragment(['Email is missing.']);
+        $this->postJson("/api/admin/vendors/{$id}/approve")->assertStatus(409);
+        $this->assertSame([], $this->toAccounting());
+    }
+
+    public function test_a_lead_becomes_a_vendor_with_what_was_typed(): void
+    {
+        $this->as(UserRole::SalesMarketing);
+        $lead = Lead::create(['name' => 'Mint Leaf', 'phone' => '9800000021', 'source' => 'instagram', 'status' => 'qualified']);
+        $this->postJson('/api/vendors', self::SHOP + ['lead_id' => $lead->id])->assertCreated();
+        $this->assertSame('converted', $lead->refresh()->status->value);
+    }
+
+    public function test_without_the_address_everything_is_as_it_was(): void
+    {
+        config(['services.accounting.new_vendors_url' => '']);
+        $this->as(UserRole::Admin);
+        $this->postJson('/api/clients', ['name' => 'Corner Sock Shop', 'mobile' => '9800000022', 'email' => 'sock@example.com'])->assertCreated()->assertJsonPath('vendor_state', null);
+        Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/marketing/vendors'));
+    }
+
+    public function test_earned_and_hoped_for_are_kept_apart(): void
+    {
+        $this->as(UserRole::Admin);
+        CodCashout::create(['packrs_id' => 'a1', 'cashout_date' => now()->toDateString(), 'commission' => 250, 'collection_amount' => 9000, 'cashout_amount' => 8750]);
+        Client::withoutEvents(fn () => Client::create(['name' => 'Hill Top Honey', 'mobile' => '9800000024', 'email' => 'h@example.com', 'status' => 'Added',
+            'onboarding_date' => now()->toDateString(), 'projected_sales' => 70000, 'expected_annual_revenue' => 100000, 'total_sale_value' => 500]));
+        Lead::create(['name' => 'A', 'source' => 'instagram', 'status' => 'converted']);
+        Lead::create(['name' => 'B', 'source' => 'instagram', 'status' => 'lost']);
+        $this->getJson('/api/admin/reports/growth')->assertOk()
+            ->assertJsonPath('earned.0.commission', 250)->assertJsonPath('hoped.expected', 170000)
+            ->assertJsonPath('sources.0', ['source' => 'instagram', 'leads' => 2, 'vendors' => 1]);
+    }
+}

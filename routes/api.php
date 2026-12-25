@@ -13,6 +13,7 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DutyController;
 use App\Http\Controllers\FieldReportController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\VendorController;
 use App\Http\Controllers\VisitOutcomeController;
 use App\Http\Controllers\DashboardSnapshotController;
 use App\Http\Controllers\EmailTemplateController;
@@ -85,7 +86,12 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::middleware(EnsureRole::class . ':' . UserRole::Admin->value)->group(function () {
         Route::get ('/admin/reports/retention', [AdminReportController::class, 'retentionVsRevenue']);
         Route::get ('/admin/reports/users',     [AdminReportController::class, 'userReport']);
+        Route::get ('/admin/reports/growth',    [AdminReportController::class, 'growth']);
         Route::post('/admin/targets',           [AdminReportController::class, 'setTarget']);
+
+        Route::post('/admin/vendors/{client}/approve', [VendorController::class, 'approve']);
+        Route::post('/admin/vendors/{client}/back',    [VendorController::class, 'sendBack']);
+        Route::post('/admin/vendors/{client}/again',   [VendorController::class, 'again']);
 
         // Field-work: live staff map, day trails, per-staff & per-client reports.
         Route::get ('/admin/tracking/live',                 [TrackingController::class, 'live']);
@@ -173,6 +179,15 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/clients/{client}/messages/sync-whatchimp', [MessageController::class, 'syncWhatchimp']);
             Route::post  ('/clients/{client}/trigger-bot',             [MessageController::class, 'triggerBot']);
             Route::post  ('/messages/{message}/refresh-status',        [MessageController::class, 'refreshMessageStatus']);
+
+            // Vendors: typed once here, approved by an admin, made in accounting and the DMS.
+            Route::get   ('/vendors',                 [VendorController::class, 'index']);
+            Route::get   ('/vendors/path',            [VendorController::class, 'path']);
+            Route::get   ('/vendors/setup',           [VendorController::class, 'setup']);
+            Route::post  ('/vendors/check',           [VendorController::class, 'check'])->middleware('throttle:60,1');
+            Route::post  ('/vendors',                 [VendorController::class, 'store']);
+            Route::get   ('/vendors/{client}',        [VendorController::class, 'show']);
+            Route::patch ('/vendors/{client}',        [VendorController::class, 'update']);
 
             Route::get   ('/clients',          [ClientController::class, 'index']);
             Route::post  ('/clients',          [ClientController::class, 'store']);

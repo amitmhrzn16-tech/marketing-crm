@@ -27,12 +27,18 @@ final class ClientObserver
         // Mirror the new client to the accounting vendor directory. Best-effort;
         // no-op until configured. Inbound upserts run under withoutEvents, so
         // this never fires for clients that came FROM accounting (loop guard).
-        $this->accountingSync->push($client);
+        // A vendor on its way through NewVendors is made there, after an
+        // admin's yes, and not by this older sync.
+        if (! $client->isHeld()) {
+            $this->accountingSync->push($client);
+        }
     }
 
     public function updated(Client $client): void
     {
-        $this->accountingSync->push($client);
+        if (! $client->isHeld()) {
+            $this->accountingSync->push($client);
+        }
 
         if ($client->wasChanged('assigned_user_id')) {
             $this->engine->fire(TriggerEvent::ClientAssigned, [

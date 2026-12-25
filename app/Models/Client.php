@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Enums\ClientPriority;
 use App\Enums\ClientStatus;
+use App\Enums\VendorState;
 use App\Support\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -23,6 +24,8 @@ class Client extends Model
         'pan_number', 'citizenship_id',
         'kyc_business_complete', 'kyc_personal_complete',
         'last_trigger_sent', 'last_trigger_type',
+        'owner_first_name', 'owner_last_name', 'city', 'branch',
+        'vendor_state', 'vendor_steps', 'vendor_note', 'vendor_approved_by', 'vendor_approved_at',
     ];
 
     protected $casts = [
@@ -40,6 +43,9 @@ class Client extends Model
         'latitude'                => 'decimal:7',
         'longitude'               => 'decimal:7',
         'geo_updated_at'          => 'datetime',
+        'vendor_state'            => VendorState::class,
+        'vendor_steps'            => 'array',
+        'vendor_approved_at'      => 'datetime',
     ];
 
     public function comments(): HasMany
@@ -80,6 +86,17 @@ class Client extends Model
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function vendorApprover(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'vendor_approved_by');
+    }
+
+    /** Nobody has approved it yet, so it stays in marketing. */
+    public function isHeld(): bool
+    {
+        return $this->vendor_state !== null && $this->vendor_state !== VendorState::Done;
     }
 
     protected static function booted(): void

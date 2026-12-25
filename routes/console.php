@@ -22,6 +22,9 @@ Schedule::command('queue:work --queue=scrapers,default --stop-when-empty --max-t
     ->withoutOverlapping(10)
     ->runInBackground();
 
+// Vendors an admin approved: hand them to accounting, and ask how far they are.
+Schedule::command('crm:follow-new-vendors')->everyMinute()->withoutOverlapping(10)->runInBackground();
+
 // Outbound COD cashout sync to the marketing CRM.
 // Runs every hour; batches of ≤200 rows, 14s timeout per request.
 // Only rows with marketing_synced_at IS NULL or source_updated_at >

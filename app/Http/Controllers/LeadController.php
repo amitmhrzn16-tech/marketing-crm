@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\LeadStatus;
 use App\Enums\ParcelSyncMode;
+use App\Enums\VendorState;
 use App\Models\Client;
 use App\Models\ClientActivity;
 use App\Models\Lead;
@@ -13,6 +14,7 @@ use App\Models\LeadActivity;
 use App\Models\LeadAttachment;
 use App\Models\LeadComment;
 use App\Services\LogisticsService;
+use App\Services\NewVendors;
 use App\Services\SlackNotifier;
 use App\Services\WhatsAppService;
 use Illuminate\Http\JsonResponse;
@@ -204,6 +206,7 @@ class LeadController extends Controller
 
         $client = Client::create(
             array_filter($payload, fn ($v) => $v !== null && $v !== '')
+            + (app(NewVendors::class)->isOn() ? ['vendor_state' => VendorState::Incomplete, 'city' => $lead->city] : [])
             + ['created_by' => $request->user()?->id]
         );
 
