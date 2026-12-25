@@ -148,7 +148,7 @@ export default function ClientDetail() {
   return (
     <div className="space-y-6 p-4 sm:p-6">
       <div>
-        <Link to={backTo} className="text-sm text-slate-500 hover:text-emerald-600 dark:text-slate-400 dark:hover:text-emerald-400">
+        <Link to={backTo} className="text-sm text-slate-500 hover:text-brand-600 dark:text-slate-400 dark:hover:text-brand-400">
           ← All clients
         </Link>
       </div>
@@ -191,7 +191,7 @@ export default function ClientDetail() {
           )}
           <button
             onClick={() => setComposeOpen(true)}
-            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500"
           >
             ＋ Message
           </button>
@@ -309,12 +309,12 @@ function Comments({ items, onAdd, onDelete, me }) {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Leave a remark for the team…"
-          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         />
         <div className="flex items-center justify-between">
           {err && <span className="text-xs text-rose-600 dark:text-rose-400">{err}</span>}
           <div className="ml-auto">
-            <button disabled={busy || !body.trim()} className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm text-white hover:bg-emerald-500 disabled:opacity-50">
+            <button disabled={busy || !body.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-500 disabled:opacity-50">
               {busy ? "Posting…" : "Post comment"}
             </button>
           </div>
@@ -425,7 +425,7 @@ function KycToggle({ label, on, onChange }) {
         type="checkbox"
         checked={on}
         onChange={(e) => onChange(e.target.checked)}
-        className="accent-emerald-600"
+        className="accent-brand-600"
       />
     </label>
   );
@@ -453,7 +453,7 @@ function Socials({ client }) {
             {items.map((i) => (
               <li key={i.key} className="flex items-baseline justify-between gap-3 text-sm">
                 <span className="text-slate-500 dark:text-slate-400">{i.label}</span>
-                <a href={i.href} target="_blank" rel="noreferrer" className="max-w-[65%] truncate text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                <a href={i.href} target="_blank" rel="noreferrer" className="max-w-[65%] truncate text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                   {i.href}
                 </a>
               </li>
@@ -484,14 +484,14 @@ function Remarks({ value, onSave }) {
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
         placeholder="Long-form notes about this client…"
-        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+        className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
       />
       <div className="mt-2 flex items-center justify-end gap-3">
         {msg && <span className="text-xs text-emerald-600 dark:text-emerald-400">{msg}</span>}
         <button
           onClick={save}
           disabled={busy || draft === (value ?? "")}
-          className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm text-white hover:bg-emerald-500 disabled:opacity-50"
+          className="rounded-md bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-500 disabled:opacity-50"
         >
           {busy ? "Saving…" : "Save remarks"}
         </button>
@@ -523,7 +523,7 @@ function Attachments({ items, onUpload, onDelete, onView, me }) {
   return (
     <Section title={`Attachments (${items.length})`}>
       <div className="mb-3 flex items-center gap-2">
-        <label className="cursor-pointer rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+        <label className="cursor-pointer rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
           {busy ? "Uploading…" : "+ Upload file"}
           <input type="file" hidden disabled={busy} onChange={pick} />
         </label>
@@ -536,7 +536,7 @@ function Attachments({ items, onUpload, onDelete, onView, me }) {
             {items.map((a) => (
               <li key={a.id} className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950/40">
                 <div className="min-w-0 flex-1">
-                  <button onClick={() => view(a.id)} className="block max-w-full truncate text-left font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                  <button onClick={() => view(a.id)} className="block max-w-full truncate text-left font-medium text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                     {a.original_name}
                   </button>
                   <div className="text-xs text-slate-500 dark:text-slate-500">
@@ -597,7 +597,7 @@ function Triggers({ triggers, onRun, lastTriggerType, lastTriggerSent }) {
             <button
               onClick={run}
               disabled={!picked || busy}
-              className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
             >
               {busy ? "Queuing…" : "Run now"}
             </button>
@@ -629,7 +629,7 @@ function ClientMessages({ items, onOpenCompose }) {
             Email {counts.email ?? 0} · SMS {counts.sms ?? 0} · WhatsApp {counts.whatsapp ?? 0}
           </p>
         </div>
-        <button onClick={onOpenCompose} className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+        <button onClick={onOpenCompose} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
           ＋ Send message
         </button>
       </header>

@@ -128,21 +128,21 @@ export default function ContentCalendar() {
           <NavButton onClick={() => setRange(shiftWeek(range, +1))}>Next →</NavButton>
           <button
             onClick={() => setImportOpen(true)}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             Import (CSV / XLSX)
           </button>
           <button
             onClick={syncInstagram}
             disabled={igSyncing}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-brand-400 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
             title="Pull post metrics from Instagram and match to calendar by post URL"
           >
             {igSyncing ? "Syncing…" : "↻ Sync Instagram"}
           </button>
           <button
             onClick={() => openCreate(selectedDate)}
-            className="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-500"
+            className="rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500"
           >
             + New post
           </button>
@@ -162,8 +162,8 @@ export default function ContentCalendar() {
               className={
                 "rounded-full border px-3 py-1 text-xs transition " +
                 (active
-                  ? "border-emerald-500 bg-emerald-600 text-white"
-                  : "border-slate-200 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
+                  ? "border-brand-500 bg-brand-600 text-white"
+                  : "border-slate-200 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
               }
             >
               {sf.label} <span className="ml-1 opacity-70">{n}</span>
@@ -186,7 +186,7 @@ export default function ContentCalendar() {
               className={
                 "group relative min-h-[170px] rounded-xl border p-3 transition " +
                 (selected
-                  ? "border-emerald-400 bg-emerald-50 dark:border-emerald-500 dark:bg-emerald-950/40"
+                  ? "border-brand-400 bg-brand-50 dark:border-brand-500 dark:bg-brand-950/40"
                   : "border-slate-200 bg-white hover:border-slate-400 dark:border-slate-800 dark:bg-slate-900/40 dark:hover:border-slate-700")
               }
             >
@@ -205,7 +205,7 @@ export default function ContentCalendar() {
               <button
                 onClick={(e) => { e.stopPropagation(); openCreate(day); }}
                 title="Add post to this day"
-                className="absolute right-2 top-2 rounded-md border border-transparent bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 opacity-0 transition hover:border-emerald-400 hover:text-emerald-600 group-hover:opacity-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-emerald-500 dark:hover:text-emerald-300"
+                className="absolute right-2 top-2 rounded-md border border-transparent bg-slate-100 px-1.5 py-0.5 text-xs text-slate-600 opacity-0 transition hover:border-brand-400 hover:text-brand-600 group-hover:opacity-100 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:text-brand-300"
               >
                 +
               </button>
@@ -227,13 +227,13 @@ export default function ContentCalendar() {
                       onClick={(e) => { e.stopPropagation(); setDetailPost(s); }}
                       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setDetailPost(s); } }}
                       title={s.caption ?? ""}
-                      className="cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-emerald-500"
+                      className="cursor-pointer rounded-md border border-slate-200 bg-slate-50 px-2 py-1.5 hover:border-brand-400 dark:border-slate-800 dark:bg-slate-950/60 dark:hover:border-brand-500"
                     >
                       <div className="flex items-center gap-1">
                         <span className="truncate text-xs font-medium text-slate-700 dark:text-slate-300">{s.title}</span>
                         {s.post_url && (
                           <a href={s.post_url} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()}
-                             className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400" title={s.post_url}>↗</a>
+                             className="text-brand-600 hover:text-brand-500 dark:text-brand-400" title={s.post_url}>↗</a>
                         )}
                       </div>
                       <div className="flex items-center justify-between text-[10px] text-slate-500 dark:text-slate-500">
@@ -275,7 +275,7 @@ export default function ContentCalendar() {
                 type="checkbox"
                 checked={!!t.is_done}
                 onChange={() => toggleTodo(t.id)}
-                className="mt-1 accent-emerald-600"
+                className="mt-1 accent-brand-600"
               />
               <div className="flex-1">
                 <div className={`text-sm ${t.is_done ? "text-slate-400 line-through dark:text-slate-500" : "text-slate-900 dark:text-slate-100"}`}>{t.title}</div>
@@ -470,8 +470,8 @@ function NewPostModal({ date, onClose, onCreated }) {
                   className={
                     "rounded-full border px-3 py-1 text-sm transition-colors " +
                     (on
-                      ? "border-emerald-500 bg-emerald-600 text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500")
+                      ? "border-brand-500 bg-brand-600 text-white"
+                      : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500")
                   }
                 >
                   {p.label}
@@ -504,7 +504,7 @@ function NewPostModal({ date, onClose, onCreated }) {
             Cancel
           </button>
           <button disabled={busy}
-            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
             {busy ? "Saving…" : "Save post"}
           </button>
         </div>
@@ -683,7 +683,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
               <>
                 {post.approval_status !== "approved" && (
                   <button type="button" onClick={approve} disabled={busy}
-                    className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+                    className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
                     Approve
                   </button>
                 )}
@@ -710,7 +710,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
               <>
                 {post.approval_status === "rejected" ? (
                   <button type="button" onClick={resubmitForReview} disabled={busy}
-                    className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+                    className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
                     Resubmit for review
                   </button>
                 ) : post.approval_status === "approved" ? (
@@ -793,8 +793,8 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
                     className={
                       "rounded-full border px-3 py-1 text-xs " +
                       (on
-                        ? "border-emerald-500 bg-emerald-600 text-white"
-                        : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
+                        ? "border-brand-500 bg-brand-600 text-white"
+                        : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
                     }>
                     {p.label}
                   </button>
@@ -802,7 +802,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
               })}
               <button type="button" onClick={cloneToOtherPlatforms}
                 disabled={busy || clonePicks.length === 0}
-                className="ml-auto rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+                className="ml-auto rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
                 Clone to {clonePicks.length || 0}
               </button>
             </div>
@@ -835,7 +835,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
 
         <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           {post.post_url && (
-            <a href={post.post_url} target="_blank" rel="noreferrer" className="mr-auto text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+            <a href={post.post_url} target="_blank" rel="noreferrer" className="mr-auto text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400">
               ↗ open live post
             </a>
           )}
@@ -847,7 +847,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
           )}
           {isAdmin && post.approval_status !== "approved" && (
             <button type="button" onClick={approve} disabled={busy}
-              className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
               Approve
             </button>
           )}
@@ -862,7 +862,7 @@ export function ContentDetailDialog({ post, onClose, onChanged }) {
           </button>
           {(isOwner || isAdmin) && (
             <button disabled={busy}
-              className="rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+              className="rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60">
               {busy ? "Saving…" : "Save changes"}
             </button>
           )}
@@ -951,7 +951,7 @@ function ContentPreview({ post, form }) {
             <span title="Comments">💬 {Number(form?.comments ?? post.comments ?? 0).toLocaleString()}</span>
             <span title="Shares">↗ {Number(form?.shares ?? post.shares ?? 0).toLocaleString()}</span>
             {postUrl && (
-              <a href={postUrl} target="_blank" rel="noreferrer" className="ml-auto text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+              <a href={postUrl} target="_blank" rel="noreferrer" className="ml-auto text-brand-600 hover:text-brand-500 dark:text-brand-400">
                 View on {platform} →
               </a>
             )}
@@ -1027,7 +1027,7 @@ function Field({ label, hint, children }) {
 
 const inputCls =
   "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 " +
+  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
   "dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 
 function weekRange(d) {

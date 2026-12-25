@@ -172,6 +172,8 @@ class NewVendorsTest extends TestCase
         $this->as(UserRole::Admin);
         $this->postJson('/api/clients', ['name' => 'Corner Sock Shop', 'mobile' => '9800000022', 'email' => 'sock@example.com'])->assertCreated()->assertJsonPath('vendor_state', null);
         Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/marketing/vendors'));
+        $this->postJson('/api/vendors', self::SHOP)->assertCreated()->assertJsonPath('vendor_state', null);
+        $this->assertCount(2, $this->toAccounting());
     }
 
     public function test_earned_and_hoped_for_are_kept_apart(): void

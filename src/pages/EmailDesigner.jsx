@@ -83,7 +83,7 @@ export default function EmailDesigner() {
       <aside className="flex w-72 shrink-0 flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900/40">
         <div className="flex items-center justify-between border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Templates</h3>
-          <button onClick={newTemplate} className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-500">+ New</button>
+          <button onClick={newTemplate} className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500">+ New</button>
         </div>
         <div className="flex-1 overflow-y-auto">
           {loading && <p className="p-4 text-sm text-slate-500 dark:text-slate-500">Loading…</p>}
@@ -127,7 +127,7 @@ export default function EmailDesigner() {
               {active.id && (
                 <button onClick={() => remove(active)} className="rounded-md bg-rose-600 px-3 py-1.5 text-sm text-white hover:bg-rose-500">Delete</button>
               )}
-              <button onClick={save} className="rounded-md bg-emerald-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+              <button onClick={save} className="rounded-md bg-brand-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
                 {active.id ? "Save changes" : "Create template"}
               </button>
             </div>
@@ -280,7 +280,7 @@ function Editor({ active, setActive, onRequestAttach }) {
             type="checkbox"
             checked={!!active.is_active}
             onChange={(e) => setActive({ ...active, is_active: e.target.checked })}
-            className="accent-emerald-600"
+            className="accent-brand-600"
           />
           Active
         </label>
@@ -454,7 +454,7 @@ function Dropdown({ label, children }) {
   }, [open]);
   return (
     <div ref={ref} className="relative">
-      <button type="button" onClick={() => setOpen((o) => !o)} className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+      <button type="button" onClick={() => setOpen((o) => !o)} className="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
         {label}
       </button>
       {open && (
@@ -523,7 +523,7 @@ function RightRail({ active, stats, onUpload, onDeleteAtt }) {
         {tab === "attachments" && (
           <div className="space-y-3">
             <div className="flex items-center gap-2">
-              <label className="cursor-pointer rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+              <label className="cursor-pointer rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
                 {busy ? "Uploading…" : "+ Upload attachment"}
                 <input type="file" hidden disabled={busy || !active.id} onChange={pick} />
               </label>
@@ -612,7 +612,7 @@ function AttachmentList({ items, onDelete }) {
       {items.map((a) => (
         <li key={a.id} className="flex items-center justify-between rounded-md border border-slate-200 bg-white px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-900/40">
           <div className="min-w-0 flex-1">
-            <a href={a.url} target="_blank" rel="noreferrer" className="truncate font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">{a.original_name}</a>
+            <a href={a.url} target="_blank" rel="noreferrer" className="truncate font-medium text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">{a.original_name}</a>
             <div className="text-xs text-slate-500 dark:text-slate-500">{fmtBytes(a.size_bytes)} · {a.user?.name ?? "System"}</div>
           </div>
           <button onClick={() => onDelete(a.id)} className="ml-2 text-xs text-rose-600 hover:text-rose-500 dark:text-rose-400 dark:hover:text-rose-300">delete</button>
@@ -632,7 +632,7 @@ function fmtBytes(n) {
 
 const inputCls =
   "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 " +
+  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
   "dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
 
 function welcomeHtml() {

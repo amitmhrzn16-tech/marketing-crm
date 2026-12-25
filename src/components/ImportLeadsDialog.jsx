@@ -62,7 +62,7 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
             <button
               type="button"
               onClick={downloadSample}
-              className="rounded-md border border-emerald-300 bg-white px-2 py-1 text-[11px] font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700/50 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+              className="rounded-md border border-brand-300 bg-white px-2 py-1 text-[11px] font-medium text-brand-700 hover:bg-brand-50 dark:border-brand-700/50 dark:bg-slate-900 dark:text-brand-300 dark:hover:bg-brand-950/40"
             >
               ↓ Sample CSV
             </button>
@@ -78,7 +78,7 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
           ref={fileRef}
           type="file"
           accept=".csv,.xlsx,.xls,.txt"
-          className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-emerald-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-emerald-500 dark:text-slate-300"
+          className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-brand-500 dark:text-slate-300"
         />
 
         {err && <p className="text-sm text-rose-600 dark:text-rose-400">{err}</p>}
@@ -102,7 +102,7 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
             {res ? "Done" : "Cancel"}
           </button>
           {!res && (
-            <button disabled={busy} className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+            <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
               {busy ? "Importing…" : "Import"}
             </button>
           )}

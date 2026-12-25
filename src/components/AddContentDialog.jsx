@@ -167,8 +167,8 @@ export default function AddContentDialog({ onClose, onCreated, defaultDate }) {
                   className={
                     "rounded-full border px-3 py-1 text-xs " +
                     (on
-                      ? "border-emerald-500 bg-emerald-600 text-white"
-                      : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
+                      ? "border-brand-500 bg-brand-600 text-white"
+                      : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
                   }>
                   {p.label}
                 </button>
@@ -236,14 +236,14 @@ export default function AddContentDialog({ onClose, onCreated, defaultDate }) {
             ))}
           </ul>
           <button type="button" onClick={addExtraLink}
-            className="mt-2 text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+            className="mt-2 text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400">
             + Add link
           </button>
         </Section>
 
         {/* File attachments */}
         <Section title="Attachments" hint="Stills, design files, alternative cuts, voice-over scripts… up to 50 MB each.">
-          <label className="inline-block cursor-pointer rounded-md border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-600 hover:border-emerald-400 dark:border-slate-700 dark:text-slate-300">
+          <label className="inline-block cursor-pointer rounded-md border border-dashed border-slate-300 px-3 py-2 text-xs text-slate-600 hover:border-brand-400 dark:border-slate-700 dark:text-slate-300">
             <input type="file" multiple onChange={onFilePick} className="hidden" />
             + Pick files
           </label>
@@ -277,7 +277,7 @@ export default function AddContentDialog({ onClose, onCreated, defaultDate }) {
             Cancel
           </button>
           <button disabled={busy}
-            className="rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+            className="rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60">
             {busy ? "Submitting…" : (isAdmin ? `Assign to ${platforms.length} platform${platforms.length === 1 ? "" : "s"}` : `Submit ${platforms.length} post${platforms.length === 1 ? "" : "s"} for review`)}
           </button>
         </div>

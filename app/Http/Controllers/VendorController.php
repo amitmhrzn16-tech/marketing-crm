@@ -83,11 +83,13 @@ class VendorController extends Controller
     public function store(Request $request): JsonResponse
     {
         $lead = Lead::find($request->validate(['lead_id' => ['nullable', 'exists:leads,id']])['lead_id'] ?? null);
-        $client = new Client($this->typed($request, true) + ['status' => 'New', 'created_by' => $request->user()->id, 'vendor_state' => VendorState::Waiting]);
+        $client = new Client($this->typed($request, true) + ['status' => 'New', 'created_by' => $request->user()->id,
+            // Without the way to accounting's new vendors, a client is saved as it always was.
+            'vendor_state' => $this->vendors->isOn() ? VendorState::Waiting : null]);
         $this->refuseMissing($client);
         $client->save();
         $lead?->forceFill(['status' => LeadStatus::Converted, 'converted_at' => $lead->converted_at ?: now()])->save();
-        $this->note($request, $client, 'created', $lead ? "Asked for approval, from lead #{$lead->id}" : 'Asked for approval');
+        $this->note($request, $client, 'created', ($client->isHeld() ? 'Asked for approval' : 'Added').($lead ? ", from lead #{$lead->id}" : ''));
         app(SlackNotifier::class)->notifyClient('client.created', $client);
 
         return $this->show($client)->setStatusCode(201);

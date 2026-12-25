@@ -65,7 +65,7 @@ export default function SettingsPage() {
             <input type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className={inputCls} />
           </Field>
           <div className="flex justify-end">
-            <button disabled={busy} className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+            <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
               {busy ? "Saving…" : "Save profile"}
             </button>
           </div>
@@ -81,7 +81,7 @@ export default function SettingsPage() {
             <input type="password" value={pw.confirm} onChange={(e) => setPw({ ...pw, confirm: e.target.value })} className={inputCls} />
           </Field>
           <div className="flex justify-end">
-            <button disabled={busy} className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+            <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
               {busy ? "Saving…" : "Change password"}
             </button>
           </div>
@@ -98,8 +98,8 @@ export default function SettingsPage() {
               className={
                 "rounded-md border px-4 py-2 text-sm capitalize transition-colors " +
                 (theme === t
-                  ? "border-emerald-500 bg-emerald-600 text-white"
-                  : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200")
+                  ? "border-brand-500 bg-brand-600 text-white"
+                  : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200")
               }
             >
               {t}
@@ -150,5 +150,5 @@ function Field({ label, children }) {
 
 const inputCls =
   "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 " +
+  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
   "dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";

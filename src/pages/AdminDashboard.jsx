@@ -67,7 +67,7 @@ export default function AdminDashboard() {
 
       {/* KPIs */}
       <section className="grid gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-4">
-        <Kpi label="Total revenue" value={fmtNpr(totals.revenue_npr)} loading={loading} accent="emerald" />
+        <Kpi label="Sales and hopes, added clients" value={fmtNpr(totals.revenue_npr)} loading={loading} accent="emerald" />
         <Kpi label="Clients Added" value={totals.clients_added ?? 0} loading={loading} accent="emerald" />
         <Kpi label="Clients total" value={totals.clients_total ?? 0} loading={loading} />
         <Kpi label="New this month" value={newThisMonth} loading={loading} />
@@ -93,11 +93,11 @@ export default function AdminDashboard() {
 
 
       {/* Leaderboard + Recent retained */}
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-2 [&>*]:min-w-0">
         <Panel
           title="User leaderboard"
           subtitle="Top performers by revenue (Added clients)"
-          action={<Link to="/admin/reports" className="text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">Full report →</Link>}
+          action={<Link to="/admin/reports" className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">Full report →</Link>}
         >
           {loading && <p className="text-sm text-slate-500 dark:text-slate-500">Loading…</p>}
           {!loading && topUsers.length === 0 && (
@@ -129,7 +129,7 @@ export default function AdminDashboard() {
         <Panel
           title="Latest retained clients"
           subtitle="Most recently marked Added"
-          action={<Link to="/admin/clients" className="text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">All clients →</Link>}
+          action={<Link to="/admin/clients" className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">All clients →</Link>}
         >
           {loading && <p className="text-sm text-slate-500 dark:text-slate-500">Loading…</p>}
           {!loading && recentRetained.length === 0 && (
@@ -144,7 +144,7 @@ export default function AdminDashboard() {
                 <li key={c.id}>
                   <Link
                     to={`/admin/clients/${c.id}`}
-                    className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-emerald-500"
+                    className="flex items-center gap-3 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 hover:border-brand-400 dark:border-slate-800 dark:bg-slate-950/40 dark:hover:border-brand-500"
                   >
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center gap-2">
@@ -209,7 +209,7 @@ function TileButton({ onClick, title, body }) {
   return (
     <button
       onClick={onClick}
-      className="block w-full rounded-xl border border-emerald-300 bg-emerald-50 p-5 text-left shadow-card transition-colors hover:border-emerald-500 dark:border-emerald-700/40 dark:bg-emerald-900/20 dark:shadow-cardDk dark:hover:border-emerald-500"
+      className="block w-full rounded-xl border border-brand-300 bg-brand-50 p-5 text-left shadow-card transition-colors hover:border-brand-500 dark:border-brand-700/40 dark:bg-brand-900/20 dark:shadow-cardDk dark:hover:border-brand-500"
     >
       <div className="font-medium text-emerald-700 dark:text-emerald-300">{title}</div>
       <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{body}</div>
@@ -238,7 +238,7 @@ function ContentPanel({ content, loading }) {
           <span>Approved <strong className="text-emerald-700 dark:text-emerald-300">{approved}</strong></span>
           <span>Rejected <strong className="text-rose-600 dark:text-rose-400">{rejected}</strong></span>
           <span>Published <strong className="text-slate-900 dark:text-slate-100">{published}</strong></span>
-          <Link to="/admin/content" className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">Open content review →</Link>
+          <Link to="/admin/content" className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">Open content review →</Link>
         </div>
       </header>
 
@@ -298,7 +298,7 @@ function ExpensesPanel({ expenses, loading }) {
         <div className="flex gap-4 text-xs text-slate-500 dark:text-slate-400">
           <span>Pending <strong className="text-amber-600 dark:text-amber-400">{fmtNpr(pending.total)}</strong> ({pending.rows})</span>
           <span>Approved <strong className="text-emerald-700 dark:text-emerald-300">{fmtNpr(approved.total)}</strong> ({approved.rows})</span>
-          <Link to="/admin/expenses" className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">Full expenses →</Link>
+          <Link to="/admin/expenses" className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">Full expenses →</Link>
         </div>
       </header>
 
@@ -507,7 +507,7 @@ function TileLink({ to, title, body }) {
   return (
     <Link
       to={to}
-      className="block rounded-xl border border-slate-200 bg-white p-5 shadow-card transition-colors hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk dark:hover:border-emerald-600"
+      className="block rounded-xl border border-slate-200 bg-white p-5 shadow-card transition-colors hover:border-brand-400 dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk dark:hover:border-brand-600"
     >
       <div className="font-medium text-slate-900 dark:text-slate-100">{title}</div>
       <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{body}</div>

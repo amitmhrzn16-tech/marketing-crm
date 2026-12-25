@@ -97,7 +97,7 @@ export default function MessagesPage() {
                 <Td><DirPill value={m.direction} /></Td>
                 <Td>
                   {m.lead ? (
-                    <Link to={`/admin/leads/${m.lead.id}`} className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                    <Link to={`/admin/leads/${m.lead.id}`} className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                       {m.lead.name}
                     </Link>
                   ) : "—"}

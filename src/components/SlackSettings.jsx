@@ -119,7 +119,7 @@ function ChannelCard({ initial, onSaved }) {
 
         <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
           <input type="checkbox" checked={enabled} onChange={(e) => setEnabled(e.target.checked)}
-            className="accent-emerald-600" />
+            className="accent-brand-600" />
           Enabled
         </label>
       </div>
@@ -140,16 +140,16 @@ function ChannelCard({ initial, onSaved }) {
           </span>
           <button type="button"
             onClick={() => setEvents(allOn ? new Set() : new Set(all.map((e) => e.key)))}
-            className="text-[11px] text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+            className="text-[11px] text-brand-600 hover:text-brand-500 dark:text-brand-400">
             {allOn ? "Clear all" : "Select all"}
           </button>
         </div>
         <ul className="mt-2 grid gap-1.5 sm:grid-cols-2">
           {all.map((e) => (
             <li key={e.key}>
-              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-2 py-1.5 text-xs text-slate-700 hover:border-emerald-400 dark:border-slate-800 dark:text-slate-300 dark:hover:border-emerald-600">
+              <label className="flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-2 py-1.5 text-xs text-slate-700 hover:border-brand-400 dark:border-slate-800 dark:text-slate-300 dark:hover:border-brand-600">
                 <input type="checkbox" checked={events.has(e.key)} onChange={() => toggle(e.key)}
-                  className="accent-emerald-600" />
+                  className="accent-brand-600" />
                 <span className="flex-1">{e.label}</span>
                 <code className="text-[10px] text-slate-400">{e.key}</code>
               </label>
@@ -168,7 +168,7 @@ function ChannelCard({ initial, onSaved }) {
           Send test
         </button>
         <button onClick={save} disabled={busy}
-          className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+          className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
           {busy ? "Saving…" : "Save"}
         </button>
       </div>

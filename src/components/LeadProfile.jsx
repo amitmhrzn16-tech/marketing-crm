@@ -13,8 +13,6 @@ export default function LeadProfile({ leadId }) {
   const [comments, setComments]     = useState([]);
   const [attachments, setAttachments] = useState([]);
   const [activities, setActivities] = useState([]);
-  const [converting, setConverting] = useState(false);
-  const [convertMsg, setConvertMsg] = useState("");
 
   useEffect(() => { load(); /* eslint-disable-next-line */ }, [leadId]);
 
@@ -90,20 +88,6 @@ export default function LeadProfile({ leadId }) {
     setTimeout(() => URL.revokeObjectURL(url), 60_000);
   }
 
-  async function convertToClient() {
-    if (!confirm("Convert this lead into a Client record? The lead will also be marked Converted.")) return;
-    setConverting(true); setConvertMsg("");
-    try {
-      const res = await api.post(`/leads/${leadId}/convert-to-client`);
-      const base = user.role === "admin" ? "/admin/clients" : "/sales_marketing/clients";
-      nav(`${base}/${res.client.id}`);
-    } catch (e) {
-      setConvertMsg(e.body?.message ?? e.message);
-    } finally {
-      setConverting(false);
-    }
-  }
-
   if (state.loading) return <div className="p-6 text-slate-500 dark:text-slate-400">Loading…</div>;
   if (state.error)   return <div className="p-6 text-rose-600 dark:text-rose-400">{state.error}</div>;
 
@@ -121,12 +105,10 @@ export default function LeadProfile({ leadId }) {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <button
-            onClick={convertToClient}
-            disabled={converting}
-            className="rounded-lg border border-emerald-600 bg-white px-3 py-2 text-sm font-medium text-emerald-700 hover:bg-emerald-50 disabled:opacity-50 dark:bg-slate-900 dark:text-emerald-400 dark:hover:bg-emerald-700/10"
-            title="Create a Client record from this lead"
+            onClick={() => nav(`/${user.role}/vendors/new?lead=${leadId}`)}
+            className="rounded-lg border border-brand-600 bg-white px-3 py-2 text-sm font-medium text-brand-700 hover:bg-brand-50 disabled:opacity-50 dark:bg-slate-900 dark:text-brand-400 dark:hover:bg-brand-700/10"
           >
-            {converting ? "Converting…" : "Convert to client"}
+            Make vendor
           </button>
           <WhatsAppQuickChat lead={lead} />
           <select
@@ -139,9 +121,6 @@ export default function LeadProfile({ leadId }) {
         </div>
       </header>
 
-      {convertMsg && (
-        <p className="rounded-md bg-rose-50 px-3 py-2 text-sm text-rose-700 dark:bg-rose-800/20 dark:text-rose-200">{convertMsg}</p>
-      )}
 
       <ScrapedSummary lead={lead} />
 
@@ -193,12 +172,12 @@ function LeadComments({ items, onAdd, onDelete, me }) {
           value={body}
           onChange={(e) => setBody(e.target.value)}
           placeholder="Leave a remark for the team…"
-          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+          className="w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
         />
         <div className="flex items-center justify-between">
           {err && <span className="text-xs text-rose-600 dark:text-rose-400">{err}</span>}
           <div className="ml-auto">
-            <button disabled={busy || !body.trim()} className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm text-white hover:bg-emerald-500 disabled:opacity-50">
+            <button disabled={busy || !body.trim()} className="rounded-md bg-brand-600 px-3 py-1.5 text-sm text-white hover:bg-brand-500 disabled:opacity-50">
               {busy ? "Posting…" : "Post comment"}
             </button>
           </div>
@@ -253,7 +232,7 @@ function LeadAttachments({ items, onUpload, onDelete, onView, me }) {
         Attachments <span className="ml-1 text-xs font-normal text-slate-500 dark:text-slate-500">({items.length})</span>
       </h3>
       <div className="mb-3 flex items-center gap-2">
-        <label className="cursor-pointer rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+        <label className="cursor-pointer rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
           {busy ? "Uploading…" : "+ Upload file"}
           <input type="file" hidden disabled={busy} onChange={pick} />
         </label>
@@ -266,7 +245,7 @@ function LeadAttachments({ items, onUpload, onDelete, onView, me }) {
             {items.map((a) => (
               <li key={a.id} className="flex items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-3 py-2 text-sm dark:border-slate-800 dark:bg-slate-950/40">
                 <div className="min-w-0 flex-1">
-                  <button onClick={() => view(a.id)} className="block max-w-full truncate text-left font-medium text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                  <button onClick={() => view(a.id)} className="block max-w-full truncate text-left font-medium text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                     {a.original_name}
                   </button>
                   <div className="text-xs text-slate-500 dark:text-slate-500">
@@ -457,7 +436,7 @@ function WhatsAppQuickChat({ lead }) {
         onClick={() => setOpen((o) => !o)}
         disabled={!lead.phone}
         title={lead.phone ? "" : "No phone number on file"}
-        className="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
+        className="rounded-lg bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:bg-slate-200 disabled:text-slate-500 dark:disabled:bg-slate-800 dark:disabled:text-slate-500"
       >
         WhatsApp Quick-Chat
       </button>
@@ -482,7 +461,7 @@ function WhatsAppQuickChat({ lead }) {
             <button
               onClick={send}
               disabled={sending}
-              className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs text-white hover:bg-emerald-500 disabled:opacity-60"
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs text-white hover:bg-brand-500 disabled:opacity-60"
             >
               {sending ? "Sending…" : "Send"}
             </button>
@@ -568,7 +547,7 @@ function ParcelSync({ lead, onPatch }) {
             <button
               onClick={sync}
               disabled={syncing || !lead.logistics_external_id}
-              className="rounded-md bg-emerald-600 px-3 py-2 text-sm text-white hover:bg-emerald-500 disabled:opacity-50"
+              className="rounded-md bg-brand-600 px-3 py-2 text-sm text-white hover:bg-brand-500 disabled:opacity-50"
             >
               {syncing ? "Syncing…" : "Sync now"}
             </button>
@@ -604,7 +583,7 @@ function EditableRow({ label, value, type = "text", onSave }) {
                 setBusy(true);
                 try { await onSave(draft); setEditing(false); } finally { setBusy(false); }
               }}
-              className="rounded bg-emerald-600 px-2 text-xs text-white hover:bg-emerald-500"
+              className="rounded bg-brand-600 px-2 text-xs text-white hover:bg-brand-500"
             >
               Save
             </button>
@@ -618,7 +597,7 @@ function EditableRow({ label, value, type = "text", onSave }) {
         ) : (
           <button
             onClick={() => setEditing(true)}
-            className="w-full text-left text-slate-900 hover:text-emerald-600 dark:text-slate-100 dark:hover:text-emerald-300"
+            className="w-full text-left text-slate-900 hover:text-brand-600 dark:text-slate-100 dark:hover:text-brand-300"
           >
             {String(value ?? "—")}
           </button>

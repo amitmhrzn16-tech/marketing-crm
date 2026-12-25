@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext.jsx";
-import Sidebar from "./components/Sidebar.jsx";
+import Sidebar, { BottomBar, Tabs } from "./components/Sidebar.jsx";
+import { api } from "./lib/api.js";
 import TopBar  from "./components/TopBar.jsx";
 
 import Login            from "./pages/Login.jsx";
 import AdminDashboard   from "./pages/AdminDashboard.jsx";
-import SalesDashboard   from "./pages/SalesDashboard.jsx";
 import CreatorDashboard from "./pages/CreatorDashboard.jsx";
 import LeadDetailPage   from "./pages/LeadDetailPage.jsx";
 import CreatorTodos     from "./pages/CreatorTodos.jsx";
@@ -26,6 +26,11 @@ import FieldStaffDetail  from "./pages/FieldStaffDetail.jsx";
 import FieldClientReports from "./pages/FieldClientReports.jsx";
 import FieldWork         from "./pages/FieldWork.jsx";
 import Expenses         from "./pages/Expenses.jsx";
+import Today            from "./pages/Today.jsx";
+import Vendors          from "./pages/Vendors.jsx";
+import NewVendor        from "./pages/NewVendor.jsx";
+import Growth           from "./pages/Growth.jsx";
+import Connections      from "./pages/Connections.jsx";
 import AdminContent     from "./pages/AdminContent.jsx";
 import CreatorContent   from "./pages/CreatorContent.jsx";
 
@@ -69,17 +74,31 @@ function Shell() {
   // Close the mobile drawer whenever the route changes.
   useEffect(() => { setNavOpen(false); }, [pathname]);
 
+  // How many vendors need somebody, for the number beside Vendors.
+  const [waiting, setWaiting] = useState(0);
+  const sells = user.role !== "content_creator";
+  useEffect(() => {
+    if (!sells) return;
+    api.get("/vendors/path").then((p) => setWaiting((user.role === "admin" ? p.waiting : p.incomplete) + p.stopped)).catch(() => {});
+  }, [pathname, sells, user.role]);
+
   return (
     <div className="flex h-full bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100">
-      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} />
+      <Sidebar open={navOpen} onClose={() => setNavOpen(false)} waiting={waiting} />
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar onMenu={() => setNavOpen(true)} />
-        <main className="flex-1 overflow-y-auto">
+        <TopBar />
+        <Tabs />
+        <main className="min-h-0 flex-1 overflow-y-auto">
           <Routes>
             <Route path="/" element={<Navigate to={`/${user.role}`} replace />} />
 
             {/* Admin */}
-            <Route path="/admin"             element={<Role allow="admin"><AdminDashboard /></Role>} />
+            <Route path="/admin"             element={<Role allow="admin"><Today /></Role>} />
+            <Route path="/admin/overview"    element={<Role allow="admin"><AdminDashboard /></Role>} />
+            <Route path="/admin/growth"      element={<Role allow="admin"><Growth /></Role>} />
+            <Route path="/admin/connections" element={<Role allow="admin"><Connections /></Role>} />
+            <Route path="/admin/vendors"     element={<Role allow="admin"><Vendors /></Role>} />
+            <Route path="/admin/vendors/new" element={<Role allow="admin"><NewVendor /></Role>} />
             <Route path="/admin/targets"     element={<Role allow="admin"><TargetsEditor /></Role>} />
             <Route path="/admin/retention"   element={<Role allow="admin"><RetentionReport /></Role>} />
             <Route path="/admin/automations" element={<Role allow="admin"><AutomationBuilder /></Role>} />
@@ -108,7 +127,9 @@ function Shell() {
             <Route path="/admin/settings"    element={<Role allow="admin"><SettingsPage /></Role>} />
 
             {/* Sales / Marketing */}
-            <Route path="/sales_marketing"             element={<Role allow="sales_marketing"><SalesDashboard /></Role>} />
+            <Route path="/sales_marketing"             element={<Role allow="sales_marketing"><Today /></Role>} />
+            <Route path="/sales_marketing/vendors"     element={<Role allow="sales_marketing"><Vendors /></Role>} />
+            <Route path="/sales_marketing/vendors/new" element={<Role allow="sales_marketing"><NewVendor /></Role>} />
             <Route path="/sales_marketing/leads"       element={<Role allow="sales_marketing"><LeadList /></Role>} />
             <Route path="/sales_marketing/leads/:id"   element={<Role allow="sales_marketing"><LeadDetailPage /></Role>} />
             <Route path="/sales_marketing/scraper"     element={<Role allow="sales_marketing"><ScraperPanel /></Role>} />
@@ -132,6 +153,7 @@ function Shell() {
             <Route path="*" element={<NotFound />} />
           </Routes>
         </main>
+        <BottomBar onMore={() => setNavOpen(true)} waiting={waiting} />
       </div>
     </div>
   );

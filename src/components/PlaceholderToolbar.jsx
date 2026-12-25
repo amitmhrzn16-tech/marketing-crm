@@ -49,7 +49,7 @@ export default function PlaceholderToolbar({
           key={p.key}
           onClick={() => insert(p.key)}
           title={`Insert {{${p.key}}}`}
-          className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-slate-700 hover:border-emerald-400 hover:text-emerald-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500 dark:hover:text-emerald-300"
+          className="rounded-full border border-slate-300 bg-white px-2 py-0.5 text-slate-700 hover:border-brand-400 hover:text-brand-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:text-brand-300"
         >
           {p.label}
         </button>

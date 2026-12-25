@@ -5,11 +5,11 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Indigo is for what can be pressed. Green, amber and red say how things are.
         brand: {
-          DEFAULT: "hsl(161 93% 30%)",    // emerald primary (matches reference)
-          deep:    "hsl(161 93% 24%)",
-          soft:    "hsl(166 76% 96%)",
-          ring:    "hsl(161 93% 30%)",
+          50: "#f1f0ff", 100: "#e5e4ff", 200: "#cfccff", 300: "#b0aaff", 400: "#9a94ff", 500: "#5f56e8",
+          600: "#372ed1", 700: "#2e26b0", 800: "#28228f", 900: "#211d70", 950: "#141144",
+          DEFAULT: "#372ed1",
         },
         status: {
           new:           "hsl(215 76% 56%)",
@@ -29,11 +29,11 @@ export default {
         brand: "2.375rem", // reference radius
       },
       fontFamily: {
-        sans: ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        card:   "0 1px 2px rgba(15,23,42,0.04), 0 1px 3px rgba(15,23,42,0.06)",
-        cardDk: "0 1px 2px rgba(0,0,0,0.3), 0 1px 3px rgba(0,0,0,0.4)",
+        card:   "none",
+        cardDk: "none",
       },
     },
   },

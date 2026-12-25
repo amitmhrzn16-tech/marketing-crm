@@ -155,7 +155,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
                 <div>
                   <span className="text-slate-500">Video / asset: </span>
                   <a href={videoUrl} target="_blank" rel="noreferrer"
-                     className="break-all text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+                     className="break-all text-brand-600 hover:text-brand-500 dark:text-brand-400">
                     {videoUrl}
                   </a>
                 </div>
@@ -164,7 +164,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
                 <div>
                   <span className="text-slate-500">Live post: </span>
                   <a href={post.post_url} target="_blank" rel="noreferrer"
-                     className="break-all text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+                     className="break-all text-brand-600 hover:text-brand-500 dark:text-brand-400">
                     {post.post_url}
                   </a>
                 </div>
@@ -173,7 +173,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
                 <div key={i}>
                   <span className="text-slate-500">{l.label || "Link"}: </span>
                   <a href={l.url} target="_blank" rel="noreferrer"
-                     className="break-all text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+                     className="break-all text-brand-600 hover:text-brand-500 dark:text-brand-400">
                     {l.url}
                   </a>
                 </div>
@@ -194,7 +194,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
                     <span className="ml-2 text-slate-400">· {humanSize(a.size_bytes)}{a.mime_type ? ` · ${a.mime_type}` : ""}</span>
                   </div>
                   <a href={a.url || `/storage/${a.path}`} target="_blank" rel="noreferrer"
-                     className="ml-2 shrink-0 text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+                     className="ml-2 shrink-0 text-brand-600 hover:text-brand-500 dark:text-brand-400">
                     open
                   </a>
                 </li>
@@ -240,7 +240,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
               <span className="flex items-center gap-2">
                 <span className="text-xs text-slate-600 dark:text-slate-300">Confirm post is ready to go live?</span>
                 <button onClick={approve} disabled={busy}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+                  className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
                   Yes, approve
                 </button>
                 <button onClick={() => setConfirming(false)}
@@ -250,7 +250,7 @@ export default function ContentReviewDialog({ post, onClose, onChanged }) {
               </span>
             ) : (
               <button onClick={() => setConfirming(true)} disabled={busy}
-                className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+                className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
                 Approve & confirm
               </button>
             )

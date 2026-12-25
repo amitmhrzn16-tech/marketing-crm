@@ -3,7 +3,6 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { fmtNpr } from "../lib/money";
 import { useAuth } from "../context/AuthContext.jsx";
-import AddClientDialog from "../components/AddClientDialog.jsx";
 import PriorityPill, { PRIORITIES } from "../components/PriorityPill.jsx";
 import BulkSendDialog from "../components/BulkSendDialog.jsx";
 import ImportClientsDialog from "../components/ImportClientsDialog.jsx";
@@ -23,7 +22,6 @@ export default function Clients() {
   const [users, setUsers]     = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
-  const [open, setOpen]       = useState(false);
   const [bulkOpen, setBulkOpen]     = useState(false);
   const [adhocOpen, setAdhocOpen]   = useState(false);
   const [importOpen, setImportOpen] = useState(false);
@@ -75,17 +73,11 @@ export default function Clients() {
     finally     { setLoading(false); }
   }
 
-  function onCreated(c) {
-    setRows((prev) => [c, ...prev]);
-    setOpen(false);
-    nav(`${base}/${c.id}`);
-  }
-
   return (
     <div className="space-y-5 p-4 sm:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Clients</h2>
+          <h2 className="text-xl font-semibold text-slate-900 dark:text-slate-100">Client records</h2>
           <p className="mt-1 text-sm text-slate-600 dark:text-slate-400">
             B2B client onboarding — KYC, revenue (NPR), priority, assignment.
           </p>
@@ -118,28 +110,28 @@ export default function Clients() {
           </select>
           <button
             onClick={() => setImportOpen(true)}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             Import (CSV / XLSX)
           </button>
           <button
             onClick={() => setAdhocOpen(true)}
-            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             Ad-hoc send
           </button>
           <button
             disabled={selected.size === 0}
             onClick={() => setBulkOpen(true)}
-            className="rounded-md bg-emerald-600 px-3 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-40"
+            className="rounded-md bg-brand-600 px-3 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-40"
           >
             Bulk send{selected.size > 0 ? ` (${selected.size})` : ""}
           </button>
           <button
-            onClick={() => setOpen(true)}
-            className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500"
+            onClick={() => nav(`/${user.role}/vendors/new`)}
+            className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500"
           >
-            + New client
+            New vendor
           </button>
         </div>
       </header>
@@ -160,7 +152,7 @@ export default function Clients() {
                     if (e.target.checked) setSelected(new Set(rows.map((r) => r.id)));
                     else setSelected(new Set());
                   }}
-                  className="accent-emerald-600"
+                  className="accent-brand-600"
                 />
               </th>
               <Th>Client</Th><Th>Status</Th><Th>Priority</Th><Th>Business</Th><Th>Mobile</Th>
@@ -179,11 +171,11 @@ export default function Clients() {
                       if (e.target.checked) next.add(c.id); else next.delete(c.id);
                       setSelected(next);
                     }}
-                    className="accent-emerald-600"
+                    className="accent-brand-600"
                   />
                 </td>
                 <Td>
-                  <Link to={`${base}/${c.id}`} className="font-medium text-slate-900 hover:text-emerald-700 dark:text-slate-100 dark:hover:text-emerald-300">
+                  <Link to={`${base}/${c.id}`} className="font-medium text-slate-900 hover:text-brand-700 dark:text-slate-100 dark:hover:text-brand-300">
                     {c.name}
                   </Link>
                   <div className="text-xs text-slate-500 dark:text-slate-500">{c.email}</div>
@@ -207,7 +199,7 @@ export default function Clients() {
                   {c.onboarding_date ? new Date(c.onboarding_date).toLocaleDateString() : "—"}
                 </Td>
                 <Td>
-                  <Link to={`${base}/${c.id}`} className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                  <Link to={`${base}/${c.id}`} className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                     Open →
                   </Link>
                 </Td>
@@ -215,7 +207,7 @@ export default function Clients() {
             ))}
             {rows.length === 0 && !loading && (
               <tr><td colSpan={12} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
-                No clients yet. Click "New client" to add the first one.
+                No clients yet. Press "New vendor" to add the first one.
               </td></tr>
             )}
           </tbody>
@@ -233,40 +225,33 @@ export default function Clients() {
           <button
             onClick={() => setPage(1)}
             disabled={page <= 1}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             « First
           </button>
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             ‹ Prev
           </button>
           <button
             onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
             disabled={page >= meta.last_page}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             Next ›
           </button>
           <button
             onClick={() => setPage(meta.last_page)}
             disabled={page >= meta.last_page}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             Last »
           </button>
         </div>
       </div>
-
-      {open && (
-        <AddClientDialog
-          onClose={() => setOpen(false)}
-          onSaved={onCreated}
-        />
-      )}
 
       {bulkOpen && (
         <BulkSendDialog

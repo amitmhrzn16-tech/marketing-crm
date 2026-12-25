@@ -124,7 +124,7 @@ export default function BulkSendDialog({ clientIds = [], onClose, onSent }) {
         <div className="flex gap-1 rounded-md border border-slate-200 p-0.5 text-xs dark:border-slate-800">
           {[["existing", "Existing clients"], ["adhoc", "Ad-hoc recipients"]].map(([k, l]) => (
             <button key={k} type="button" onClick={() => setMode(k)}
-              className={"flex-1 rounded px-3 py-1.5 " + (mode === k ? "bg-emerald-600 text-white" : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800")}>
+              className={"flex-1 rounded px-3 py-1.5 " + (mode === k ? "bg-brand-600 text-white" : "text-slate-600 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-slate-800")}>
               {l}
             </button>
           ))}
@@ -135,8 +135,8 @@ export default function BulkSendDialog({ clientIds = [], onClose, onSent }) {
           {CHANNELS.map((c) => (
             <button key={c.value} type="button" onClick={() => setChannel(c.value)}
               className={"rounded-full border px-3 py-1 text-sm " + (channel === c.value
-                ? "border-emerald-500 bg-emerald-600 text-white"
-                : "border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")}>
+                ? "border-brand-500 bg-brand-600 text-white"
+                : "border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")}>
               {c.label}
             </button>
           ))}
@@ -207,7 +207,7 @@ export default function BulkSendDialog({ clientIds = [], onClose, onSent }) {
 
               {allClients.length > 0 && (
                 <div className="flex gap-2 border-t border-slate-200 bg-slate-50 px-3 py-2 text-xs dark:border-slate-800 dark:bg-slate-950/40">
-                  <button type="button" onClick={() => setPicked(new Set(allClients.map((c) => c.id)))} className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                  <button type="button" onClick={() => setPicked(new Set(allClients.map((c) => c.id)))} className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                     Select all ({allClients.length})
                   </button>
                   <button type="button" onClick={() => setPicked(new Set())} className="text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200">
@@ -282,7 +282,7 @@ export default function BulkSendDialog({ clientIds = [], onClose, onSent }) {
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="rounded-md bg-slate-100 px-4 py-2 text-sm text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Cancel</button>
-          <button disabled={busy} className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+          <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
             {busy ? "Sending…" : mode === "existing" ? `Send to ${selectedClients.length}` : "Send ad-hoc"}
           </button>
         </div>
@@ -297,7 +297,7 @@ function parseParams(s) {
 
 const inputCls =
   "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 " +
+  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
   "dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
 
 function Field({ label, children }) {

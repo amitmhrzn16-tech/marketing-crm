@@ -56,8 +56,8 @@ export function AdminFieldOpsPanel() {
           <p className="text-xs text-slate-500 dark:text-slate-500">Live status now · analytics for this month</p>
         </div>
         <div className="flex gap-3 text-xs">
-          <Link to="/admin/map" className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">Live map →</Link>
-          <Link to="/admin/field-reports" className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">Full report →</Link>
+          <Link to="/admin/map" className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">Live map →</Link>
+          <Link to="/admin/field-reports" className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">Full report →</Link>
         </div>
       </div>
 
@@ -99,7 +99,7 @@ export function AdminFieldOpsPanel() {
               <Link
                 key={r.id}
                 to={`/admin/field-reports/staff/${r.id}`}
-                className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-950/40"
+                className="flex items-center justify-between rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-sm hover:border-brand-400 dark:border-slate-800 dark:bg-slate-950/40"
               >
                 <span className="truncate font-medium text-slate-900 dark:text-slate-100">{r.name}</span>
                 <span className="ml-2 whitespace-nowrap text-xs text-slate-500 dark:text-slate-400">
@@ -148,7 +148,7 @@ export function MyFieldPanel({ basePath = "/sales_marketing" }) {
           </h3>
           <p className="text-xs text-slate-500 dark:text-slate-500">This month</p>
         </div>
-        <Link to={`${basePath}/field`} className="text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+        <Link to={`${basePath}/field`} className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
           Open Field Work →
         </Link>
       </div>

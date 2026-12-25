@@ -81,7 +81,7 @@ export default function MediaVault() {
             <option value="audio">Audio</option>
             <option value="other">Other</option>
           </select>
-          <label className="cursor-pointer rounded-md bg-emerald-600 px-4 py-2 text-sm text-white hover:bg-emerald-500">
+          <label className="cursor-pointer rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-500">
             {busy ? "Uploading…" : "Upload"}
             <input ref={fileRef} type="file" hidden disabled={busy} onChange={upload} />
           </label>

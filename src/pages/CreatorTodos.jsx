@@ -52,7 +52,7 @@ export default function CreatorTodos() {
                 type="checkbox"
                 checked={!!t.is_done}
                 onChange={() => toggle(t.id)}
-                className="mt-1 accent-emerald-600"
+                className="mt-1 accent-brand-600"
               />
               <div className={t.is_done
                 ? "text-sm text-slate-400 line-through dark:text-slate-500"

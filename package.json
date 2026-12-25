@@ -10,6 +10,7 @@
     "dev:queue": "php artisan queue:work --queue=default,scrapers --tries=2 --verbose",
     "dev:frontend": "vite --port=5180 --strictPort",
     "build": "vite build",
+    "test": "node --test tests/js/*.test.mjs",
     "build:frontend": "vite build",
     "build:mobile": "vite build --mode mobile",
     "cap:sync": "npm run build:mobile && cap sync android",

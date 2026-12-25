@@ -162,11 +162,11 @@ export default function AddClientDialog({ initial, onClose, onSaved }) {
 
         <div className="flex gap-4 pt-1">
           <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-            <input type="checkbox" checked={form.kyc_business_complete} onChange={(e) => setForm({ ...form, kyc_business_complete: e.target.checked })} className="accent-emerald-600" />
+            <input type="checkbox" checked={form.kyc_business_complete} onChange={(e) => setForm({ ...form, kyc_business_complete: e.target.checked })} className="accent-brand-600" />
             Business KYC complete
           </label>
           <label className="inline-flex items-center gap-2 text-sm text-slate-700 dark:text-slate-300">
-            <input type="checkbox" checked={form.kyc_personal_complete} onChange={(e) => setForm({ ...form, kyc_personal_complete: e.target.checked })} className="accent-emerald-600" />
+            <input type="checkbox" checked={form.kyc_personal_complete} onChange={(e) => setForm({ ...form, kyc_personal_complete: e.target.checked })} className="accent-brand-600" />
             Personal KYC complete
           </label>
         </div>
@@ -175,7 +175,7 @@ export default function AddClientDialog({ initial, onClose, onSaved }) {
 
         <div className="flex justify-end gap-2 pt-2">
           <button type="button" onClick={onClose} className="rounded-md bg-slate-100 px-4 py-2 text-sm text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">Cancel</button>
-          <button disabled={busy} className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+          <button disabled={busy} className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
             {busy ? "Saving…" : isEdit ? "Save changes" : "Create client"}
           </button>
         </div>
@@ -186,7 +186,7 @@ export default function AddClientDialog({ initial, onClose, onSaved }) {
 
 const inputCls =
   "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 " +
+  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
   "dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
 
 function MoneyField({ label, value, onChange }) {

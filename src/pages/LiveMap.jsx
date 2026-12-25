@@ -68,7 +68,7 @@ export default function LiveMap() {
             type="checkbox"
             checked={showClients}
             onChange={(e) => setShowClients(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500"
+            className="h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
           />
           Show client pins
         </label>

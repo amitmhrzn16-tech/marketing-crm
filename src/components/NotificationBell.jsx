@@ -20,6 +20,7 @@ export default function NotificationBell() {
     async function load() {
       // Birthdays are gated to admin / sales_marketing — other roles just
       // get an empty bell rather than an error.
+      if (user?.role === "content_creator") return;
       const r = await api.get("/birthdays").catch(() => null);
       if (!alive || !r) return;
 

@@ -268,7 +268,7 @@ export default function AutomationBuilder() {
 
         <Field label="Active">
           <label className="inline-flex items-center gap-2">
-            <input type="checkbox" checked={draft.is_active} onChange={(e) => setDraft({ ...draft, is_active: e.target.checked })} className="accent-emerald-600" />
+            <input type="checkbox" checked={draft.is_active} onChange={(e) => setDraft({ ...draft, is_active: e.target.checked })} className="accent-brand-600" />
             <span className="text-sm text-slate-700 dark:text-slate-300">Enabled</span>
           </label>
         </Field>
@@ -276,7 +276,7 @@ export default function AutomationBuilder() {
         {error && <p className="text-sm text-rose-600 dark:text-rose-400 md:col-span-2">{error}</p>}
 
         <div className="flex gap-3 md:col-span-2">
-          <button disabled={saving} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+          <button disabled={saving} className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-60">
             {saving ? "Saving…" : "Save automation"}
           </button>
           <button type="button" onClick={() => setDraft(emptyDraft())} className="rounded-lg bg-slate-100 px-4 py-2 text-sm text-slate-700 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700">
@@ -361,7 +361,7 @@ function ConditionEditor({ event, condition, onChange, onPickPreset }) {
           </p>
         </div>
         <label className="inline-flex items-center gap-2 text-xs text-slate-600 dark:text-slate-400">
-          <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} className="accent-emerald-600" />
+          <input type="checkbox" checked={advanced} onChange={(e) => setAdvanced(e.target.checked)} className="accent-brand-600" />
           Advanced JSON
         </label>
       </div>
@@ -376,7 +376,7 @@ function ConditionEditor({ event, condition, onChange, onPickPreset }) {
               type="button"
               onClick={() => onPickPreset(p)}
               title={p.description ?? ""}
-              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500 dark:hover:text-emerald-300"
+              className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:border-brand-400 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:text-brand-300"
             >
               {p.label}
             </button>
@@ -489,7 +489,7 @@ function FieldBuilder({ event, condition, available, onAddField, onSetField, onR
                 key={f}
                 type="button"
                 onClick={() => onAddField(f)}
-                className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500 dark:hover:text-emerald-300"
+                className="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs text-slate-700 hover:border-brand-400 hover:text-brand-700 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500 dark:hover:text-brand-300"
               >
                 + {FIELD_DEFS[f].label}
               </button>
@@ -583,7 +583,7 @@ function Field({ label, hint, children }) {
 
 const inputCls =
   "w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 " +
+  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
   "dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100";
 
 function emptyDraft() {

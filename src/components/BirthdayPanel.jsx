@@ -103,7 +103,7 @@ export default function BirthdayPanel() {
               type="button"
               disabled={busyId !== null}
               onClick={sendAll}
-              className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-60"
+              className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60"
             >
               {busyId === "all" ? "Sending…" : `Send to all (${pending.length})`}
             </button>
@@ -121,7 +121,7 @@ export default function BirthdayPanel() {
               rows={4}
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
+              className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
           </label>
           <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-500">
@@ -134,7 +134,7 @@ export default function BirthdayPanel() {
           <button
             type="button"
             onClick={() => setMessage(data.default_message ?? "")}
-            className="mt-1 text-[11px] text-emerald-600 hover:text-emerald-500 dark:text-emerald-400"
+            className="mt-1 text-[11px] text-brand-600 hover:text-brand-500 dark:text-brand-400"
           >
             Reset to default
           </button>
@@ -167,7 +167,7 @@ export default function BirthdayPanel() {
               <div className="min-w-0 flex-1">
                 <Link
                   to={`${clientsBase}/${b.id}`}
-                  className="truncate text-sm font-medium text-slate-900 hover:text-emerald-600 dark:text-slate-100 dark:hover:text-emerald-400"
+                  className="truncate text-sm font-medium text-slate-900 hover:text-brand-600 dark:text-slate-100 dark:hover:text-brand-400"
                 >
                   {b.name}
                 </Link>
@@ -186,7 +186,7 @@ export default function BirthdayPanel() {
                   type="button"
                   disabled={busyId !== null}
                   onClick={() => sendOne(b)}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-60"
+                  className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60"
                 >
                   {busyId === b.id ? "Sending…" : "Send promo SMS"}
                 </button>
@@ -211,7 +211,7 @@ export default function BirthdayPanel() {
                 <div className="min-w-0 flex-1">
                   <Link
                     to={`${clientsBase}/${b.id}`}
-                    className="truncate text-sm text-slate-800 hover:text-emerald-600 dark:text-slate-200 dark:hover:text-emerald-400"
+                    className="truncate text-sm text-slate-800 hover:text-brand-600 dark:text-slate-200 dark:hover:text-brand-400"
                   >
                     {b.name}
                   </Link>

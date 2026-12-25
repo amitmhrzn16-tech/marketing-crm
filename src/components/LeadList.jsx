@@ -85,7 +85,7 @@ export default function LeadList() {
           </div>
           <button
             onClick={() => setShowImport(true)}
-            className="rounded-md border border-emerald-300 bg-white px-3 py-1.5 text-sm font-medium text-emerald-700 hover:bg-emerald-50 dark:border-emerald-700/50 dark:bg-slate-900 dark:text-emerald-300 dark:hover:bg-emerald-950/40"
+            className="rounded-md border border-brand-300 bg-white px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50 dark:border-brand-700/50 dark:bg-slate-900 dark:text-brand-300 dark:hover:bg-brand-950/40"
           >
             Import CSV/XLSX
           </button>
@@ -195,7 +195,7 @@ export default function LeadList() {
                   <Td>{fmtNpr(l.revenue_earned)}</Td>
                   <Td className={margin >= 0 ? "text-emerald-600 dark:text-emerald-400" : "text-rose-600 dark:text-rose-400"}>{margin}%</Td>
                   <Td>
-                    <Link to={`../leads/${l.id}`} relative="path" className="text-emerald-600 hover:text-emerald-500 dark:text-emerald-400 dark:hover:text-emerald-300">
+                    <Link to={`../leads/${l.id}`} relative="path" className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                       Open →
                     </Link>
                   </Td>
@@ -220,28 +220,28 @@ export default function LeadList() {
           <button
             onClick={() => setPage(1)}
             disabled={page <= 1}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             « First
           </button>
           <button
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             ‹ Prev
           </button>
           <button
             onClick={() => setPage((p) => Math.min(meta.last_page, p + 1))}
             disabled={page >= meta.last_page}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             Next ›
           </button>
           <button
             onClick={() => setPage(meta.last_page)}
             disabled={page >= meta.last_page}
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-emerald-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-emerald-500"
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-slate-700 hover:border-brand-400 disabled:opacity-40 disabled:hover:border-slate-300 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300 dark:hover:border-brand-500"
           >
             Last »
           </button>

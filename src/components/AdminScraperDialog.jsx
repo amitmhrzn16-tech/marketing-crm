@@ -118,7 +118,7 @@ export default function AdminScraperDialog({ onClose }) {
               Close
             </button>
             <button disabled={busy}
-              className="rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+              className="rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60">
               {busy ? "Dispatching…" : "Dispatch scrape"}
             </button>
           </div>

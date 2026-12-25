@@ -95,7 +95,7 @@ export default function TargetsEditor() {
         {msg   && <p className="text-sm text-emerald-600 dark:text-emerald-400">{msg}</p>}
         {error && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
 
-        <button disabled={saving} className="rounded-md bg-emerald-600 px-4 py-2 text-sm text-white hover:bg-emerald-500 disabled:opacity-60">
+        <button disabled={saving} className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-500 disabled:opacity-60">
           {saving ? "Saving…" : "Save target"}
         </button>
       </form>

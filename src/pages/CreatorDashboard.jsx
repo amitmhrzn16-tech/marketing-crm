@@ -94,7 +94,7 @@ export default function CreatorDashboard() {
           </p>
         </div>
         <Link to="/content_creator/content"
-          className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+          className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
           + Add new content
         </Link>
       </header>
@@ -140,7 +140,7 @@ export default function CreatorDashboard() {
           {todos.map((t) => (
             <li key={t.id} className="flex items-start gap-3">
               <input type="checkbox" checked={!!t.is_done} onChange={() => toggle(t.id)}
-                className="mt-1 accent-emerald-600" />
+                className="mt-1 accent-brand-600" />
               <div className={t.is_done
                 ? "text-sm text-slate-400 line-through dark:text-slate-500"
                 : "text-sm text-slate-900 dark:text-slate-100"}>
@@ -209,7 +209,7 @@ function Card({ title, emptyText, linkTo, children }) {
       <header className="mb-3 flex items-center justify-between">
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">{title}</h3>
         {linkTo && (
-          <Link to={linkTo} className="text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+          <Link to={linkTo} className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400">
             See all →
           </Link>
         )}
@@ -222,7 +222,7 @@ function Card({ title, emptyText, linkTo, children }) {
 function TileLink({ to, title, body }) {
   return (
     <Link to={to}
-      className="block rounded-xl border border-slate-200 bg-white p-5 shadow-card transition-colors hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk dark:hover:border-emerald-600">
+      className="block rounded-xl border border-slate-200 bg-white p-5 shadow-card transition-colors hover:border-brand-400 dark:border-slate-800 dark:bg-slate-900/40 dark:shadow-cardDk dark:hover:border-brand-600">
       <div className="font-medium text-slate-900 dark:text-slate-100">{title}</div>
       <div className="mt-1 text-sm text-slate-600 dark:text-slate-400">{body}</div>
     </Link>
@@ -309,7 +309,7 @@ function InstagramSection({ ig, loading, error, onRefresh, onSetOwn, onAddCompet
               placeholder={ig.own ? "Change handle…" : "your_handle"}
               className="flex-1 rounded-md border border-slate-300 bg-white px-2 py-1 text-sm dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100"
             />
-            <button disabled={busy === "own"} className="rounded-md bg-emerald-600 px-3 py-1 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50">
+            <button disabled={busy === "own"} className="rounded-md bg-brand-600 px-3 py-1 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50">
               {busy === "own" ? "Saving…" : "Set"}
             </button>
           </form>

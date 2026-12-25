@@ -118,7 +118,7 @@ export default function FieldWork() {
             disabled={busy === "duty" || duty == null}
             className={
               "rounded-lg px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 " +
-              (duty?.on_duty ? "bg-rose-600 hover:bg-rose-700" : "bg-emerald-600 hover:bg-emerald-700")
+              (duty?.on_duty ? "bg-rose-600 hover:bg-rose-700" : "bg-brand-600 hover:bg-brand-700")
             }
           >
             {busy === "duty" ? "…" : duty?.on_duty ? "End duty" : "Start duty"}
@@ -176,7 +176,7 @@ export default function FieldWork() {
           <select
             value={outcome}
             onChange={(e) => setOutcome(e.target.value)}
-            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+            className="rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-700 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
           >
             <option value="">All outcomes</option>
             <option value="open">In progress</option>
@@ -245,7 +245,7 @@ function DateInput({ value, onChange }) {
       type="date"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+      className="rounded-md border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
     />
   );
 }
@@ -310,7 +310,7 @@ function CheckIn({ run, busy, onDuty }) {
         value={q}
         onChange={(e) => setQ(e.target.value)}
         placeholder="Search client by name or phone…"
-        className="mt-3 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        className="mt-3 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       />
       {searching && <p className="mt-2 text-xs text-slate-500 dark:text-slate-500">Searching…</p>}
       <div className="mt-2 divide-y divide-slate-100 dark:divide-slate-800/60">
@@ -323,7 +323,7 @@ function CheckIn({ run, busy, onDuty }) {
             <button
               onClick={() => checkin(c)}
               disabled={busy === "checkin"}
-              className="shrink-0 rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700 disabled:opacity-50"
+              className="shrink-0 rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-700 disabled:opacity-50"
             >
               {busy === "checkin" ? "…" : "Check in"}
             </button>
@@ -378,7 +378,7 @@ function ActiveVisit({ visit, run, busy }) {
         onChange={(e) => setNotes(e.target.value)}
         rows={3}
         placeholder="Visit notes…"
-        className="mt-4 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        className="mt-4 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       />
 
       {/* Photos */}
@@ -395,7 +395,7 @@ function ActiveVisit({ visit, run, busy }) {
           <button
             onClick={() => fileRef.current?.click()}
             disabled={busy === "photo"}
-            className="grid h-20 w-20 place-items-center rounded-lg border-2 border-dashed border-slate-300 text-2xl text-slate-400 hover:border-emerald-500 hover:text-emerald-500 disabled:opacity-50 dark:border-slate-700"
+            className="grid h-20 w-20 place-items-center rounded-lg border-2 border-dashed border-slate-300 text-2xl text-slate-400 hover:border-brand-500 hover:text-brand-500 disabled:opacity-50 dark:border-slate-700"
             aria-label="Add photo"
           >
             {busy === "photo" ? "…" : "+"}
@@ -422,7 +422,7 @@ function ActiveVisit({ visit, run, busy }) {
           <select
             value={outcome}
             onChange={(e) => setOutcome(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">Select…</option>
             {activeOutcomes.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
@@ -435,7 +435,7 @@ function ActiveVisit({ visit, run, busy }) {
             value={followUp}
             min={new Date().toISOString().slice(0, 10)}
             onChange={(e) => setFollowUp(e.target.value)}
-            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+            className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
           />
         </label>
       </div>
@@ -443,7 +443,7 @@ function ActiveVisit({ visit, run, busy }) {
       <button
         onClick={checkout}
         disabled={busy === "checkout" || !outcome}
-        className="mt-4 w-full rounded-lg bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+        className="mt-4 w-full rounded-lg bg-brand-600 py-2.5 text-sm font-semibold text-white hover:bg-brand-700 disabled:opacity-50"
       >
         {busy === "checkout" ? "Checking out…" : "Check out"}
       </button>

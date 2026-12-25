@@ -100,7 +100,7 @@ export default function ScraperPanel() {
         </label>
         <button
           disabled={busy}
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm text-white hover:bg-emerald-500 disabled:opacity-60"
+          className="rounded-md bg-brand-600 px-4 py-2 text-sm text-white hover:bg-brand-500 disabled:opacity-60"
         >
           {busy ? "Dispatching…" : "Dispatch scrape"}
         </button>

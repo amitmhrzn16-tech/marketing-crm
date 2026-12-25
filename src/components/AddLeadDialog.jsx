@@ -157,7 +157,7 @@ export default function AddLeadDialog({ onClose, onCreated }) {
         )}
 
         <label className="flex items-start gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm dark:border-slate-800">
-          <input type="checkbox" checked={alsoClient} onChange={(e) => setAlsoClient(e.target.checked)} className="mt-0.5 accent-emerald-600" />
+          <input type="checkbox" checked={alsoClient} onChange={(e) => setAlsoClient(e.target.checked)} className="mt-0.5 accent-brand-600" />
           <div>
             <div className="text-slate-800 dark:text-slate-200">Also add to Clients section</div>
             <div className="text-[11px] text-slate-500 dark:text-slate-500">
@@ -175,7 +175,7 @@ export default function AddLeadDialog({ onClose, onCreated }) {
             Cancel
           </button>
           <button disabled={busy}
-            className="rounded-md bg-emerald-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-60">
+            className="rounded-md bg-brand-600 px-4 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-60">
             {busy ? "Saving…" : (alsoClient ? "Create Lead + Client" : "Create Lead")}
           </button>
         </div>

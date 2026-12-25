@@ -96,12 +96,12 @@ export default function VisitOutcomeSettings() {
           value={newLabel}
           onChange={(e) => setNewLabel(e.target.value)}
           placeholder="New outcome label (e.g. Price too high)"
-          className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
         />
         <ColorSelect value={newColor} onChange={setNewColor} />
         <button
           disabled={busy || !newLabel.trim()}
-          className="rounded-md bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+          className="rounded-md bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-500 disabled:opacity-50"
         >
           Add outcome
         </button>
@@ -134,7 +134,7 @@ function OutcomeRow({ row, busy, first, last, onSave, onToggle, onDelete, onUp, 
       <input
         value={label}
         onChange={(e) => setLabel(e.target.value)}
-        className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+        className="min-w-0 flex-1 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-sm text-slate-900 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
       />
       <ColorSelect value={color} onChange={setColor} />
 
@@ -142,7 +142,7 @@ function OutcomeRow({ row, busy, first, last, onSave, onToggle, onDelete, onUp, 
         <button
           onClick={() => onSave({ label, color })}
           disabled={busy || !label.trim()}
-          className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-500 disabled:opacity-50"
+          className="rounded-md bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-500 disabled:opacity-50"
         >
           Save
         </button>
@@ -170,7 +170,7 @@ function ColorSelect({ value, onChange }) {
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs capitalize text-slate-700 focus:border-emerald-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
+      className="shrink-0 rounded-md border border-slate-300 bg-white px-2 py-1.5 text-xs capitalize text-slate-700 focus:border-brand-500 focus:outline-none dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300"
     >
       {COLORS.map((c) => <option key={c} value={c}>{c}</option>)}
     </select>
@@ -183,7 +183,7 @@ function ArrowBtn({ dir, disabled, onClick }) {
       onClick={onClick}
       disabled={disabled}
       aria-label={dir === "up" ? "Move up" : "Move down"}
-      className="grid h-4 w-5 place-items-center text-slate-400 hover:text-emerald-500 disabled:opacity-30"
+      className="grid h-4 w-5 place-items-center text-slate-400 hover:text-brand-500 disabled:opacity-30"
     >
       <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
         {dir === "up" ? <path d="m18 15-6-6-6 6" /> : <path d="m6 9 6 6 6-6" />}

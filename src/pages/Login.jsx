@@ -33,7 +33,7 @@ export default function Login() {
         className="w-full max-w-sm space-y-5 rounded-2xl border border-slate-200 bg-white p-6 shadow-card dark:border-slate-800 dark:bg-slate-900/60 dark:shadow-cardDk"
       >
         <div className="flex items-center gap-3">
-          <div className="grid h-10 w-10 place-items-center rounded-lg bg-emerald-600 text-white font-semibold">C</div>
+          <div className="grid h-10 w-10 place-items-center rounded-lg bg-brand-600 text-white font-semibold">C</div>
           <div>
             <h1 className="text-lg font-semibold text-slate-900 dark:text-slate-100">Sign in to PACKRS COURIER</h1>
             <p className="text-xs text-slate-500 dark:text-slate-500">Marketing & Sales Dept</p>
@@ -58,7 +58,7 @@ export default function Login() {
 
         <button
           disabled={busy}
-          className="w-full rounded-md bg-emerald-600 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-500 disabled:opacity-60"
+          className="w-full rounded-md bg-brand-600 py-2 text-sm font-medium text-white transition-colors hover:bg-brand-500 disabled:opacity-60"
         >
           {busy ? "Signing in…" : "Sign in"}
         </button>
@@ -69,7 +69,7 @@ export default function Login() {
 
 const inputCls =
   "mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 outline-none " +
-  "focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/30 " +
+  "focus:border-brand-500 focus:ring-2 focus:ring-brand-500/30 " +
   "dark:border-slate-700 dark:bg-slate-950 dark:text-slate-100";
 
 function Field({ label, children }) {

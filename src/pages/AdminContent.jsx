@@ -61,7 +61,7 @@ export default function AdminContent() {
           </p>
         </div>
         <button onClick={() => setAdding(true)}
-          className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+          className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
           + New content
         </button>
       </header>
@@ -154,7 +154,7 @@ export default function AdminContent() {
                   <div className="truncate font-medium text-slate-900 dark:text-slate-100">{s.title}</div>
                   {s.caption && <div className="truncate text-xs text-slate-500 dark:text-slate-500">{s.caption}</div>}
                   {s.post_url && (
-                    <a href={s.post_url} target="_blank" rel="noreferrer" className="text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">
+                    <a href={s.post_url} target="_blank" rel="noreferrer" className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400">
                       ↗ open post
                     </a>
                   )}
@@ -175,7 +175,7 @@ export default function AdminContent() {
                     </button>
                     {s.approval_status === "pending" && (
                       <>
-                        <button onClick={() => approve(s.id)} className="text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">Approve</button>
+                        <button onClick={() => approve(s.id)} className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400">Approve</button>
                         <button onClick={() => reject(s.id)}  className="text-xs text-rose-600 hover:text-rose-500 dark:text-rose-400">Reject</button>
                       </>
                     )}
@@ -183,7 +183,7 @@ export default function AdminContent() {
                       <button onClick={() => reject(s.id)} className="text-xs text-rose-600 hover:text-rose-500 dark:text-rose-400">Revoke</button>
                     )}
                     {s.approval_status === "rejected" && (
-                      <button onClick={() => approve(s.id)} className="text-xs text-emerald-600 hover:text-emerald-500 dark:text-emerald-400">Approve</button>
+                      <button onClick={() => approve(s.id)} className="text-xs text-brand-600 hover:text-brand-500 dark:text-brand-400">Approve</button>
                     )}
                   </div>
                 </Td>

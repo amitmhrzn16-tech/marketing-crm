@@ -9,6 +9,7 @@ use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\BirthdayController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientVisitController;
+use App\Http\Controllers\ConnectionsController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DutyController;
 use App\Http\Controllers\FieldReportController;
@@ -89,6 +90,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get ('/admin/reports/growth',    [AdminReportController::class, 'growth']);
         Route::post('/admin/targets',           [AdminReportController::class, 'setTarget']);
 
+        Route::get ('/admin/connections', ConnectionsController::class);
         Route::post('/admin/vendors/{client}/approve', [VendorController::class, 'approve']);
         Route::post('/admin/vendors/{client}/back',    [VendorController::class, 'sendBack']);
         Route::post('/admin/vendors/{client}/again',   [VendorController::class, 'again']);

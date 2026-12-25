@@ -71,11 +71,11 @@ export default function CreatorContent() {
         </div>
         <div className="flex items-center gap-2">
           <button onClick={load} disabled={loading} title="Reload from server"
-            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-emerald-400 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
+            className="rounded-md border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-700 hover:border-brand-400 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200">
             ↻ Refresh
           </button>
           <button onClick={() => setAdding(true)}
-            className="rounded-md bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-500">
+            className="rounded-md bg-brand-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-brand-500">
             + Add new content
           </button>
         </div>
@@ -96,8 +96,8 @@ export default function CreatorContent() {
             className={
               "rounded-full px-3 py-1 text-xs " +
               (filter === f.key
-                ? "bg-emerald-600 text-white"
-                : "border border-slate-300 bg-white text-slate-700 hover:border-emerald-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
+                ? "bg-brand-600 text-white"
+                : "border border-slate-300 bg-white text-slate-700 hover:border-brand-400 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300")
             }>
             {f.label}
           </button>
@@ -118,7 +118,7 @@ export default function CreatorContent() {
         {filtered.map((s) => (
           <li key={s.id}>
             <button onClick={() => setOpened(s)}
-              className="flex w-full items-stretch gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-emerald-400 dark:border-slate-800 dark:bg-slate-900/40 dark:hover:border-emerald-600">
+              className="flex w-full items-stretch gap-4 rounded-xl border border-slate-200 bg-white p-4 text-left transition-colors hover:border-brand-400 dark:border-slate-800 dark:bg-slate-900/40 dark:hover:border-brand-600">
               <Thumb post={s} />
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
