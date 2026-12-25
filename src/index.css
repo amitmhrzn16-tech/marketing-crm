@@ -95,7 +95,9 @@ main h2, dialog h2 { font-stretch: 110%; letter-spacing: -.01em; }
 .band-door .scene { right: 0; bottom: -14px; width: min(100%, 290px); }
 @media (min-width: 1024px) {
   .band-door { padding: 3rem 3.2rem; }
-  .band-door .scene { inset: auto 0 0; width: 100%; }
+  /* On a low, wide screen the houses stay under the words. */
+  .band-door .scene { inset: auto 0 0 auto; width: min(100%, (100vh - 262px) * 1.25); }
+  .band-door .live { -webkit-mask-image: none; mask-image: none; }
 }
 html.dark .band { background: color-mix(in srgb, var(--sky) 24%, #071631); color: #fff; }
 html.dark .scene img, html.dark .live, html.dark .lost { filter: brightness(.8); }
