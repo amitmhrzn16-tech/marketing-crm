@@ -14,8 +14,10 @@ class DashboardSnapshotController extends Controller
 {
     public function __invoke(Request $request): JsonResponse
     {
-        $expected = env('DASHBOARD_TOKEN');
-        if ($expected && $request->bearerToken() !== $expected) {
+        // From config, not env(): once `artisan optimize` has cached the config, env() is empty here.
+        // Without a token set, nobody gets in: the answer names leads.
+        $expected = (string) config('services.dashboard.token');
+        if ($expected === '' || ! hash_equals($expected, (string) $request->bearerToken())) {
             return response()->json(['error' => 'unauthorized'], 401);
         }
 

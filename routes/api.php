@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Route;
 | Public
 |----------------------------------------------------------------------------
 */
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
 
 // Master dashboard snapshot (bearer-token protected via DASHBOARD_TOKEN env)
 Route::get('/dashboard/snapshot', DashboardSnapshotController::class);

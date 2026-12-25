@@ -169,4 +169,9 @@ return [
         ],
 
 
-        ];
+        
+    // Lets the master dashboard read GET /api/dashboard/snapshot. Empty = closed.
+    'dashboard' => [
+        'token' => env('DASHBOARD_TOKEN'),
+    ],
+];

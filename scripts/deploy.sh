@@ -78,7 +78,6 @@ if [[ ! -f .env ]]; then
                                                                                   # catch-all as "page not found". Idempotent; never aborts the deploy.
                                                                                   php artisan storage:link || true
 
-                                                                                  php artisan db:seed --force
 
                                                                                   php artisan optimize:clear
                                                                                   php artisan optimize
