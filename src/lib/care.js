@@ -13,7 +13,7 @@ export function factsOf(f, cod) {
   if (f.late !== null && f.late !== undefined) facts.push(["Late, 2 days without a change", String(f.late), f.late > 0 ? "warn" : ""]);
   facts.push(["Cancelled", String(f.cancelled)], ["Last parcel", f.last_parcel_on ? day(f.last_parcel_on) : "None"]);
   if (cod && f.cod_to_pay !== undefined) {
-    facts.push([f.cod_to_pay >= 0 ? "COD to pay out" : "Charges it owes us", rupees(Math.abs(f.cod_to_pay)), "strong"], ["COD on the way", rupees(f.cod_on_the_way)], ["COD paid out", rupees(f.cod_paid)], ["Delivery charges due", rupees(f.charges_due)]);
+    facts.push([f.cod_to_pay >= 0 ? "Not marked paid in the DMS" : "Charges it owes us", rupees(Math.abs(f.cod_to_pay)), "strong"], ["COD on the way", rupees(f.cod_on_the_way)], ["Marked paid in the DMS", rupees(f.cod_paid)], ["Delivery charges due", rupees(f.charges_due)]);
   }
   return facts;
 }

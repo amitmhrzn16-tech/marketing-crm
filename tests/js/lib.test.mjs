@@ -60,7 +60,7 @@ test("a vendor's figures: money only for whoever may see it, and late only when 
   assert.ok(!factsOf(f, true).some(([w]) => /COD|Late/.test(w)));
   const money = factsOf({ ...f, late: 2, cod_to_pay: -700, cod_on_the_way: 0, cod_paid: 123456, charges_due: 900 }, true);
   assert.deepEqual(money.find(([w]) => w === "Charges it owes us")?.[1], "Rs 700");
-  assert.equal(money.find(([w]) => w === "COD paid out")[1], "Rs 1,23,456");
+  assert.equal(money.find(([w]) => w === "Marked paid in the DMS")[1], "Rs 1,23,456");
   assert.equal(money.find(([w]) => w.startsWith("Late"))[2], "warn");
 });
 

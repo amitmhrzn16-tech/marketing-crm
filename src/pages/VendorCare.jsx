@@ -30,10 +30,10 @@ export default function VendorCare() {
     ["problems", r.totals.problems, "problems on WhatsApp", r.totals.problems > 0],
     r.totals.late !== null && ["late", r.totals.late, "parcels late", r.totals.late > 0],
     ["", r.totals.on_the_way, "parcels on the way"],
-    r.sees_cod && ["cod", rupees(r.totals.cod_to_pay), "COD to pay out"],
+    r.sees_cod && ["cod", rupees(r.totals.cod_to_pay), "not marked paid in the DMS"],
     ["quiet", r.counts.quiet, "vendors quiet for 14 days", r.counts.quiet > 0],
   ].filter(Boolean);
-  const names = { "": "All vendors", problems: "With a problem", late: "With late parcels", ...(r.sees_cod ? { cod: "COD to pay out" } : {}), quiet: "Quiet for 14 days" };
+  const names = { "": "All vendors", problems: "With a problem", late: "With late parcels", ...(r.sees_cod ? { cod: "Not marked paid in the DMS" } : {}), quiet: "Quiet for 14 days" };
 
   return (
     <Page about={!off && <span className={tone === "warn" ? noteCls(tone) : "soft"}>{words}</span>} action={off && admin ? <Link className="btn-main w-full sm:w-auto" to="/admin/connections">Switch it on</Link> : null}>
