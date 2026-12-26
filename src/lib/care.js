@@ -5,7 +5,7 @@ export const rupees = (n) => `Rs ${Math.round(Number(n) || 0).toLocaleString("en
 const day = (iso) => new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
 
 /** "21 Dec, 3 times" */
-export const saidWhen = (p) => day(p.last) + (p.times > 1 ? `, ${p.times} times` : "");
+export const saidWhen = (p) => day(p.last) + (p.times > 1 ? `, ${p.times} times` : "") + (p.parcels?.length ? `, ${p.parcels.length > 1 ? "parcels" : "parcel"} ${p.parcels.join(", ")}` : "");
 
 /** The facts of one vendor in the order somebody asks: [words, value, colour]. `null` late means nobody counts it. */
 export function factsOf(f, cod) {

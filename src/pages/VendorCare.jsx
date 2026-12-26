@@ -101,8 +101,8 @@ function Row({ v, kinds, cod, open, onOpen, base, onChanged }) {
         <div className="grid gap-5 px-4 pb-5 pt-3 sm:grid-cols-2 sm:px-5">
           <div className="space-y-3">
             <h3 className="font-semibold">Mentioned on WhatsApp</h3>
-            {v.problems.length > 0 ? <Problems client={v.client_id} problems={v.problems} kinds={kinds} onChanged={onChanged} />
-              : <p className="soft">{v.client_id ? "Nothing open." : "Not a client here yet, so its chats aren't read."}</p>}
+            {v.problems.length > 0 ? <Problems client={v.client_id} vendor={v.name} problems={v.problems} kinds={kinds} onChanged={onChanged} />
+              : <p className="soft">{v.client_id ? "Nothing open." : "Nothing open in its group. Not a client here yet, so its own chat isn't read."}</p>}
             <div className="flex flex-wrap gap-2.5">
               {v.client_id && <Link className="btn" to={`${base}/clients/${v.client_id}`}>Open the full record</Link>}
               {v.phone && <span className="soft self-center text-[15px]">{v.phone}</span>}

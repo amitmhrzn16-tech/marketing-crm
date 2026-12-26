@@ -18,7 +18,8 @@ class ReadVendorCare extends Command
     public function handle(VendorCareReader $reader): int
     {
         $care = VendorCare::row();
-        if ($care->figures_on) {
+        // The groups' problems come with the figures.
+        if ($care->figures_on || $care->chats_on) {
             $reader->figures($care);
         }
         if ($care->chats_on) {

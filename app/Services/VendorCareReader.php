@@ -48,7 +48,8 @@ class VendorCareReader
                 throw new RuntimeException("Accounting's address or key is not set on the server.");
             }
             try {
-                $answer = Http::timeout(30)->acceptJson()->withToken($token)->get(self::url());
+                // The groups are read only while this asks for them.
+                $answer = Http::timeout(30)->acceptJson()->withToken($token)->get(self::url(), $care->chats_on ? ['problems' => 1] : []);
             } catch (\Throwable) {
                 throw new RuntimeException('Accounting could not be reached.');
             }
@@ -58,6 +59,12 @@ class VendorCareReader
                     404 => "Accounting doesn't offer the figures yet.",
                     default => "Accounting answered with an error ({$answer->status()}).",
                 });
+            }
+            if ($care->chats_on) {
+                $this->groups($care, (array) $answer->json('groups', []));
+            }
+            if (! $care->figures_on) {
+                return;
             }
             if ($answer->json('read_at') === null) {
                 // It reads the DMS only after the first ask.
@@ -70,6 +77,25 @@ class VendorCareReader
         } catch (RuntimeException $e) {
             $care->update(['figures_problem' => $e->getMessage()]);
         }
+    }
+
+    /** What the reader on the Mac found in the vendors' groups. One settled here stays settled. */
+    private function groups(VendorCare $care, array $groups): void
+    {
+        foreach ((array) ($groups['list'] ?? []) as $g) {
+            if (! isset($g['id'], $g['vendor'], $g['said_at']) || ! isset(ProblemWords::KINDS[$g['kind'] ?? ''])) {
+                continue;
+            }
+            VendorProblem::updateOrCreate(['outside_id' => mb_substr((string) $g['id'], 0, 60)], [
+                'name_key' => VendorFigure::key((string) $g['vendor']), 'kind' => $g['kind'], 'times' => max(1, min(999, (int) ($g['times'] ?? 1))),
+                'said_at' => Carbon::parse($g['said_at'])->setTimezone(config('app.timezone')),
+                'parcels' => array_slice(array_values(array_filter((array) ($g['parcels'] ?? []), fn ($n) => is_string($n) && preg_match('/^[A-Z0-9]{8}$/', $n))), 0, 5) ?: null,
+            ]);
+        }
+        $care->update([
+            'groups_read_at' => isset($groups['read_at']) ? Carbon::parse($groups['read_at'])->setTimezone(config('app.timezone')) : $care->groups_read_at,
+            'groups_without_a_vendor' => array_slice(array_map('strval', (array) ($groups['groups_without_a_vendor'] ?? [])), 0, 100),
+        ]);
     }
 
     private function keep(array $vendors): void

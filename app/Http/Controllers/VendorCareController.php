@@ -13,7 +13,7 @@ use App\Services\VendorCareReader;
 use App\Support\ProblemWords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /** Every vendor's parcels, COD and the problems it mentioned. COD is for admins, unless they open it to sales. */
@@ -64,32 +64,39 @@ class VendorCareController extends Controller
         return response()->json([
             'on' => $care->figures_on || $care->chats_on,
             'figures' => $figure ? $this->figures($figure, $this->seesCod($request, $care)) : null,
-            'problems' => $this->open($client->id)[$client->id] ?? [],
+            'problems' => $this->merge($this->open($client->id)["c{$client->id}"] ?? [], ...VendorFigure::where('client_id', $client->id)->pluck('name_key')
+                ->push(VendorFigure::key($client->name))->unique()->map(fn ($k) => $this->open(null, $k)["n{$k}"] ?? [])->all()),
             'state' => $this->state($care),
             'kinds' => ProblemWords::KINDS,
         ]);
     }
 
-    /** POST /vendor-care/{client}/settle: somebody dealt with it. */
-    public function settle(Request $request, Client $client): JsonResponse
+    /** POST /vendor-care/settle: somebody dealt with it. The vendor is a client here, a name in the DMS, or both. */
+    public function settle(Request $request): JsonResponse
     {
-        $kind = $request->validate(['kind' => ['required', 'in:'.implode(',', array_keys(ProblemWords::KINDS))]])['kind'];
-        $n = VendorProblem::where('client_id', $client->id)->where('kind', $kind)->whereNull('settled_at')->update(['settled_at' => now(), 'settled_by' => $request->user()->id]);
-        if ($n > 0) {
+        $given = $request->validate(['kind' => ['required', 'in:'.implode(',', array_keys(ProblemWords::KINDS))], 'client_id' => ['nullable', 'integer', 'exists:clients,id'],
+            'vendor' => ['nullable', 'required_without:client_id', 'string', 'max:255']]);
+        $kind = $given['kind'];
+        $client = isset($given['client_id']) ? Client::findOrFail($given['client_id']) : null;
+        $names = $client ? VendorFigure::where('client_id', $client->id)->pluck('name_key')->push(VendorFigure::key($client->name)) : collect();
+        $names->push(...(isset($given['vendor']) ? [VendorFigure::key($given['vendor'])] : []));
+        $n = VendorProblem::where('kind', $kind)->whereNull('settled_at')->where(fn ($q) => $q->whereIn('name_key', $names)->when($client, fn ($q) => $q->orWhere('client_id', $client->id)))
+            ->update(['settled_at' => now(), 'settled_by' => $request->user()->id]);
+        if ($n > 0 && $client) {
             ClientActivity::create(['client_id' => $client->id, 'user_id' => $request->user()->id, 'type' => 'problem', 'to_value' => 'Settled: '.ProblemWords::KINDS[$kind], 'created_at' => now()]);
         }
 
-        return $this->show($request, $client);
+        return $client ? $this->show($request, $client) : response()->json(['problems' => []]);
     }
 
     /** PATCH /admin/vendor-care: the switches. */
     public function update(Request $request, VendorCareReader $reader): JsonResponse
     {
         $care = VendorCare::row();
-        $before = $care->figures_on;
+        $before = $care->only(['figures_on', 'chats_on']);
         $care->update($request->validate(['figures_on' => ['boolean'], 'chats_on' => ['boolean'], 'sales_see_cod' => ['boolean']]));
         // The first ask tells accounting to start reading, so it goes at once.
-        if ($care->figures_on && ! $before) {
+        if (($care->figures_on && ! $before['figures_on']) || ($care->chats_on && ! $before['chats_on'])) {
             $reader->figures($care);
         }
 
@@ -110,21 +117,40 @@ class VendorCareController extends Controller
         $first = $figures->whereNotNull('client_id')->sortByDesc('parcels')->unique('client_id')->pluck('id', 'client_id');
         $with = $figures->map(fn (VendorFigure $f) => [
             'client_id' => $f->client_id, 'name' => $f->name, 'phone' => $f->phone ?? $f->client?->mobile, 'figures' => $this->figures($f, $cod),
-            'problems' => $f->client_id !== null && $first[$f->client_id] === $f->id ? ($open[$f->client_id] ?? []) : [],
+            'problems' => $this->merge($open["n{$f->name_key}"] ?? [], $f->client_id !== null && $first[$f->client_id] === $f->id ? ($open["c{$f->client_id}"] ?? []) : []),
         ]);
-        $without = Client::query()->whereIn('id', array_diff(array_keys($open), $first->keys()->all()))->get(['id', 'name', 'mobile'])
-            ->map(fn (Client $c) => ['client_id' => $c->id, 'name' => $c->name, 'phone' => $c->mobile, 'figures' => null, 'problems' => $open[$c->id]]);
+        // Clients without a parcel this month, and groups' vendors of whom nothing else is known.
+        $known = $figures->pluck('name_key')->flip();
+        $without = Client::query()->get(['id', 'name', 'mobile'])->reject(fn (Client $c) => $first->has($c->id))
+            ->map(function (Client $c) use ($open, $known) {
+                $key = VendorFigure::key($c->name);
 
-        return $with->concat($without);
+                return ['client_id' => $c->id, 'name' => $c->name, 'phone' => $c->mobile, 'figures' => null, 'key' => $key,
+                    'problems' => $this->merge($open["c{$c->id}"] ?? [], $known->has($key) ? [] : ($open["n{$key}"] ?? []))];
+            })->filter(fn (array $r) => $r['problems'] !== []);
+        $said = $known->keys()->concat($without->pluck('key'))->flip();
+        $rest = collect($open)->filter(fn ($p, string $k) => $k[0] === 'n' && ! $said->has(substr($k, 1)))
+            ->map(fn ($p, string $k) => ['client_id' => null, 'name' => mb_convert_case(substr($k, 1), MB_CASE_TITLE), 'phone' => null, 'figures' => null, 'problems' => $p]);
+
+        return $with->concat($without->map(fn (array $r) => Arr::except($r, 'key')))->concat($rest)->values();
     }
 
-    /** @return array<int, list<array{kind: string, times: int, last: string}>> open problems by client, the newest first */
-    private function open(?int $client = null): array
+    /** @return array<string, list<array{kind: string, times: int, last: string, parcels: list<string>}>> open problems by "c" and client id, or "n" and the vendor's name */
+    private function open(?int $client = null, ?string $name = null): array
     {
         return VendorProblem::query()->whereNull('settled_at')->where('said_at', '>=', now()->subDays(VendorCareReader::DAYS_BACK))
-            ->when($client, fn ($q) => $q->where('client_id', $client))
-            ->selectRaw('client_id, kind, count(*) as times, max(said_at) as last')->groupBy('client_id', 'kind')->orderByDesc('last')->get()
-            ->groupBy('client_id')->map(fn ($all) => $all->map(fn ($p) => ['kind' => $p->kind, 'times' => (int) $p->times, 'last' => Carbon::parse($p->last)->toIso8601String()])->values()->all())->all();
+            ->when($client, fn ($q) => $q->where('client_id', $client))->when($name !== null, fn ($q) => $q->where('name_key', $name))
+            ->get()->groupBy(fn (VendorProblem $p) => $p->client_id !== null ? "c{$p->client_id}" : "n{$p->name_key}")
+            ->map(fn ($all) => $this->merge($all->map(fn (VendorProblem $p) => ['kind' => $p->kind, 'times' => (int) $p->times, 'last' => $p->said_at->toIso8601String(), 'parcels' => $p->parcels ?? []])->all()))->all();
+    }
+
+    /** One line a kind, the newest first. */
+    private function merge(array ...$lists): array
+    {
+        return collect($lists)->flatten(1)->groupBy('kind')->map(fn ($same) => [
+            'kind' => $same[0]['kind'], 'times' => $same->sum('times'), 'last' => $same->max('last'),
+            'parcels' => $same->pluck('parcels')->flatten()->unique()->take(5)->values()->all(),
+        ])->sortByDesc('last')->values()->all();
     }
 
     private function figures(VendorFigure $f, bool $cod): array
@@ -150,6 +176,7 @@ class VendorCareController extends Controller
         return $care->only(['figures_on', 'chats_on', 'sales_see_cod', 'figures_problem', 'chats_problem']) + [
             'figures_from' => $care->figures_from?->toDateString(), 'figures_to' => $care->figures_to?->toDateString(),
             'figures_read_at' => $care->figures_read_at?->toIso8601String(), 'chats_read_at' => $care->chats_read_at?->toIso8601String(),
+            'groups_read_at' => $care->groups_read_at?->toIso8601String(), 'groups_without_a_vendor' => $care->groups_without_a_vendor ?? [],
         ];
     }
 

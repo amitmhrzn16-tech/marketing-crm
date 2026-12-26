@@ -198,7 +198,7 @@ Route::middleware('auth:sanctum')->group(function () {
             // Each vendor's parcels and COD from accounting, and the problems its chats mention.
             Route::get   ('/vendor-care',                 [VendorCareController::class, 'index']);
             Route::get   ('/vendor-care/{client}',        [VendorCareController::class, 'show']);
-            Route::post  ('/vendor-care/{client}/settle', [VendorCareController::class, 'settle']);
+            Route::post  ('/vendor-care/settle',          [VendorCareController::class, 'settle']);
 
             Route::get   ('/clients',          [ClientController::class, 'index']);
             Route::post  ('/clients',          [ClientController::class, 'store']);

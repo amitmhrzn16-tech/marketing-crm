@@ -4,6 +4,9 @@ import { Loading, Panel, Trouble, noteCls, wordsOf } from "./ui.jsx";
 
 const when = (iso) => `Last read ${new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })}.`;
 
+const groups = (s) => !s.groups_read_at ? "The groups wait for the reader on the Mac." : `Groups: ${when(s.groups_read_at).replace("Last", "last")}`
+  + (s.groups_without_a_vendor.length ? ` ${s.groups_without_a_vendor.length} groups with a problem have no vendor yet: choose it in accounting, WhatsApp Labels.` : "");
+
 /** What is read for Vendors > Parcels and COD, and who sees the money. */
 export default function CareSwitches() {
   const [s, setS] = useState(null);
@@ -18,7 +21,7 @@ export default function CareSwitches() {
 
   const rows = s && [
     ["figures_on", "Parcels and COD from accounting", "Every vendor's last 30 days in the DMS, read by accounting some times a day.", s.figures_on && (s.figures_problem || (s.figures_read_at && when(s.figures_read_at))), !!s.figures_problem],
-    ["chats_on", "Problems in WhatsApp chats", "Reads vendors' own chats from WhatChimp every hour, and notes late COD, missed pickups and the like. It sends nothing. WhatsApp groups can't be read this way.", s.chats_on && (s.chats_problem || (s.chats_read_at && when(s.chats_read_at))), !!s.chats_problem],
+    ["chats_on", "Problems in WhatsApp chats", "Notes late COD, missed pickups and the like, from vendors' own chats in WhatChimp every hour, and from their WhatsApp groups through the reader on your Mac. It sends nothing.", s.chats_on && [s.chats_problem || (s.chats_read_at && when(s.chats_read_at)), groups(s)].filter(Boolean).join(" "), !!s.chats_problem],
     ["sales_see_cod", "Sales can see the COD", "Off: only admins see the money. Everybody in sales sees parcels and problems.", "", false],
   ];
 

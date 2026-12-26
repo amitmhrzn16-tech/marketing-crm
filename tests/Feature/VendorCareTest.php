@@ -143,7 +143,7 @@ class VendorCareTest extends TestCase
         $r = $this->getJson('/api/vendor-care?show=problems')->assertJsonPath('total', 1)->assertJsonPath('data.0.problems.0.kind', 'cod');
         $this->assertStringNotContainsString('paisa', $r->getContent());
 
-        $this->postJson("/api/vendor-care/{$c->id}/settle", ['kind' => 'cod'])->assertOk()->assertJsonPath('problems', []);
+        $this->postJson('/api/vendor-care/settle', ['kind' => 'cod', 'client_id' => $c->id])->assertOk()->assertJsonPath('problems', []);
         $this->getJson('/api/vendor-care?show=problems')->assertJsonPath('total', 0);
         $this->artisan('crm:read-vendor-care');
         $this->assertSame(1, VendorProblem::count());
@@ -159,6 +159,35 @@ class VendorCareTest extends TestCase
         $this->artisan('crm:read-vendor-care');
         $this->assertSame(['where'], VendorProblem::pluck('kind')->all());
         $this->assertStringContainsString('no key', VendorCare::row()->chats_problem);
+    }
+
+    public function test_a_problem_from_a_group_shows_under_its_vendor_client_or_not_and_stays_settled(): void
+    {
+        $mint = $this->client('Mint Leaf', '9800000021');
+        $g = ['kind' => 'cod', 'times' => 2, 'said_at' => now()->subHours(3)->toIso8601String(), 'parcels' => ['OZLDI9MH', 'not one']];
+        $this->figures['groups'] = ['read_at' => now()->toIso8601String(), 'groups_without_a_vendor' => ['Some group'], 'list' => [
+            ['id' => 'a', 'vendor' => 'Mint Leaf'] + $g, ['id' => 'b', 'vendor' => 'Not Here Yet', 'kind' => 'pickup'] + $g, ['id' => 'c', 'vendor' => 'Left Long Ago'] + $g, ['id' => 'd', 'vendor' => 'Mint Leaf', 'kind' => 'pay me'] + $g,
+        ]];
+        VendorCare::row()->update(['figures_on' => true]);
+        $this->artisan('crm:read-vendor-care');
+        $this->assertSame(0, VendorProblem::count());
+        Http::assertNotSent(fn (Sent $r) => str_contains($r->url(), 'problems='));
+
+        VendorCare::row()->update(['chats_on' => true]);
+        $this->says($mint, 'payment not received');
+        $this->artisan('crm:read-vendor-care');
+        $this->artisan('crm:read-vendor-care');
+        $this->as(UserRole::Admin);
+        $r = $this->getJson('/api/vendor-care?show=problems')->assertJsonPath('total', 3)->assertJsonPath('state.groups_without_a_vendor', ['Some group']);
+        $rows = collect($r->json('data'))->keyBy('name');
+        $this->assertSame([3, ['OZLDI9MH']], [$rows['Mint Leaf']['problems'][0]['times'], $rows['Mint Leaf']['problems'][0]['parcels']]);
+        $this->assertNull($rows['Left Long Ago']['figures']);
+        $this->getJson("/api/vendor-care/{$mint->id}")->assertJsonPath('problems.0.times', 3);
+
+        $this->postJson('/api/vendor-care/settle', ['kind' => 'cod', 'client_id' => $mint->id, 'vendor' => 'Mint Leaf'])->assertJsonPath('problems', []);
+        $this->postJson('/api/vendor-care/settle', ['kind' => 'pickup', 'vendor' => 'Not Here Yet'])->assertOk();
+        $this->artisan('crm:read-vendor-care');
+        $this->getJson('/api/vendor-care?show=problems')->assertJsonPath('total', 1)->assertJsonPath('data.0.name', 'Left Long Ago');
     }
 
     #[DataProvider('messages')]
