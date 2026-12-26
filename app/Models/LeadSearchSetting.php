@@ -20,7 +20,7 @@ class LeadSearchSetting extends Model
         return self::query()->orderBy('id')->first() ?? self::create()->refresh();
     }
 
-    /** The one typed under Connections, or the server's own. */
+    /** The one typed on Lead search, or the server's own. */
     public static function key(): string
     {
         return trim((string) (self::query()->orderBy('id')->first()?->apify_key ?: config('services.apify.token')));
