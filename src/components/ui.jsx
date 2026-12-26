@@ -1,5 +1,3 @@
-import { SCENES } from "../lib/scenes.js";
-
 /** The few pieces the new pages share. Colour never stands alone: each state has its words. */
 
 const TONES = {
@@ -52,13 +50,7 @@ export function Panel({ title, aside, children, className = "" }) {
   );
 }
 
-/** Nothing here, said by the small box that lost its way. */
-export const Empty = ({ children }) => (
-  <div className="flex items-center gap-4 px-5 py-6">
-    <img src={SCENES.lost.picture} alt="" width="100" height="80" className="lost h-16 w-20 shrink-0 rounded-xl object-cover" />
-    <p className="soft max-w-prose text-pretty">{children}</p>
-  </div>
-);
+export const Empty = ({ children }) => <p className="soft max-w-prose text-pretty px-5 py-6">{children}</p>;
 
 export const Loading = () => (
   <div role="status" className="space-y-3 p-5">

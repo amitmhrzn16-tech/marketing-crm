@@ -6,7 +6,7 @@ import logo from "../assets/packrs-logo.png";
 import Scene from "../components/Scene.jsx";
 import ThemeToggle from "../components/ThemeToggle.jsx";
 import { arrive } from "../lib/motion.js";
-import { SCENES } from "../lib/scenes.js";
+import { SIGN_IN } from "../lib/scenes.js";
 
 export default function Login() {
   const { login } = useAuth();
@@ -31,8 +31,8 @@ export default function Login() {
 
   return (
     <div className="grid min-h-full bg-white dark:bg-slate-950 lg:grid-cols-[minmax(0,1.35fr)_minmax(400px,1fr)]">
-      <header className="band band-door" style={{ "--sky": SCENES.signIn.sky }}>
-        <Scene scene={SCENES.signIn} plays />
+      <header className="band band-door" style={{ "--sky": SIGN_IN.sky }}>
+        <Scene scene={SIGN_IN} plays />
         <m.div {...arrive} className="relative z-[2]">
           <img src={logo} alt="Packrs Courier" width="116" height="56" className="mb-5 rounded-xl bg-ink px-3 py-1.5" />
           <p className="display max-w-[21ch]">Every shop, from first hello to first parcel.</p>
