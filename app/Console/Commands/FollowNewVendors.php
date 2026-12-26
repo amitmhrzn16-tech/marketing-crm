@@ -8,8 +8,9 @@ use App\Enums\VendorState;
 use App\Models\Client;
 use App\Services\NewVendors;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 
-class FollowNewVendors extends Command
+class FollowNewVendors extends Command implements Isolatable
 {
     protected $signature = 'crm:follow-new-vendors';
 

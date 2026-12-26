@@ -13,8 +13,8 @@ export default function Connections() {
 
   if (!c) return <Page><Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
   const nv = c.new_vendors;
-  const [tone, word, line] = !nv.on ? ["none", "Not connected", "New clients go to accounting's vendor list without approval, and not to the DMS."]
-    : nv.problem ? ["bad", "No answer", nv.problem] : MODES[nv.mode];
+  const [tone, word, line] = !nv.connected ? ["none", "Not connected", "New clients go to accounting's vendor list without approval, and not to the DMS."]
+    : nv.problem ? ["bad", "No answer", nv.problem] : nv.on ? MODES[nv.mode] : ["none", "Off", "It is switched off in accounting, so new clients stay as they always did and nothing goes to the DMS."];
 
   return (
     <Page about="Where a vendor goes from here, and what sends things in.">
@@ -23,7 +23,7 @@ export default function Connections() {
           <State tone={tone}>{word}</State>
           <p>{line}</p>
           {nv.on && !nv.problem && nv.cities.length === 0 && <p className={noteCls("warn")}>The DMS's cities and branches haven't been read yet. Accounting reads them once it is on Practice or Live.</p>}
-          {nv.on && <p className="soft text-sm">Off, Practice and Live are switched in accounting, on its page New Vendors.</p>}
+          {nv.connected && <p className="soft text-sm">Off, Practice and Live are switched in accounting, on its page New Vendors.</p>}
         </div>
       </Panel>
       <CareSwitches />

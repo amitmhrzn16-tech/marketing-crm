@@ -15,9 +15,11 @@ system asks every minute how far it is (`crm:follow-new-vendors`).
 
 ## Setting it up
 
-`ACCOUNTING_NEW_VENDORS_URL` in `.env`, with `ACCOUNTING_API_TOKEN`, which is
-there for the older sync. Without the address everything works as before.
-Off, Practice and Live are switched in accounting, on New Vendors.
+Nothing to set: the secret both sites share (`PACKRS_WEBHOOK_SECRET` here) opens
+it. Off, Practice and Live are switched in accounting, on New Vendors, and this
+site follows within five minutes. While it is off everything works as before.
+`ACCOUNTING_NEW_VENDORS_URL` with `ACCOUNTING_API_TOKEN` comes first if set, and
+then new clients wait for approval even while accounting has it off.
 
 ## The menu
 

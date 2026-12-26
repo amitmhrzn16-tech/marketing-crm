@@ -35,7 +35,7 @@ class NewVendorsTest extends TestCase
         config(['services.accounting.new_vendors_url' => self::URL, 'services.accounting.api_token' => 'sample-key',
             'services.accounting.vendors_url' => 'https://accounts.test/api/marketing/vendors']);
         Http::fake(fn (Sent $r) => match (true) {
-            $r->url() === self::URL.'/setup' => Http::response(['mode' => $this->mode, 'cities' => ['Kathmandu', 'Lalitpur'], 'branches' => ['Head Office']]),
+            $r->url() === self::URL.'/setup' => $this->mode === '' ? Http::response([], 500) : Http::response(['mode' => $this->mode, 'cities' => ['Kathmandu', 'Lalitpur'], 'branches' => ['Head Office']]),
             $r->url() === self::URL.'/check' => Http::response(['wrong' => [], 'same' => [], 'close' => ['dms' => [['name' => 'Mint Leaf Skin Care', 'phone' => '980-0000099']]], 'unchecked' => []]),
             default => Http::response($this->says[1], $this->says[0]),
         });
@@ -174,6 +174,35 @@ class NewVendorsTest extends TestCase
         Http::assertSent(fn (Sent $r) => str_ends_with($r->url(), '/marketing/vendors'));
         $this->postJson('/api/vendors', self::SHOP)->assertCreated()->assertJsonPath('vendor_state', null);
         $this->assertCount(2, $this->toAccounting());
+    }
+
+    public function test_the_shared_secret_needs_no_key_and_follows_accountings_switch(): void
+    {
+        config(['services.accounting' => [], 'services.packrs' => ['webhook_secret' => 'shared', 'new_vendors_url' => self::URL]]);
+        $this->as(UserRole::Admin);
+        $make = fn (int $n) => $this->postJson('/api/clients', ['name' => "Shop {$n}", 'mobile' => "980000003{$n}", 'email' => "s{$n}@example.com"])->assertCreated()->json('vendor_state');
+
+        $this->mode = 'off';
+        $this->assertNull($make(1));
+        $this->getJson('/api/admin/connections')->assertJsonPath('new_vendors.connected', true)->assertJsonPath('new_vendors.on', false);
+        Http::assertSent(fn (Sent $r) => $r->url() === self::URL.'/setup' && $r->hasHeader('Authorization', 'Bearer shared'));
+        $this->assertNotContains(self::URL, $this->toAccounting());
+
+        $this->mode = 'practice';
+        $this->assertNull($make(2), 'What accounting said is kept for five minutes.');
+        $this->travel(6)->minutes();
+        $this->assertSame('incomplete', $make(3));
+
+        // No answer for a while turns nothing off, and nobody waits for it on every page.
+        $this->mode = '';
+        $this->travel(6)->minutes();
+        $this->assertSame('incomplete', $make(4));
+        $asked = count($this->toAccounting());
+        $make(5);
+        $this->assertCount($asked, $this->toAccounting());
+
+        config(['services.packrs.webhook_secret' => '']);
+        $this->assertNull($make(6));
     }
 
     public function test_earned_and_hoped_for_are_kept_apart(): void

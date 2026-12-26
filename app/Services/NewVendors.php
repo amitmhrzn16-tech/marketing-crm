@@ -19,8 +19,10 @@ use Symfony\Component\HttpKernel\Exception\HttpException;
  * in the DMS, and asks how far it is. Accounting holds the rules (same number,
  * same vendor; nothing made twice): nothing here writes to the DMS.
  *
- * Off until ACCOUNTING_NEW_VENDORS_URL is set. While it is off a new client
- * goes to accounting the way it always did, through AccountingVendorSync.
+ * The secret both sites share opens it, so there is no key to set; it is then on
+ * once accounting's own switch is on Practice or Live. An address and key of its
+ * own (ACCOUNTING_NEW_VENDORS_URL) come first and keep it on. While it is off a
+ * new client goes the way it always did, through AccountingVendorSync.
  */
 class NewVendors
 {
@@ -30,32 +32,42 @@ class NewVendors
     private const NEEDED = ['name' => 'Shop name', 'mobile' => 'Mobile number', 'email' => 'Email', 'owner_first_name' => "Owner's first name",
         'owner_last_name' => "Owner's last name", 'city' => 'City', 'branch' => 'Packrs branch'];
 
+    private const KEPT = 'new-vendors:setup';
+
+    /** Accounting's switch as last heard, so that an hour without an answer turns nothing on or off. */
+    private const LAST_MODE = 'new-vendors:mode';
+
     public function isOn(): bool
     {
-        return $this->url() !== '' && trim((string) config('services.accounting.api_token')) !== '';
+        // With an address of its own there is nothing to ask first.
+        return $this->link()[2] || $this->setup()['on'];
     }
 
-    /** @return array{on: bool, mode: string, cities: list<string>, branches: list<string>, problem: ?string} */
+    /** @return array{connected: bool, on: bool, mode: string, cities: list<string>, branches: list<string>, problem: ?string} */
     public function setup(bool $fresh = false): array
     {
-        $none = ['on' => $this->isOn(), 'mode' => 'off', 'cities' => [], 'branches' => [], 'problem' => null];
-        if (! $this->isOn()) {
-            return $none;
+        [$url, , $own] = $this->link();
+        if ($url === '') {
+            return ['connected' => false, 'on' => false, 'mode' => 'off', 'cities' => [], 'branches' => [], 'problem' => null];
         }
-        $kept = 'new-vendors:setup';
-        if (! $fresh && is_array($had = Cache::get($kept))) {
+        if (! $fresh && is_array($had = Cache::get(self::KEPT))) {
             return $had;
         }
         try {
-            $answer = $this->http()->get($this->url().'/setup');
+            $answer = $this->http()->get($url.'/setup');
+            $problem = $answer->successful() ? null : $this->why($answer);
         } catch (\Throwable) {
-            return ['problem' => 'Accounting could not be reached.'] + $none;
+            [$answer, $problem] = [null, 'Accounting could not be reached.'];
         }
-        if (! $answer->successful()) {
-            return ['problem' => $this->why($answer)] + $none;
+        $heard = $problem === null;
+        $mode = $heard ? (string) $answer->json('mode', 'off') : (string) Cache::get(self::LAST_MODE, 'off');
+        $setup = ['connected' => true, 'on' => $own || $mode !== 'off', 'mode' => $mode, 'cities' => $heard ? (array) $answer->json('cities') : [],
+            'branches' => $heard ? (array) $answer->json('branches') : [], 'problem' => $problem];
+        if ($heard) {
+            Cache::forever(self::LAST_MODE, $mode);
         }
-        $setup = ['mode' => (string) $answer->json('mode', 'off'), 'cities' => (array) $answer->json('cities'), 'branches' => (array) $answer->json('branches')] + $none;
-        Cache::put($kept, $setup, 300);
+        // No answer is kept too, for a minute: not every page should wait for it again.
+        Cache::put(self::KEPT, $setup, $heard ? 300 : 60);
 
         return $setup;
     }
@@ -199,11 +211,23 @@ class NewVendors
 
     private function url(): string
     {
-        return rtrim(trim((string) config('services.accounting.new_vendors_url')), '/');
+        return $this->link()[0];
+    }
+
+    /** @return array{string, string, bool} address, key, and whether they are this link's own. Empty when there is neither. */
+    private function link(): array
+    {
+        $get = fn (string $key) => trim((string) config("services.{$key}"));
+        if ($get('accounting.new_vendors_url') !== '' && $get('accounting.api_token') !== '') {
+            return [rtrim($get('accounting.new_vendors_url'), '/'), $get('accounting.api_token'), true];
+        }
+
+        return $get('packrs.new_vendors_url') !== '' && $get('packrs.webhook_secret') !== ''
+            ? [rtrim($get('packrs.new_vendors_url'), '/'), $get('packrs.webhook_secret'), false] : ['', '', false];
     }
 
     private function http(): PendingRequest
     {
-        return Http::timeout(self::TIMEOUT_SECONDS)->acceptJson()->asJson()->withToken(trim((string) config('services.accounting.api_token')));
+        return Http::timeout(self::TIMEOUT_SECONDS)->acceptJson()->asJson()->withToken($this->link()[1]);
     }
 }
