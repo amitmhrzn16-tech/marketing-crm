@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api } from "../../lib/api";
 import { DOCUMENTS, kycOf } from "../../lib/vendors.js";
 import { State, noteCls, wordsOf } from "../ui.jsx";
@@ -13,6 +13,8 @@ export default function KycBlock({ v, isAdmin, onTake }) {
   const [why, setWhy] = useState(null);
   const [trouble, setTrouble] = useState("");
   const [busy, setBusy] = useState(false);
+  const [doc, setDoc] = useState(null);
+  useEffect(() => () => { if (doc) URL.revokeObjectURL(doc.url); }, [doc]);
   const k = v.kyc;
   if (!k) return null;
   const say = kycOf(v);
@@ -24,17 +26,14 @@ export default function KycBlock({ v, isAdmin, onTake }) {
     setBusy(true); setTrouble("");
     try { onTake(await what()); setWhy(null); } catch (e) { setTrouble(wordsOf(e)); } finally { setBusy(false); }
   }
-  // Opened before the wait, or the browser takes it for a pop-up.
+  // The picture shows right under the names, so both can be compared.
   async function look() {
-    const tab = window.open("", "_blank");
-    try {
-      const url = URL.createObjectURL(await api.blob(`/vendors/${v.id}/kyc/document`));
-      if (tab) tab.location = url; else window.location = url;
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-    } catch (e) { tab?.close(); setTrouble(wordsOf(e)); }
+    if (doc) { setDoc(null); return; }
+    setTrouble("");
+    try { const b = await api.blob(`/vendors/${v.id}/kyc/document`); setDoc({ url: URL.createObjectURL(b), pdf: b.type === "application/pdf" }); }
+    catch (e) { setTrouble(e.status === 422 ? "The document can't be opened any more. Add it again." : wordsOf(e)); }
   }
-
-  if (typing) return <div className="panel"><KycForm vendor={v} onSaved={(next) => { setTyping(false); onTake(next); }} onLater={() => setTyping(false)} /></div>;
+  if (typing) return <div className="panel"><KycForm vendor={v} onSaved={(next) => { setTyping(false); setDoc(null); onTake(next); }} onLater={() => setTyping(false)} /></div>;
   return (
     <section aria-label="KYC" className="space-y-3 rounded-lg border border-slate-200 p-4 dark:border-slate-700">
       <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="font-semibold">KYC</h3>{say && <State tone={say[0]}>{say[1]}</State>}</div>
@@ -50,6 +49,7 @@ export default function KycBlock({ v, isAdmin, onTake }) {
             .filter(([, x]) => x).map(([a, x]) => <div key={a} className="contents"><dt className="soft">{a}</dt><dd className="break-words">{x}</dd></div>)}
         </dl>
       )}
+      {doc && (doc.pdf ? <a className="btn" href={doc.url} target="_blank" rel="noreferrer">Open the PDF</a> : <img src={doc.url} alt={`KYC document of ${v.name}`} className="max-h-[70vh] w-full rounded-lg border border-slate-200 object-contain dark:border-slate-700" />)}
       {k.state === "checked" && <p className="soft text-sm">Checked{k.checked_by ? ` by ${k.checked_by}` : ""}{k.checked_at ? ` on ${day(k.checked_at)}` : ""}. {ON_ITS_WAY[k.sent] ?? (stopped ? "" : v.vendor_state === null ? "" : "It goes to the DMS after the vendor.")}</p>}
       {why !== null ? (
         <form className="space-y-3" onSubmit={(e) => { e.preventDefault(); run(() => api.post(`/admin/vendors/${v.id}/kyc/back`, { why })); }}>
@@ -60,7 +60,7 @@ export default function KycBlock({ v, isAdmin, onTake }) {
         <div className="flex flex-wrap gap-2.5">
           {isAdmin && (k.state === "to check" || stopped) && <button className="btn-main" disabled={busy} onClick={() => run(() => api.post(`/admin/vendors/${v.id}/kyc/check`))}>{stopped ? "Send KYC again" : "KYC is right"}</button>}
           {isAdmin && k.state === "to check" && <button className="btn" disabled={busy} onClick={() => setWhy("")}>Not right</button>}
-          {k.has_document && v.may_read && <button className="btn" onClick={look}>Open the document</button>}
+          {k.has_document && v.may_read && <button className="btn" onClick={look}>{doc ? "Hide the document" : "Show the document"}</button>}
           {mayType && <button className="btn" onClick={() => setTyping(true)}>{k.state ? "Correct KYC" : "Add KYC"}</button>}
         </div>
       )}
