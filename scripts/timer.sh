@@ -4,7 +4,8 @@
 #
 # Not `schedule:run`: that would also start the queue, and automations that have
 # waited there since the timer stopped would send their messages now. If the
-# full scheduler is set already, nothing is added.
+# full scheduler is set already for this app, nothing is added. Another app's on
+# the same server doesn't count.
 set -uo pipefail
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 PHP="$(command -v php)"
@@ -13,13 +14,20 @@ MARK="# packrs-marketing"
 if ! have="$(crontab -l 2>/dev/null)" && ! command -v crontab >/dev/null; then
   echo "Timer: this server has no crontab. Set it in the hosting panel." && exit 0
 fi
-if grep -v '^[[:space:]]*#' <<<"$have" | grep -q "schedule:run"; then
-  echo "Timer: the full scheduler is set already ($(grep -c 'schedule:run' <<<"$have"))." && exit 0
-fi
+others=0
+while IFS= read -r line; do
+  [[ "$line" =~ ^[[:space:]]*# || "$line" != *schedule:run* ]] && continue
+  for word in $(grep -oE "/[^[:space:];&'\"]+" <<<"$line"); do
+    if [ "$word" -ef "$APP" ] || [ "$word" -ef "$APP/artisan" ]; then
+      echo "Timer: this app's full scheduler is set already." && exit 0
+    fi
+  done
+  others=$((others + 1))
+done <<<"$have"
 
 {
   grep -vF "$MARK" <<<"$have" | sed '/^$/d'
   echo "5,35 * * * * cd '$APP' && '$PHP' artisan crm:read-vendor-care >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:search-leads --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:send-support-news --isolated >/dev/null 2>&1 $MARK"
-} | crontab - && echo "Timer: $(crontab -l | grep -cF "$MARK") checks set." || echo "Timer: could not be set. Set it in the hosting panel."
+} | crontab - && echo "Timer: $(crontab -l | grep -cF "$MARK") checks set. $others schedulers here belong to other apps or folders." || echo "Timer: could not be set. Set it in the hosting panel."
