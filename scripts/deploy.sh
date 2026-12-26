@@ -85,4 +85,7 @@ if [[ ! -f .env ]]; then
                                                                                   # Restart any running queue workers so they pick up the new code + env.
                                                                                   php artisan queue:restart
 
+                                                                                  # Timed checks. Never fails the deploy.
+                                                                                  bash scripts/timer.sh || true
+
                                                                                   echo "Deploy complete."

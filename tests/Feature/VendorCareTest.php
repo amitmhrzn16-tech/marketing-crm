@@ -64,6 +64,22 @@ class VendorCareTest extends TestCase
         Message::create(['client_id' => $c->id, 'channel' => 'whatsapp', 'direction' => 'in', 'body' => $body, 'status' => 'received', 'sent_at' => now()->subDays($daysAgo)]);
     }
 
+    public function test_opening_the_page_asks_again_but_not_every_time_and_never_while_it_is_off(): void
+    {
+        $this->as(UserRole::Admin);
+        $this->getJson('/api/vendor-care')->assertOk();
+        Http::assertNothingSent();
+
+        VendorCare::row()->update(['figures_on' => true]);
+        $this->getJson('/api/vendor-care')->assertOk();
+        $this->getJson('/api/admin/vendor-care')->assertOk();
+        Http::assertSentCount(1);
+        $this->assertSame(3, VendorFigure::count());
+        $this->travel(11)->minutes();
+        $this->getJson('/api/vendor-care')->assertOk();
+        Http::assertSentCount(2);
+    }
+
     public function test_without_a_key_of_its_own_it_uses_the_secret_of_the_cash_outs_and_only_at_accountings_address(): void
     {
         config(['services.accounting.vendors_url' => 'https://elsewhere.test/api/marketing/vendors', 'services.accounting.api_token' => '', 'services.packrs.webhook_secret' => 'shared-already',
