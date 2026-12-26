@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext.jsx";
 import { needsSomebody } from "../lib/vendors.js";
+import ParcelSearch from "../components/ParcelSearch.jsx";
 import BirthdayPanel from "../components/BirthdayPanel.jsx";
 import { MyFieldPanel } from "../components/FieldAnalytics.jsx";
 import { Empty, Loading, Page, Panel, Trouble, wordsOf } from "../components/ui.jsx";
@@ -52,6 +53,8 @@ export default function Today() {
           );
         })}
       </section>
+
+      <ParcelSearch />
 
       <Panel title="Needs somebody">
         {!vendors ? <Loading /> : nothing ? <Empty>All clear. Leads that said yes and vendors that stopped show here.</Empty> : (

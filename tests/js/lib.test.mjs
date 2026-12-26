@@ -80,3 +80,24 @@ test("lead search: off until all is set, and the month's most is counted from wh
   assert.equal(monthly(searches), 0.6);
   assert.deepEqual(runOf({ status: "done", created_leads: 4, duplicate_leads: 2 }), ["ok", "4 new, 2 known already"]);
 });
+
+test("a parcel's row says the step, the reason and the partner courier", async () => {
+  const { parcelOf, moment } = await import("../../src/lib/parcels.js");
+  const p = parcelOf({ shop: "Paper Lantern", step: "on_the_way", partner: "at_branch", status: "In Transit", since: "2026-12-25", ncm_id: "123", ncm_branch: "ILAM BAZAR", ncm_phone: "9800000009", journey: [{ step: "no_answer", at: "2026-12-25T13:10", why: "phone_off" }] });
+  assert.equal(p.status, "In Transit");
+  assert.deepEqual(p.ncm.at(-1), ["NCM branch", "Ilam Bazar, 9800000009"]);
+  assert.deepEqual(p.steps[0], { words: "No answer from the customer", at: "25 Dec, 1:10 pm", note: "The phone was switched off." });
+  assert.equal(moment("2026-12-25"), "25 Dec");
+  assert.equal(parcelOf({ step: "something new" }).status, "With Packrs");
+});
+
+test("ads: what a campaign brought, costs and may spend", async () => {
+  const { broughtOf, dailyOf, money, together } = await import("../../src/lib/ads.js");
+  assert.deepEqual(broughtOf({ spend: 10, leads: 5, chats: 9, link_clicks: 40 }), { words: "5 leads", each: 2, one: "lead" });
+  assert.equal(broughtOf({ spend: 3, leads: 0, chats: 1 }).words, "1 chat");
+  assert.equal(broughtOf(undefined).each, null);
+  assert.equal(money(1234567, "NPR"), "Rs 12,34,567");
+  assert.equal(money(2.5, "USD"), "USD 2.50");
+  assert.equal(dailyOf({ daily: null, sets: [{ on: true, daily: 3 }, { on: false, daily: 9 }] }), 3);
+  assert.equal(together([{ numbers: { last_7d: { spend: 1, leads: 2, chats: 0 } } }, { numbers: {} }], "last_7d").leads, 2);
+});

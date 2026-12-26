@@ -11,7 +11,7 @@ export const MENU = {
     { key: "today", label: "Today", icon: "today", tabs: [a("", "Today"), a("/overview", "Dashboard")] },
     { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Pipeline", "module_pipeline"), a("/leads", "Leads"), a("/lead-search", "Lead search")] },
     { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/vendor-care", "Parcels and COD"), a("/clients", "Clients")] },
-    { key: "posts", label: "Posts", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar")] },
+    { key: "posts", label: "Posts and ads", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar"), a("/ads", "Ads")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
       a("/inbox", "Omni inbox", "module_messages"), a("/whatsapp", "WhatsApp", "module_whatsapp"), a("/messages", "Messages log", "module_messages"),
       a("/email-designer", "Email designer"), a("/automations", "Automations")] },

@@ -40,3 +40,6 @@ Schedule::command('crm:sync-cod-cashouts-marketing')
         ->hourly()
         ->withoutOverlapping(5)
         ->runInBackground();
+
+// News for the support system that it has not taken yet. Off until an admin connects it.
+Schedule::command('crm:send-support-news')->everyMinute()->withoutOverlapping(10)->runInBackground();

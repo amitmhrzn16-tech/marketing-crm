@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext.jsx";
 import { readingOf, rupees } from "../lib/care.js";
+import TellSupport from "../components/TellSupport.jsx";
 import Icon from "../components/Icon.jsx";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 import { Facts } from "../components/vendors/CareBlock.jsx";
@@ -62,7 +63,7 @@ export default function VendorCare() {
             {r.data.length === 0 && <Empty>{q || show ? "No vendor fits this." : "No figures yet. They come within the hour."}</Empty>}
             {r.data.map((v) => {
               const id = v.name + v.client_id;
-              return <Row key={id} v={v} kinds={r.kinds} cod={r.sees_cod} open={open === id} onOpen={() => setOpen(open === id ? null : id)} base={`/${user.role}`} onChanged={load} />;
+              return <Row key={id} v={v} kinds={r.kinds} cod={r.sees_cod} tell={r.can_tell_support} open={open === id} onOpen={() => setOpen(open === id ? null : id)} base={`/${user.role}`} onChanged={load} />;
             })}
           </Panel>
           {r.last_page > 1 && (
@@ -80,8 +81,9 @@ export default function VendorCare() {
   );
 }
 
-function Row({ v, kinds, cod, open, onOpen, base, onChanged }) {
+function Row({ v, kinds, cod, tell, open, onOpen, base, onChanged }) {
   const f = v.figures;
+  const [telling, setTelling] = useState(false);
   return (
     <div className="border-t border-slate-200 first:border-t-0 dark:border-slate-800">
       <button type="button" aria-expanded={open} onClick={onOpen} className="flex w-full flex-wrap items-center gap-x-5 gap-y-1.5 px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800/60 sm:flex-nowrap sm:px-5">
@@ -105,6 +107,8 @@ function Row({ v, kinds, cod, open, onOpen, base, onChanged }) {
               : <p className="soft">{v.client_id ? "Nothing open." : "Nothing open in its group. Not a client here yet, so its own chat isn't read."}</p>}
             <div className="flex flex-wrap gap-2.5">
               {v.client_id && <Link className="btn" to={`${base}/clients/${v.client_id}`}>Open the full record</Link>}
+              {tell && <button type="button" className="btn" onClick={() => setTelling(true)}>Tell support</button>}
+              {telling && <TellSupport title={v.problems[0] ? `${v.name}: ${kinds[v.problems[0].kind]}` : v.name} about={{ type: "vendor", id: v.client_id, name: v.name, phone: v.phone }} onClose={() => setTelling(false)} />}
               {v.phone && <span className="soft self-center text-[15px]">{v.phone}</span>}
             </div>
           </div>

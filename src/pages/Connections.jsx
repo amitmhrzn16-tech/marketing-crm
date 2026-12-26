@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
 import CareSwitches from "../components/CareSwitches.jsx";
+import ClaudeSetup from "../components/ClaudeSetup.jsx";
+import SystemSetup from "../components/SystemSetup.jsx";
 import { MODES } from "../lib/vendors.js";
 import { Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 
@@ -25,11 +27,15 @@ export default function Connections() {
         </div>
       </Panel>
       <CareSwitches />
-      <Panel title="Other systems" aside="Whether a key is set, not whether it works">
+      <ClaudeSetup />
+      <Panel title="Set up a connection">
+        {c.systems.map((x) => <SystemSetup key={x.name} s={x} onChanged={(next) => setC((all) => ({ ...all, systems: all.systems.map((y) => (y.name === next.name ? next : y)) }))} />)}
+      </Panel>
+      <Panel title="Set up elsewhere">
         {c.others.map((o) => (
           <div key={o.name} className="panel-row flex-wrap sm:flex-nowrap">
             <div className="min-w-0 flex-1 basis-full sm:basis-0"><span className="block font-semibold">{o.name}</span><span className="soft text-sm">{o.what}</span></div>
-            <State tone={o.set ? "ok" : "none"}>{o.set ? "Key is set" : "No key yet"}</State>
+            <State tone={o.set ? "ok" : "none"}>{o.set ? "Ready" : "No key yet"}</State>
           </div>
         ))}
       </Panel>

@@ -8,6 +8,8 @@ use App\Enums\LeadStatus;
 use App\Enums\TriggerEvent;
 use App\Models\Lead;
 use App\Services\AutomationEngine;
+use App\Services\ScraperService;
+use App\Services\SupportNews;
 
 final class LeadObserver
 {
@@ -21,6 +23,14 @@ final class LeadObserver
             'source' => $lead->source,
             'status' => is_object($lead->status) ? $lead->status->value : $lead->status,
         ], $lead);
+        if (! in_array($lead->source, ScraperService::SOURCES, true)) {
+            $this->tell($lead, 'lead.new', "New lead: {$lead->name}");
+        }
+    }
+
+    private function tell(Lead $lead, string $event, string $title): void
+    {
+        app(SupportNews::class)->happened($event, $title, null, ['type' => 'lead', 'id' => $lead->id, 'name' => $lead->name, 'phone' => $lead->phone], "/admin/leads/{$lead->id}", "{$event}:{$lead->id}");
     }
 
     public function updated(Lead $lead): void
@@ -41,6 +51,10 @@ final class LeadObserver
             // Stamp converted_at exactly once.
             if ($lead->status === LeadStatus::Converted && !$lead->converted_at) {
                 $lead->forceFill(['converted_at' => now()])->saveQuietly();
+            }
+
+            if ($lead->status === LeadStatus::Qualified) {
+                $this->tell($lead, 'lead.yes', "Said yes: {$lead->name}");
             }
 
             $this->engine->fire(TriggerEvent::LeadStatusChanged, [

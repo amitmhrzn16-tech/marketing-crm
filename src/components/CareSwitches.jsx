@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import Switch from "./Switch.jsx";
 import { Loading, Panel, Trouble, noteCls, wordsOf } from "./ui.jsx";
 
 const when = (iso) => `Last read ${new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true })}.`;
@@ -35,11 +36,7 @@ export default function CareSwitches() {
             <span className="soft block text-pretty text-sm">{about}</span>
             {note && <span className={`mt-1 block text-sm ${bad ? noteCls("warn") : "soft"}`}>{note}</span>}
           </div>
-          <button type="button" role="switch" aria-checked={s[key]} aria-labelledby={`care-${key}`} disabled={!!busy} onClick={() => flip(key)}
-            className={"relative h-11 w-[68px] shrink-0 rounded-full border-[1.5px] disabled:opacity-60 " + (s[key] ? "border-press bg-press" : "border-slate-500 bg-white dark:bg-slate-900")}>
-            <span className={"absolute top-1/2 h-7 w-7 -translate-y-1/2 rounded-full transition-[left] " + (s[key] ? "left-[34px] bg-onpress" : "left-1.5 bg-slate-500")} />
-            <span className="sr-only">{s[key] ? "On" : "Off"}</span>
-          </button>
+          <Switch on={s[key]} label={`care-${key}`} busy={!!busy} onFlip={() => flip(key)} />
         </div>
       ))}
     </Panel>

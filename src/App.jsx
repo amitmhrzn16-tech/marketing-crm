@@ -36,6 +36,7 @@ import VendorCare       from "./pages/VendorCare.jsx";
 import NewVendor        from "./pages/NewVendor.jsx";
 import Growth           from "./pages/Growth.jsx";
 import Connections      from "./pages/Connections.jsx";
+import Ads              from "./pages/Ads.jsx";
 import AdminContent     from "./pages/AdminContent.jsx";
 import CreatorContent   from "./pages/CreatorContent.jsx";
 
@@ -107,6 +108,7 @@ function Shell() {
             <Route path="/admin/overview"    element={<Role allow="admin"><AdminDashboard /></Role>} />
             <Route path="/admin/growth"      element={<Role allow="admin"><Growth /></Role>} />
             <Route path="/admin/connections" element={<Role allow="admin"><Connections /></Role>} />
+            <Route path="/admin/ads"         element={<Role allow="admin"><Ads /></Role>} />
             <Route path="/admin/vendors"     element={<Role allow="admin"><Vendors /></Role>} />
             <Route path="/admin/lead-search" element={<Role allow="admin"><LeadSearch /></Role>} />
             <Route path="/admin/vendor-care" element={<Role allow="admin"><VendorCare /></Role>} />

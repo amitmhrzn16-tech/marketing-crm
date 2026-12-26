@@ -9,6 +9,7 @@ use App\Models\ClientActivity;
 use App\Models\VendorCare;
 use App\Models\VendorFigure;
 use App\Models\VendorProblem;
+use App\Services\SupportNews;
 use App\Services\VendorCareReader;
 use App\Support\ProblemWords;
 use Illuminate\Http\JsonResponse;
@@ -56,6 +57,7 @@ class VendorCareController extends Controller
             'state' => $this->state($care),
             'sees_cod' => $this->seesCod($request, $care),
             'kinds' => ProblemWords::KINDS,
+            'can_tell_support' => SupportNews::isOn(),
         ]);
     }
 

@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 use App\Enums\UserRole;
 use App\Http\Controllers\AdminReportController;
+use App\Http\Controllers\AdsController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AutomationController;
 use App\Http\Controllers\BirthdayController;
+use App\Http\Controllers\ClaudeController;
+use App\Http\Controllers\ClaudeLinkController;
 use App\Http\Controllers\ClientController;
 use App\Http\Controllers\ClientVisitController;
 use App\Http\Controllers\ConnectionsController;
@@ -27,12 +30,14 @@ use App\Http\Controllers\MediaController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\PackrsCashoutWebhookController;
+use App\Http\Controllers\ParcelController;
 use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureRole;
+use App\Http\Middleware\KnowClaude;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -64,6 +69,9 @@ Route::post('/webhooks/packrs-cod-cashouts', [PackrsCashoutWebhookController::cl
 // secret, upsert deduped by normalized phone.
 Route::post('/webhooks/partner-clients', [PartnerClientWebhookController::class, 'store']);
 
+// Claude's connector: one address, JSON-RPC over POST. Its key says whose it is.
+Route::post('/mcp', ClaudeController::class)->middleware([KnowClaude::class, 'throttle:claude']);
+
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -92,7 +100,17 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get ('/admin/reports/growth',    [AdminReportController::class, 'growth']);
         Route::post('/admin/targets',           [AdminReportController::class, 'setTarget']);
 
-        Route::get ('/admin/connections', ConnectionsController::class);
+        Route::get   ('/admin/connections', ConnectionsController::class);
+        Route::patch ('/admin/connections/support', [ConnectionsController::class, 'news']);
+        Route::put   ('/admin/connections/{name}',  [ConnectionsController::class, 'save'])->middleware('throttle:30,1');
+        Route::delete('/admin/connections/{name}',  [ConnectionsController::class, 'forget']);
+        Route::get   ('/admin/claude',              [ClaudeLinkController::class, 'index']);
+        Route::post  ('/admin/claude',              [ClaudeLinkController::class, 'store']);
+        Route::patch ('/admin/claude/{link}',       [ClaudeLinkController::class, 'update']);
+        Route::delete('/admin/claude/{link}',       [ClaudeLinkController::class, 'destroy']);
+        Route::get   ('/admin/ads',                 [AdsController::class, 'index']);
+        Route::patch ('/admin/ads/settings',        [AdsController::class, 'settings']);
+        Route::patch ('/admin/ads/{id}',            [AdsController::class, 'change'])->where('id', '\d{5,25}');
         Route::post('/admin/vendors/{client}/approve', [VendorController::class, 'approve']);
         Route::post('/admin/vendors/{client}/back',    [VendorController::class, 'sendBack']);
         Route::post('/admin/vendors/{client}/again',   [VendorController::class, 'again']);
@@ -194,6 +212,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/clients/{client}/messages/sync-whatchimp', [MessageController::class, 'syncWhatchimp']);
             Route::post  ('/clients/{client}/trigger-bot',             [MessageController::class, 'triggerBot']);
             Route::post  ('/messages/{message}/refresh-status',        [MessageController::class, 'refreshMessageStatus']);
+
+            // Where a customer's parcels are, from the Packrs website, and a word to the support team.
+            Route::post  ('/parcels/find',            [ParcelController::class, 'find'])->middleware('throttle:20,1');
+            Route::post  ('/support/notes',           [ParcelController::class, 'tell'])->middleware('throttle:20,1');
 
             // Vendors: typed once here, approved by an admin, made in accounting and the DMS.
             Route::get   ('/vendors',                 [VendorController::class, 'index']);

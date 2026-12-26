@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Enums\TriggerEvent;
+use App\Enums\VendorState;
 use App\Models\Client;
 use App\Services\AccountingVendorSync;
 use App\Services\AutomationEngine;
+use App\Services\SupportNews;
 
 final class ClientObserver
 {
@@ -32,10 +34,28 @@ final class ClientObserver
         if (! $client->isHeld()) {
             $this->accountingSync->push($client);
         }
+        $this->tell($client);
+    }
+
+    /** The support team hears of a vendor at three points on its way. */
+    private function tell(Client $client): void
+    {
+        [$event, $title, $body] = match ($client->vendor_state) {
+            VendorState::Waiting => ['vendor.waiting', "New vendor waits for approval: {$client->name}", null],
+            VendorState::Done => ['vendor.made', "{$client->name} can send parcels", null],
+            VendorState::Person => ['vendor.stopped', "New vendor stopped on the way: {$client->name}", $client->vendor_note],
+            default => [null, null, null],
+        };
+        if ($event !== null) {
+            app(SupportNews::class)->happened($event, $title, $body, ['type' => 'vendor', 'id' => $client->id, 'name' => $client->name, 'phone' => $client->mobile], "/admin/vendors?open={$client->id}", "{$event}:{$client->id}");
+        }
     }
 
     public function updated(Client $client): void
     {
+        if ($client->wasChanged('vendor_state')) {
+            $this->tell($client);
+        }
         if (! $client->isHeld()) {
             $this->accountingSync->push($client);
         }

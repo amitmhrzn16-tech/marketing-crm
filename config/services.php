@@ -111,7 +111,18 @@ return [
         'verify_token' => env('META_LEAD_VERIFY_TOKEN'),
         'app_secret'   => env('META_APP_SECRET'),
         'access_token' => env('META_PAGE_ACCESS_TOKEN'),
-        'api_version'  => env('META_GRAPH_VERSION', 'v19.0'),
+        'api_version'  => env('META_GRAPH_VERSION', 'v26.0'),
+    ],
+
+    // The campaigns on the page Ads. The token is typed on Connections.
+    'meta_ads' => [
+        'url' => env('META_GRAPH_URL', 'https://graph.facebook.com'),
+        'api_version' => env('META_ADS_VERSION', 'v26.0'),
+    ],
+
+    // The public website, which knows where a customer's parcels are.
+    'website' => [
+        'url' => env('PACKRS_WEBSITE_URL', 'https://packrscourier.com.np'),
     ],
 
     'tiktok_lead_ads' => [

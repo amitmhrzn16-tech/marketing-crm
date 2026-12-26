@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Two timed checks, set in this server's own crontab: vendors' figures once an
-# hour, and planned searches for shops. Both read, and neither messages anybody.
+# Timed checks, set in this server's own crontab: vendors' figures, planned
+# searches for shops, and news for the support system. None messages a customer.
 #
 # Not `schedule:run`: that would also start the queue, and automations that have
 # waited there since the timer stopped would send their messages now. If the
@@ -21,4 +21,5 @@ fi
   grep -vF "$MARK" <<<"$have" | sed '/^$/d'
   echo "5,35 * * * * cd '$APP' && '$PHP' artisan crm:read-vendor-care >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:search-leads --isolated >/dev/null 2>&1 $MARK"
+  echo "* * * * * cd '$APP' && '$PHP' artisan crm:send-support-news --isolated >/dev/null 2>&1 $MARK"
 } | crontab - && echo "Timer: $(crontab -l | grep -cF "$MARK") checks set." || echo "Timer: could not be set. Set it in the hosting panel."
