@@ -64,6 +64,21 @@ class VendorCareTest extends TestCase
         Message::create(['client_id' => $c->id, 'channel' => 'whatsapp', 'direction' => 'in', 'body' => $body, 'status' => 'received', 'sent_at' => now()->subDays($daysAgo)]);
     }
 
+    public function test_without_a_key_of_its_own_it_uses_the_secret_of_the_cash_outs_and_only_at_accountings_address(): void
+    {
+        config(['services.accounting.vendors_url' => 'https://elsewhere.test/api/marketing/vendors', 'services.accounting.api_token' => '', 'services.packrs.webhook_secret' => 'shared-already',
+            'services.packrs.figures_url' => 'https://accounts.test/api/marketing/vendor-figures']);
+        $this->as(UserRole::Admin);
+        $this->patchJson('/api/admin/vendor-care', ['figures_on' => true])->assertOk()->assertJsonPath('figures_problem', null);
+        $this->assertSame(3, VendorFigure::count());
+        Http::assertSent(fn (Sent $r) => $r->hasHeader('Authorization', 'Bearer shared-already'));
+        Http::assertNotSent(fn (Sent $r) => str_contains($r->url(), 'elsewhere.test'));
+
+        config(['services.packrs.webhook_secret' => '']);
+        $this->artisan('crm:read-vendor-care');
+        $this->getJson('/api/admin/vendor-care')->assertJsonPath('figures_problem', "Accounting's address or key is not set on the server.");
+    }
+
     public function test_nothing_is_read_until_an_admin_switches_it_on(): void
     {
         $this->artisan('crm:read-vendor-care')->assertSuccessful();

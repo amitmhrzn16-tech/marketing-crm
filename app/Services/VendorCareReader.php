@@ -31,25 +31,32 @@ class VendorCareReader
 
     public function __construct(private readonly WhatchimpChats $chats, private readonly WhatchimpService $whatchimp) {}
 
-    /** Beside the address clients already go to, so there is nothing new to set up on the server. */
-    public static function url(): string
+    /**
+     * Where to ask, and with which key. Accounting's own key and address if the
+     * server has them. If not, the secret accounting already sends its cash-outs
+     * with, and only to accounting's own address.
+     *
+     * @return ?array{string, string}
+     */
+    public static function link(): ?array
     {
-        $own = rtrim(trim((string) config('services.accounting.figures_url')), '/');
-        $vendors = rtrim(trim((string) config('services.accounting.vendors_url')), '/');
+        $get = fn (string $key) => trim((string) config("services.{$key}"));
+        $vendors = rtrim($get('accounting.vendors_url'), '/');
+        $url = rtrim($get('accounting.figures_url'), '/') ?: (str_ends_with($vendors, '/vendors') ? substr($vendors, 0, -strlen('/vendors')).'/vendor-figures' : '');
+        if ($url !== '' && $get('accounting.api_token') !== '') {
+            return [$url, $get('accounting.api_token')];
+        }
 
-        return $own !== '' ? $own : (str_ends_with($vendors, '/vendors') ? substr($vendors, 0, -strlen('/vendors')).'/vendor-figures' : '');
+        return $get('packrs.webhook_secret') !== '' && $get('packrs.figures_url') !== '' ? [$get('packrs.figures_url'), $get('packrs.webhook_secret')] : null;
     }
 
     public function figures(VendorCare $care): void
     {
         try {
-            $token = trim((string) config('services.accounting.api_token'));
-            if (self::url() === '' || $token === '') {
-                throw new RuntimeException("Accounting's address or key is not set on the server.");
-            }
+            [$url, $key] = self::link() ?? throw new RuntimeException("Accounting's address or key is not set on the server.");
             try {
                 // The groups are read only while this asks for them.
-                $answer = Http::timeout(30)->acceptJson()->withToken($token)->get(self::url(), $care->chats_on ? ['problems' => 1] : []);
+                $answer = Http::timeout(30)->acceptJson()->withToken($key)->get($url, $care->chats_on ? ['problems' => 1] : []);
             } catch (\Throwable) {
                 throw new RuntimeException('Accounting could not be reached.');
             }

@@ -131,6 +131,8 @@ return [
     // Inbound webhook from the packrs-accounting system (COD cashout sync).
     'packrs' => [
         'webhook_secret' => env('PACKRS_WEBHOOK_SECRET'),
+        // Each vendor's parcels and COD. The secret above opens it, and nothing else there.
+        'figures_url' => env('PACKRS_FIGURES_URL', 'https://accounts.packrscourier.com.np/api/marketing/vendor-figures'),
     ],
 
     'instagram' => [
@@ -162,8 +164,8 @@ return [
         // (here ACCOUNTING_API_TOKEN). Empty URL -> silent no-op.
         'accounting' => [
             'vendors_url' => env('ACCOUNTING_VENDORS_URL'),
-            // Each vendor's parcels and COD. Only needed when it isn't beside
-            // vendors_url, as …/marketing/vendor-figures.
+            // Each vendor's parcels and COD, when it isn't beside vendors_url.
+            // Without these, packrs.figures_url above is asked.
             'figures_url' => env('ACCOUNTING_FIGURES_URL'),
             // Vendors typed here, approved here, made there and in the DMS.
             // Empty URL -> a new client goes the old way, through vendors_url.
