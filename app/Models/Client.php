@@ -11,6 +11,7 @@ use App\Support\PhoneNormalizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Client extends Model
 {
@@ -24,7 +25,7 @@ class Client extends Model
         'pan_number', 'citizenship_id',
         'kyc_business_complete', 'kyc_personal_complete',
         'last_trigger_sent', 'last_trigger_type',
-        'owner_first_name', 'owner_last_name', 'city', 'branch',
+        'owner_first_name', 'owner_middle_name', 'owner_last_name', 'city', 'branch', 'other_phone', 'postal_code',
         'vendor_state', 'vendor_steps', 'vendor_note', 'vendor_approved_by', 'vendor_approved_at',
     ];
 
@@ -91,6 +92,12 @@ class Client extends Model
     public function vendorApprover(): BelongsTo
     {
         return $this->belongsTo(User::class, 'vendor_approved_by');
+    }
+
+    /** KYC, COD days and bank. */
+    public function details(): HasOne
+    {
+        return $this->hasOne(VendorDetail::class);
     }
 
     /** Nobody has approved it yet, so it stays in marketing. */

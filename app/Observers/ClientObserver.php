@@ -7,9 +7,11 @@ namespace App\Observers;
 use App\Enums\TriggerEvent;
 use App\Enums\VendorState;
 use App\Models\Client;
+use App\Models\VendorDetail;
 use App\Services\AccountingVendorSync;
 use App\Services\AutomationEngine;
 use App\Services\SupportNews;
+use App\Services\VendorKyc;
 
 final class ClientObserver
 {
@@ -25,6 +27,10 @@ final class ClientObserver
             'status'   => $this->enumValue($client->status),
             'priority' => $this->enumValue($client->priority),
         ], $client);
+
+        if ($client->isHeld()) {
+            $client->details()->create(['kyc_due_on' => VendorDetail::today()->addDays(VendorDetail::KYC_DAYS)->toDateString()]);
+        }
 
         // Mirror the new client to the accounting vendor directory. Best-effort;
         // no-op until configured. Inbound upserts run under withoutEvents, so
@@ -49,6 +55,12 @@ final class ClientObserver
         if ($event !== null) {
             app(SupportNews::class)->happened($event, $title, $body, ['type' => 'vendor', 'id' => $client->id, 'name' => $client->name, 'phone' => $client->mobile], "/admin/vendors?open={$client->id}", "{$event}:{$client->id}");
         }
+    }
+
+    /** The row goes by itself; the picture of its document doesn't. */
+    public function deleting(Client $client): void
+    {
+        app(VendorKyc::class)->drop($client->details?->kyc_file);
     }
 
     public function updated(Client $client): void

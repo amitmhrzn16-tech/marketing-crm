@@ -89,7 +89,7 @@ function Shell() {
   const sells = user.role !== "content_creator";
   useEffect(() => {
     if (!sells) return;
-    api.get("/vendors/path").then((p) => setWaiting((user.role === "admin" ? p.waiting : p.incomplete) + p.stopped)).catch(() => {});
+    api.get("/vendors/path").then((p) => setWaiting(p.needs)).catch(() => {});
   }, [pathname, sells, user.role]);
 
   return (

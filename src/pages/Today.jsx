@@ -15,13 +15,14 @@ export default function Today() {
   const nav = useNavigate();
   const [path, setPath] = useState(null);
   const [vendors, setVendors] = useState(null);
+  const [kyc, setKyc] = useState(null);
   const [leads, setLeads] = useState([]);
   const [trouble, setTrouble] = useState("");
   const base = `/${user.role}`;
 
   useEffect(() => {
-    Promise.all([api.get("/vendors/path"), api.get("/vendors"), api.get("/leads?status=qualified&per_page=5")])
-      .then(([p, v, l]) => { setPath(p); setVendors(v.data.filter(needsSomebody).slice(0, 8)); setLeads(l.data); })
+    Promise.all([api.get("/vendors/path"), api.get("/vendors"), api.get("/leads?status=qualified&per_page=5"), api.get("/vendors?show=kyc")])
+      .then(([p, v, l, k]) => { setKyc(k); setPath(p); setVendors(v.data.filter(needsSomebody).slice(0, 8)); setLeads(l.data); })
       .catch((e) => { setTrouble(wordsOf(e)); setVendors([]); });
   }, []);
 
@@ -72,6 +73,12 @@ export default function Today() {
           </>
         )}
       </Panel>
+      {kyc?.total > 0 && (
+        <Panel title="KYC, due within 7 days" aside={n.kyc_late ? `${n.kyc_late} late` : ""}>
+          {kyc.data.slice(0, 6).map((v) => <VendorRow key={v.id} v={v} onOpen={() => nav(`${base}/vendors?open=${v.id}`)} />)}
+          {kyc.total > 6 && <div className="panel-row"><Link className="btn-quiet" to={`${base}/vendors?show=kyc`}>See all {kyc.total}</Link></div>}
+        </Panel>
+      )}
       <div className="space-y-5">
         {user.role === "sales_marketing" && <MyFieldPanel />}
         <BirthdayPanel />

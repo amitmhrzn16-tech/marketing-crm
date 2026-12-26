@@ -33,7 +33,7 @@ export const needsSomebody = (v) => ["needs a person", "waiting", "back", "incom
 /** Still moving by itself: worth looking again in a moment. */
 export const isGoing = (v) => ["approved", "trying again"].includes(v.vendor_state);
 
-export const owner = (v) => [v.owner_first_name, v.owner_last_name].filter(Boolean).join(" ");
+export const owner = (v) => [v.owner_first_name, v.owner_middle_name, v.owner_last_name].filter(Boolean).join(" ");
 
 /** The ten digits both systems go by, or "" when it can't be a mobile number. */
 export function tenDigits(raw) {
@@ -44,6 +44,33 @@ export function tenDigits(raw) {
 }
 
 const names = (rows) => rows.map((r) => r.name).join(", ");
+
+export const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+export const DOCUMENTS = { citizenship: "Citizenship certificate", national_id: "National ID", passport: "Passport", driving_license: "Driving license", voter_id: "Voter ID" };
+
+const few = (n) => (n === 1 ? "1 day" : `${n} days`);
+
+/** [colour, words] for a vendor's KYC, or null when none is asked of it. It is due seven days after the vendor was added. */
+export function kycOf(v) {
+  const k = v.kyc;
+  if (!k || (!k.state && !k.due_on)) return null;
+  if (k.state === "checked") {
+    if (k.sent === "needs a person") return ["bad", "KYC stopped at the DMS"];
+    return k.sent === "done" ? ["ok", "KYC in the DMS"] : ["ok", "KYC checked"];
+  }
+  const left = k.days_left;
+  const late = left !== null && left < 0;
+  const words = k.state === "to check" ? "KYC to check" : k.state === "back" ? "KYC sent back" : "KYC";
+  if (k.state) return [late ? "bad" : "warn", late ? `${words}, ${few(-left)} late` : words];
+  return late ? ["bad", `KYC ${few(-left)} late`] : [left <= 2 ? "warn" : "none", left === 0 ? "KYC due today" : `KYC due in ${few(left)}`];
+}
+
+/** "Sunday and Wednesday", in the week's order. */
+export function daysWords(days) {
+  const d = DAYS.filter((x) => days?.includes(x));
+  if (d.length === 7) return "Every day";
+  return d.length > 1 ? `${d.slice(0, -1).join(", ")} and ${d.at(-1)}` : d[0] ?? "";
+}
 
 /** What the check found, as lines for the form: [tone, words]. */
 export function sayFound(found) {

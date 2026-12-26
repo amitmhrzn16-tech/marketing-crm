@@ -11,7 +11,10 @@ use App\Models\Lead;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as Sent;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /** A shop typed once: asked for by sales, approved by an admin, handed to accounting. All shops are made up. */
@@ -216,5 +219,114 @@ class NewVendorsTest extends TestCase
         $this->getJson('/api/admin/reports/growth')->assertOk()
             ->assertJsonPath('earned.0.commission', 250)->assertJsonPath('hoped.expected', 170000)
             ->assertJsonPath('sources.0', ['source' => 'instagram', 'leads' => 2, 'vendors' => 1]);
+    }
+
+    private const KYC = ['full_name' => 'Asha Sample', 'father_name' => 'Father Sample', 'grandfather_name' => 'Grandfather Sample', 'gender' => 'female', 'nationality' => 'Nepal',
+        'occupation' => 'Business', 'address' => 'Sample Road 1', 'current_address' => '', 'document_type' => 'citizenship', 'document_number' => 'MADE-UP-7', 'pan' => '600000021'];
+
+    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
+    private function type(Client $client, array $change = [])
+    {
+        return $this->post("/api/vendors/{$client->id}/kyc", $change + self::KYC + ['document' => UploadedFile::fake()->createWithContent('card.png', base64_decode(self::PNG))], ['Accept' => 'application/json']);
+    }
+
+    public function test_cod_days_and_bank_go_along_after_the_yes(): void
+    {
+        $sales = $this->as(UserRole::SalesMarketing);
+        $id = $this->postJson('/api/vendors', self::SHOP + ['owner_middle_name' => 'Maya', 'other_phone' => '9800000022', 'postal_code' => '44700', 'cod_days' => ['Wednesday', 'Sunday'],
+            'bank' => ['name' => 'Sample Bank', 'branch' => 'Lalitpur', 'holder' => 'Mint Leaf', 'number' => '000-MADE-UP-1']])
+            ->assertCreated()->assertJsonPath('cod_days', ['Sunday', 'Wednesday'])->assertJsonPath('bank.number', '000-MADE-UP-1')->json('id');
+        $this->assertStringNotContainsString('MADE-UP', (string) DB::table('vendor_details')->value('bank'), 'Kept encrypted.');
+        $this->postJson('/api/vendors', ['mobile' => '9800000077', 'email' => 'x@example.com', 'cod_days' => ['Someday']] + self::SHOP)->assertStatus(422);
+
+        // A list never holds the account, and neither does another salesperson's view.
+        $this->assertStringNotContainsString('MADE-UP', $this->getJson('/api/vendors')->assertOk()->getContent());
+        $this->as(UserRole::SalesMarketing);
+        $this->getJson("/api/vendors/{$id}")->assertJsonPath('has_bank', true)->assertJsonPath('bank', null)->assertJsonPath('may_read', false);
+        $this->patchJson("/api/vendors/{$id}", ['cod_days' => ['Friday'], 'bank' => ['number' => 'MINE']])->assertOk();
+        $this->actingAs($sales, 'sanctum');
+        $this->getJson("/api/vendors/{$id}")->assertJsonPath('bank.number', '000-MADE-UP-1')->assertJsonPath('cod_days', ['Friday']);
+
+        $this->as(UserRole::Admin);
+        $this->postJson("/api/admin/vendors/{$id}/approve")->assertOk();
+        Http::assertSent(fn (Sent $r) => $r->url() === self::URL && $r['details'] === ['cod_days' => ['Friday'], 'bank' => ['name' => 'Sample Bank', 'branch' => 'Lalitpur', 'holder' => 'Mint Leaf', 'number' => '000-MADE-UP-1']]
+            && $r['vendor']['middleName'] === 'Maya' && $r['vendor']['postalCode'] === '44700');
+    }
+
+    public function test_a_kyc_is_due_seven_days_after_adding_and_listed_when_late(): void
+    {
+        $this->travelTo('2026-12-27 06:00:00');
+        $client = $this->asked();
+        Client::withoutEvents(fn () => Client::create(['name' => 'An old one', 'mobile' => '9800000055', 'onboarding_date' => '2026-12-01', 'created_by' => $client->created_by]));
+        $this->getJson('/api/vendors?show=kyc')->assertJsonCount(1, 'data')->assertJsonPath('data.0.kyc.due_on', '2027-01-03')->assertJsonPath('data.0.kyc.days_left', 7);
+        $this->getJson('/api/vendors/path')->assertJson(['kyc' => 1, 'kyc_late' => 0, 'needs' => 1]);
+        $client->update(['vendor_state' => 'practised']);
+        $this->getJson('/api/vendors/path')->assertJson(['needs' => 0]);
+        // Late starts at midnight in Kathmandu.
+        $this->travelTo('2027-01-03 18:20:00');
+        $this->getJson('/api/vendors/path')->assertJson(['kyc_late' => 1, 'needs' => 1]);
+    }
+
+    public function test_a_kyc_is_typed_checked_and_handed_on_after_its_vendor(): void
+    {
+        Storage::fake('local');
+        $client = $this->asked();
+        $this->actingAs($client->creator, 'sanctum');
+        $this->type($client, ['document' => ''])->assertStatus(422)->assertJsonValidationErrors('document');
+        $this->type($client, ['document' => UploadedFile::fake()->create('page.html', 1, 'text/html')])->assertStatus(422);
+        $this->type($client)->assertOk()->assertJsonPath('kyc.state', 'to check')->assertJsonPath('kyc.typed.document_number', 'MADE-UP-7');
+        $file = Storage::disk('local')->allFiles()[0];
+        $this->assertStringNotContainsString('PNG', Storage::disk('local')->get($file), 'The picture is kept encrypted.');
+        $this->assertSame(base64_decode(self::PNG), $this->get("/api/vendors/{$client->id}/kyc/document")->assertOk()->assertHeader('Content-Type', 'image/png')->getContent());
+
+        // Not for another salesperson, who can't check it either.
+        $this->as(UserRole::SalesMarketing);
+        $this->getJson("/api/vendors/{$client->id}/kyc/document")->assertForbidden();
+        $this->getJson("/api/vendors/{$client->id}")->assertJsonPath('kyc.typed', null)->assertJsonPath('kyc.state', 'to check');
+        $this->type($client)->assertForbidden();
+        $this->postJson("/api/admin/vendors/{$client->id}/kyc/check")->assertForbidden();
+
+        $this->as(UserRole::Admin);
+        $this->postJson("/api/admin/vendors/{$client->id}/kyc/check")->assertOk()->assertJsonPath('kyc.state', 'checked')->assertJsonPath('kyc.sent', null);
+        Http::assertNotSent(fn (Sent $r) => str_ends_with($r->url(), '/kyc'));
+
+        // Its vendor's yes takes it along.
+        $steps = ['accounting' => ['state' => 'made', 'note' => ''], 'dms' => ['state' => 'made', 'note' => '']];
+        $this->says = [200, ['state' => 'done', 'kyc_state' => 'approved', 'steps' => $steps]];
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertOk()->assertJsonPath('kyc.sent', 'approved');
+        Http::assertSent(fn (Sent $r) => $r->url() === self::URL."/client-{$client->id}/kyc" && $r->isMultipart() && str_contains($r->body(), 'Father Sample') && str_contains($r->body(), base64_decode(self::PNG))
+            && str_contains($r->body(), '600000021') && ! str_contains($r->body(), 'current_address'));
+        $this->says = [200, ['state' => 'done', 'kyc_state' => 'done', 'steps' => $steps + ['kyc' => ['state' => 'made', 'note' => '']]]];
+        $this->artisan('crm:follow-new-vendors')->assertSuccessful();
+        $this->getJson("/api/vendors/{$client->id}")->assertJsonPath('kyc.sent', 'done');
+        $this->assertCount(1, Http::recorded(fn (Sent $r) => str_ends_with($r->url(), '/kyc')));
+        $this->getJson('/api/vendors/path')->assertJson(['kyc' => 0]);
+        $this->type($client)->assertStatus(409);
+
+        $client->delete();
+        $this->assertSame([], Storage::disk('local')->allFiles());
+    }
+
+    public function test_a_kyc_that_is_not_right_goes_back_and_one_the_dms_refuses_is_corrected(): void
+    {
+        Storage::fake('local');
+        $client = $this->asked();
+        $this->type($client)->assertOk();
+        $this->postJson("/api/admin/vendors/{$client->id}/kyc/back", ['why' => 'The photo is dark.'])->assertOk()->assertJsonPath('kyc.state', 'back')->assertJsonPath('kyc.note', 'The photo is dark.');
+        // Without a new picture the one that is there stays.
+        $this->actingAs($client->creator, 'sanctum');
+        $this->post("/api/vendors/{$client->id}/kyc", ['father_name' => 'Corrected Sample'] + self::KYC, ['Accept' => 'application/json'])->assertOk()->assertJsonPath('kyc.state', 'to check')->assertJsonPath('kyc.note', null);
+        $this->as(UserRole::Admin);
+        $this->postJson("/api/admin/vendors/{$client->id}/kyc/check")->assertOk();
+        $steps = ['accounting' => ['state' => 'made', 'note' => ''], 'dms' => ['state' => 'made', 'note' => ''], 'kyc' => ['state' => 'needs a person', 'note' => 'The DMS said no.']];
+        $this->says = [200, ['state' => 'done', 'kyc_state' => 'needs a person', 'steps' => $steps]];
+        $this->postJson("/api/admin/vendors/{$client->id}/approve")->assertJsonPath('kyc.sent', 'needs a person');
+        $this->getJson('/api/vendors?show=kyc')->assertJsonCount(1, 'data');
+        $this->getJson('/api/vendors/path')->assertJson(['needs' => 1]);
+        $this->type($client)->assertOk();
+        $this->says[1]['kyc_state'] = 'approved';
+        $this->postJson("/api/admin/vendors/{$client->id}/kyc/check")->assertJsonPath('kyc.sent', 'approved');
+        $this->assertCount(2, Http::recorded(fn (Sent $r) => str_ends_with($r->url(), '/kyc')));
     }
 }

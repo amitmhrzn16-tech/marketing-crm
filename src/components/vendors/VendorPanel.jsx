@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../../lib/api";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { MODES, isGoing, owner, sayFound, stateOf, stepOf } from "../../lib/vendors.js";
+import { MODES, daysWords, isGoing, owner, sayFound, stateOf, stepOf } from "../../lib/vendors.js";
 import Icon from "../Icon.jsx";
 import { State, Trouble, noteCls, wordsOf } from "../ui.jsx";
 import CareBlock from "./CareBlock.jsx";
+import KycBlock from "./KycBlock.jsx";
 import VendorForm from "./VendorForm.jsx";
 
 const day = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
@@ -26,6 +27,9 @@ export default function VendorPanel({ vendor, setup, onClose, onChanged }) {
 
   useEffect(() => { box.current.showModal(); }, []);
   const take = useCallback((next) => { setV(next); onChanged(next); }, [onChanged]);
+  // A list holds no bank or KYC details, so they come with the vendor itself.
+  const [whole, setWhole] = useState(false);
+  useEffect(() => { api.get(`/vendors/${vendor.id}`).then((next) => { setV(next); setWhole(true); }).catch((e) => setTrouble(wordsOf(e))); }, [vendor.id]);
 
   // The admin sees what is there already before saying yes.
   useEffect(() => {
@@ -35,7 +39,7 @@ export default function VendorPanel({ vendor, setup, onClose, onChanged }) {
 
   // While it is on its way, look again.
   useEffect(() => {
-    if (!isGoing(v)) return;
+    if (!isGoing(v) && !isGoing({ vendor_state: v.kyc?.sent })) return;
     const t = setInterval(() => api.get(`/vendors/${v.id}`).then(take).catch(() => {}), 10_000);
     return () => clearInterval(t);
   }, [v, take]);
@@ -81,7 +85,8 @@ export default function VendorPanel({ vendor, setup, onClose, onChanged }) {
         ) : (
           <>
             <dl className="grid grid-cols-[96px_minmax(0,1fr)] gap-x-3 gap-y-2 text-[15px]">
-              {[["Owner", owner(v)], ["Mobile", v.mobile], ["Email", v.email], ["City", v.city], ["Branch", v.branch], ["Sells", v.business_type], ["Pickup", v.address]]
+              {[["Owner", owner(v)], ["Mobile", v.mobile], ["Email", v.email], ["City", v.city], ["Branch", v.branch], ["Sells", v.business_type], ["Pickup", v.address], ["Postal code", v.postal_code], ["Second phone", v.other_phone],
+                ["COD days", daysWords(v.cod_days)], ["Bank", v.bank ? [v.bank.name, v.bank.branch, v.bank.holder, v.bank.number].filter(Boolean).join(", ") : v.has_bank ? "Given. Only an admin or who added this vendor sees it." : ""]]
                 .filter(([, x]) => x).map(([k, x]) => <div key={k} className="contents"><dt className="soft">{k}</dt><dd className="break-words">{x}</dd></div>)}
             </dl>
 
@@ -98,6 +103,7 @@ export default function VendorPanel({ vendor, setup, onClose, onChanged }) {
               </ol>
             )}
 
+            {whole && <KycBlock v={v} isAdmin={isAdmin} onTake={take} />}
             <CareBlock id={v.id} />
 
             {waiting && isAdmin && (
@@ -122,7 +128,7 @@ export default function VendorPanel({ vendor, setup, onClose, onChanged }) {
                 {waiting && isAdmin && <button className="btn" disabled={busy} onClick={() => setWhy("")}>Send back</button>}
                 {isAdmin && v.vendor_state === "needs a person" && <button className="btn-main" disabled={busy} onClick={() => run(() => api.post(`/admin/vendors/${v.id}/again`))}>Try again</button>}
                 {isAdmin && v.vendor_state === "practised" && setup?.mode === "live" && <button className="btn-main" disabled={busy} onClick={() => confirm(`Make ${v.name} in accounting and the DMS now?`) && run(() => api.post(`/admin/vendors/${v.id}/again`))}>Make it for real</button>}
-                {canEdit && <button className={["incomplete", "back"].includes(v.vendor_state) ? "btn-main" : "btn"} onClick={() => setEditing(true)}>{v.vendor_state === "incomplete" ? "Add the details" : "Correct the details"}</button>}
+                {canEdit && whole && <button className={["incomplete", "back"].includes(v.vendor_state) ? "btn-main" : "btn"} onClick={() => setEditing(true)}>{v.vendor_state === "incomplete" ? "Add the details" : "Correct the details"}</button>}
                 <Link className="btn-quiet" to={`/${user.role}/clients/${v.id}`}>Open the full record</Link>
               </div>
             )}

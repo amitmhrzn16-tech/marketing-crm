@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MENU, menuFor, placeOf } from "../../src/lib/menu.js";
-import { sayFound, stateOf, stepOf, tenDigits } from "../../src/lib/vendors.js";
+import { daysWords, kycOf, sayFound, stateOf, stepOf, tenDigits } from "../../src/lib/vendors.js";
 import { monthly, runOf, scheduleOf } from "../../src/lib/search.js";
 
 test("every tab has a page, and every page that had a link still has one", () => {
@@ -100,4 +100,23 @@ test("ads: what a campaign brought, costs and may spend", async () => {
   assert.equal(money(2.5, "USD"), "USD 2.50");
   assert.equal(dailyOf({ daily: null, sets: [{ on: true, daily: 3 }, { on: false, daily: 9 }] }), 3);
   assert.equal(together([{ numbers: { last_7d: { spend: 1, leads: 2, chats: 0 } } }, { numbers: {} }], "last_7d").leads, 2);
+});
+
+test("a KYC says how long it has, and what it waits for", () => {
+  const k = (kyc) => kycOf({ kyc: { state: null, due_on: "2027-01-03", days_left: 7, sent: null, ...kyc } });
+  assert.deepEqual(k({}), ["none", "KYC due in 7 days"]);
+  assert.deepEqual(k({ days_left: 1 }), ["warn", "KYC due in 1 day"]);
+  assert.deepEqual(k({ days_left: 0 }), ["warn", "KYC due today"]);
+  assert.deepEqual(k({ days_left: -3 }), ["bad", "KYC 3 days late"]);
+  assert.deepEqual(k({ state: "to check", days_left: -1 }), ["bad", "KYC to check, 1 day late"]);
+  assert.deepEqual(k({ state: "back" }), ["warn", "KYC sent back"]);
+  assert.deepEqual(k({ state: "checked", days_left: -9 }), ["ok", "KYC checked"]);
+  assert.deepEqual(k({ state: "checked", sent: "done" }), ["ok", "KYC in the DMS"]);
+  assert.deepEqual(k({ state: "checked", sent: "needs a person" }), ["bad", "KYC stopped at the DMS"]);
+  assert.equal(k({ due_on: null, days_left: null }), null);
+});
+
+test("COD days read in the week's order", () => {
+  assert.equal(daysWords(["Wednesday", "Sunday"]), "Sunday and Wednesday");
+  assert.equal(daysWords([]), "");
 });

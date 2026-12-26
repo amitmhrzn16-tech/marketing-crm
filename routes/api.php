@@ -19,6 +19,7 @@ use App\Http\Controllers\FieldReportController;
 use App\Http\Controllers\TrackingController;
 use App\Http\Controllers\VendorCareController;
 use App\Http\Controllers\VendorController;
+use App\Http\Controllers\VendorKycController;
 use App\Http\Controllers\VisitOutcomeController;
 use App\Http\Controllers\DashboardSnapshotController;
 use App\Http\Controllers\EmailTemplateController;
@@ -114,6 +115,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/admin/vendors/{client}/approve', [VendorController::class, 'approve']);
         Route::post('/admin/vendors/{client}/back',    [VendorController::class, 'sendBack']);
         Route::post('/admin/vendors/{client}/again',   [VendorController::class, 'again']);
+        Route::post('/admin/vendors/{client}/kyc/check', [VendorKycController::class, 'check']);
+        Route::post('/admin/vendors/{client}/kyc/back',  [VendorKycController::class, 'sendBack']);
 
         // Field-work: live staff map, day trails, per-staff & per-client reports.
         Route::get ('/admin/tracking/live',                 [TrackingController::class, 'live']);
@@ -225,6 +228,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/vendors',                 [VendorController::class, 'store']);
             Route::get   ('/vendors/{client}',        [VendorController::class, 'show']);
             Route::patch ('/vendors/{client}',        [VendorController::class, 'update']);
+            Route::post  ('/vendors/{client}/kyc',    [VendorKycController::class, 'store']);
+            Route::get   ('/vendors/{client}/kyc/document', [VendorKycController::class, 'document']);
 
             // Each vendor's parcels and COD from accounting, and the problems its chats mention.
             Route::get   ('/vendor-care',                 [VendorCareController::class, 'index']);

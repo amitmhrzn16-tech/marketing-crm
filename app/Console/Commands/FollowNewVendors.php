@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Enums\VendorState;
 use App\Models\Client;
 use App\Services\NewVendors;
 use Illuminate\Console\Command;
@@ -21,7 +20,7 @@ class FollowNewVendors extends Command implements Isolatable
         if (! $vendors->isOn()) {
             return self::SUCCESS;
         }
-        Client::whereIn('vendor_state', [VendorState::Approved->value, VendorState::Trying->value])
+        $vendors->open()->with('details')
             ->orderBy('updated_at')->limit(50)->get()
             ->each(fn (Client $client) => $vendors->follow($client));
 

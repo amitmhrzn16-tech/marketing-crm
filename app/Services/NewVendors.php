@@ -7,7 +7,9 @@ namespace App\Services;
 use App\Enums\VendorState;
 use App\Models\Client;
 use App\Models\User;
+use App\Models\VendorDetail;
 use App\Support\PhoneNormalizer;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -139,7 +141,7 @@ class NewVendors
     {
         try {
             $answer = $client->vendor_steps === null
-                ? $this->http()->post($this->url(), ['ref' => $this->ref($client), 'asked_by' => $client->creator?->name,
+                ? $this->http()->post($this->url(), ['ref' => $this->ref($client), 'details' => $this->details($client), 'asked_by' => $client->creator?->name,
                     'approved_by' => $client->vendorApprover?->name ?? 'an admin', 'vendor' => $this->typed($client->getAttributes())])
                 : $this->http()->get($this->url().'/'.$this->ref($client));
         } catch (\Throwable) {
@@ -170,7 +172,7 @@ class NewVendors
             return;
         }
         try {
-            $answer = $this->http()->post($this->url().'/'.$this->ref($client).'/again', ['vendor' => $this->typed($client->getAttributes())]);
+            $answer = $this->http()->post($this->url().'/'.$this->ref($client).'/again', ['vendor' => $this->typed($client->getAttributes()), 'details' => $this->details($client)]);
         } catch (\Throwable) {
             throw new HttpException(503, 'Accounting could not be reached. Try again in a minute.');
         }
@@ -184,6 +186,57 @@ class NewVendors
     {
         $client->update(['vendor_state' => VendorState::tryFrom((string) $answer->json('state')) ?? VendorState::Person,
             'vendor_steps' => (array) $answer->json('steps'), 'vendor_note' => null]);
+        if ($client->details?->kyc_sent !== null && $answer->json('kyc_state')) {
+            $client->details->update(['kyc_sent' => $answer->json('kyc_state')]);
+        }
+        $this->sendKyc($client);
+    }
+
+    /** What isn't final yet: a vendor on its way, and a checked KYC on its way after it. */
+    public function open(): Builder
+    {
+        return Client::where(fn ($q) => $q->whereIn('vendor_state', [VendorState::Approved->value, VendorState::Trying->value])
+            ->orWhere(fn ($w) => $w->whereNotNull('vendor_steps')->whereHas('details', fn ($d) => $d->where('kyc_state', VendorDetail::CHECKED)
+                ->where(fn ($s) => $s->whereNull('kyc_sent')->orWhereIn('kyc_sent', [VendorState::Approved->value, VendorState::Trying->value])))));
+    }
+
+    /**
+     * A checked KYC goes after its vendor. Handed in twice, accounting keeps one.
+     * One it can't take now waits for the next minute.
+     */
+    public function sendKyc(Client $client): void
+    {
+        $d = $client->details;
+        if (! $d || $d->kyc_state !== VendorDetail::CHECKED || $d->kyc_sent !== null || $client->vendor_steps === null) {
+            return;
+        }
+        try {
+            [$picture, $type] = app(VendorKyc::class)->document($d);
+            $answer = Http::timeout(self::TIMEOUT_SECONDS)->acceptJson()->withToken($this->link()[1])
+                ->attach('document', $picture, 'document.'.(['image/png' => 'png', 'application/pdf' => 'pdf'][$type] ?? 'jpg'), ['Content-Type' => $type])
+                ->post($this->url().'/'.$this->ref($client).'/kyc', array_filter($d->kyc + ['pan' => $client->pan_number], 'filled'));
+        } catch (HttpException $e) {
+            $d->update(['kyc_state' => VendorDetail::BACK, 'kyc_note' => $e->getMessage()]);
+
+            return;
+        } catch (\Throwable) {
+            return;
+        }
+        if ($answer->successful()) {
+            $d->update(['kyc_sent' => $answer->json('kyc_state') ?? VendorState::Approved->value, 'kyc_note' => null]);
+            $client->update(['vendor_steps' => (array) $answer->json('steps')]);
+        } elseif ($answer->status() === 422) {
+            $d->update(['kyc_sent' => VendorState::Person->value, 'kyc_note' => $this->why($answer)]);
+        }
+    }
+
+    /** PAN, COD days and bank in accounting's words, or null when there are none. */
+    private function details(Client $client): ?array
+    {
+        $d = $client->details;
+        $bank = array_filter($d->bank ?? [], 'filled');
+
+        return array_filter(['pan' => $client->pan_number, 'cod_days' => $d->cod_days ?? [], 'bank' => $bank], 'filled') ?: null;
     }
 
     /** Accounting's words for the same things. */
@@ -191,6 +244,7 @@ class NewVendors
     {
         return ['shop' => (string) ($c['name'] ?? ''), 'firstName' => (string) ($c['owner_first_name'] ?? ''), 'lastName' => (string) ($c['owner_last_name'] ?? ''),
             'phone' => (string) ($c['mobile'] ?? ''), 'email' => (string) ($c['email'] ?? ''), 'city' => (string) ($c['city'] ?? ''), 'branch' => (string) ($c['branch'] ?? ''),
+            'middleName' => (string) ($c['owner_middle_name'] ?? ''), 'otherPhone' => (string) ($c['other_phone'] ?? ''), 'postalCode' => (string) ($c['postal_code'] ?? ''),
             'address' => (string) ($c['address'] ?? ''), 'kind' => (string) ($c['business_type'] ?? '')];
     }
 
