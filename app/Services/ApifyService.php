@@ -4,47 +4,101 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\LeadSearchSetting;
+use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Http;
 use InvalidArgumentException;
 use RuntimeException;
 
 /**
- * Apify integration. Replaces or supplements the OpenClaw scraper.
+ * Apify runs the searches for shops, and reads the public Instagram numbers.
  *
- * Uses the synchronous `run-sync-get-dataset-items` endpoint so the
- * queue job stays a single HTTP call (no separate poll loop).
+ * A search is started, asked after, and its finds fetched, so its cost is
+ * known. The key goes in a header, never in an address that a log could keep.
  */
 final class ApifyService
 {
-    private const ENDPOINT = 'https://api.apify.com/v2/acts/%s/run-sync-get-dataset-items';
+    /** The most one look at a public Instagram page or post may cost, in dollars. */
+    private const LOOK_USD = 0.05;
 
-    /**
-     * @return array<int, array{name?:?string, email?:?string, phone?:?string, source_handle?:?string,
-     *                          location_label?:?string, city?:?string, country?:?string,
-     *                          latitude?:?float, longitude?:?float, raw:array}>
-     */
-    public function runActor(string $source, string $keyword, int $limit = 100, ?string $location = null): array
+    private function http(?string $key = null, int $timeout = 30): PendingRequest
+    {
+        return Http::baseUrl((string) config('services.apify.url'))->acceptJson()->withToken($key ?? LeadSearchSetting::key())->timeout($timeout);
+    }
+
+    private function actor(string $source): string
     {
         $actor = (string) config("services.apify.actors.{$source}");
         if ($actor === '') {
             throw new InvalidArgumentException("No Apify actor configured for source: {$source}");
         }
 
-        $token = (string) config('services.apify.token');
-        if ($token === '') {
-            throw new RuntimeException('Apify is not configured (APIFY_TOKEN missing).');
+        return str_replace('/', '~', $actor);
+    }
+
+    /** Whose key is it? @return array{plan: string, used_usd: ?float, included_usd: ?float} */
+    public function account(string $key): array
+    {
+        $me = $this->http($key, 20)->get('/users/me');
+        if (in_array($me->status(), [401, 403, 404], true)) {
+            throw new ApifyRefused('Apify refused the key.');
+        }
+        $me->throw();
+        $limits = $this->http($key, 20)->get('/users/me/limits');
+
+        return [
+            'plan' => (string) ($me->json('data.plan.id') ?? ''),
+            'used_usd' => is_numeric($u = $limits->json('data.current.monthlyUsageUsd')) ? round((float) $u, 2) : null,
+            'included_usd' => is_numeric($m = $me->json('data.plan.monthlyUsageCreditsUsd')) ? round((float) $m, 2) : null,
+        ];
+    }
+
+    /** Start a search that Apify itself stops at $most dollars. Returns the run's id. */
+    public function start(string $source, string $keyword, int $count, ?string $location, float $most): string
+    {
+        $r = $this->http()->withQueryParameters(['maxTotalChargeUsd' => $most, 'maxItems' => $count, 'timeout' => 900])
+            ->post('/acts/'.$this->actor($source).'/runs', $this->buildInput($source, $keyword, $count, $location));
+        if ($r->clientError()) {
+            throw new ApifyRefused(match ($r->status()) {
+                401, 403 => 'Apify refused the key.',
+                402 => "Apify says this month's credit is used up.",
+                429 => 'Apify is busy. Try again later.',
+                default => 'Apify did not take this search.',
+            });
         }
 
-        $url   = sprintf(self::ENDPOINT, str_replace('/', '~', $actor)) . '?token=' . urlencode($token);
-        $input = $this->buildInput($source, $keyword, $limit, $location);
+        return (string) ($r->throw()->json('data.id') ?: throw new RuntimeException('Apify gave no run.'));
+    }
 
-        $items = Http::acceptJson()
-            ->timeout(280)
-            ->post($url, $input)
-            ->throw()
-            ->json() ?? [];
+    /** @return array{over: bool, well: bool, usd: ?float, dataset: string} */
+    public function run(string $id): array
+    {
+        $d = $this->http()->get('/actor-runs/'.rawurlencode($id))->throw()->json('data');
 
-        return array_map(fn (array $item) => $this->normalize($source, $item), $items);
+        return [
+            'over' => in_array($d['status'] ?? '', ['SUCCEEDED', 'FAILED', 'ABORTED', 'TIMED-OUT'], true),
+            'well' => ($d['status'] ?? '') === 'SUCCEEDED',
+            'usd' => is_numeric($d['usageTotalUsd'] ?? null) ? (float) $d['usageTotalUsd'] : null,
+            'dataset' => (string) ($d['defaultDatasetId'] ?? ''),
+        ];
+    }
+
+    /** What a run found, as ScraperService::ingest() takes it: businesses only. */
+    public function found(string $source, string $dataset, int $most): array
+    {
+        $items = $this->http(timeout: 60)->get('/datasets/'.rawurlencode($dataset).'/items', ['clean' => 'true', 'limit' => $most])->throw()->json() ?? [];
+
+        return array_values(array_map(fn (array $i) => $this->normalize($source, $i), array_filter($items, fn ($i) => is_array($i) && $this->isBusiness($source, $i))));
+    }
+
+    /** Not a closed shop, and on Instagram not a private person. */
+    private function isBusiness(string $source, array $i): bool
+    {
+        return match ($source) {
+            'maps' => ! ($i['permanentlyClosed'] ?? false),
+            'instagram' => ! ($i['private'] ?? false) && (($i['isBusinessAccount'] ?? false) || ! empty($i['businessCategoryName'])),
+            default => true,
+        };
     }
 
     /**
@@ -89,6 +143,7 @@ final class ApifyService
                 'maxCrawledPlacesPerSearch'  => $limit,
                 'language'                   => 'en',
                 'locationQuery'              => $loc,
+                'skipClosedPlaces'           => true,
             ]),
             'linkedin' => array_filter([
                 'searchQueries' => [$keyword],
@@ -241,17 +296,12 @@ final class ApifyService
     public function instagramProfile(string $handle): array
     {
         $handle = ltrim(trim($handle), '@');
-        $actor  = (string) config('services.apify.actors.instagram');
-        $token  = (string) config('services.apify.token');
-
-        if ($token === '' || $actor === '') {
-            throw new \RuntimeException('Apify is not configured (APIFY_TOKEN / APIFY_ACTOR_INSTAGRAM).');
+        if (LeadSearchSetting::key() === '') {
+            throw new RuntimeException("Apify's key is not set.");
         }
 
-        $url   = sprintf(self::ENDPOINT, str_replace('/', '~', $actor)) . '?token=' . urlencode($token);
-        $items = Http::acceptJson()
-            ->timeout(280)
-            ->post($url, [
+        $items = $this->http(timeout: 280)->withQueryParameters(['maxTotalChargeUsd' => self::LOOK_USD])
+            ->post('/acts/'.$this->actor('instagram').'/run-sync-get-dataset-items', [
                 'directUrls'   => ["https://www.instagram.com/{$handle}/"],
                 'resultsType'  => 'details',
                 'resultsLimit' => 1,
@@ -283,17 +333,12 @@ final class ApifyService
      */
     public function instagramPostMetrics(string $postUrl): array
     {
-        $actor = (string) config('services.apify.actors.instagram');
-        $token = (string) config('services.apify.token');
-
-        if ($token === '' || $actor === '') {
-            throw new \RuntimeException('Apify is not configured (APIFY_TOKEN / APIFY_ACTOR_INSTAGRAM).');
+        if (LeadSearchSetting::key() === '') {
+            throw new RuntimeException("Apify's key is not set.");
         }
 
-        $url   = sprintf(self::ENDPOINT, str_replace('/', '~', $actor)) . '?token=' . urlencode($token);
-        $items = Http::acceptJson()
-            ->timeout(280)
-            ->post($url, [
+        $items = $this->http(timeout: 280)->withQueryParameters(['maxTotalChargeUsd' => self::LOOK_USD])
+            ->post('/acts/'.$this->actor('instagram').'/run-sync-get-dataset-items', [
                 'directUrls'   => [$postUrl],
                 'resultsType'  => 'posts',
                 'resultsLimit' => 1,

@@ -9,7 +9,7 @@ const c = (to, label) => ({ to: `/content_creator${to}`, label });
 export const MENU = {
   admin: [
     { key: "today", label: "Today", icon: "today", tabs: [a("", "Today"), a("/overview", "Dashboard")] },
-    { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Pipeline", "module_pipeline"), a("/leads", "Leads")] },
+    { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Pipeline", "module_pipeline"), a("/leads", "Leads"), a("/lead-search", "Lead search")] },
     { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/vendor-care", "Parcels and COD"), a("/clients", "Clients")] },
     { key: "posts", label: "Posts", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
@@ -24,7 +24,7 @@ export const MENU = {
   ],
   sales_marketing: [
     { key: "today", label: "Today", icon: "today", tabs: [s("", "Today")] },
-    { key: "leads", label: "Leads", icon: "leads", tabs: [s("/pipeline", "Pipeline", "module_pipeline"), s("/leads", "Leads"), s("/scraper", "Lead scraper")] },
+    { key: "leads", label: "Leads", icon: "leads", tabs: [s("/pipeline", "Pipeline", "module_pipeline"), s("/leads", "Leads"), s("/scraper", "Lead search")] },
     { key: "vendors", label: "Vendors", icon: "vendors", tabs: [s("/vendors", "Vendors"), s("/vendor-care", "Parcels and COD"), s("/clients", "Clients")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
       s("/inbox", "Omni inbox", "module_messages"), s("/whatsapp", "WhatsApp", "module_whatsapp"), s("/messages", "Messages log", "module_messages"), s("/automations", "Automations")] },

@@ -113,12 +113,13 @@ BIRTHDAY_AUTO_SEND=false        # true → scheduler sends today's greetings at 
 
 ## Architecture notes
 
-**Lead pipeline.** Scraper runs are dispatched via `POST /api/scrape`
-→ `ScrapeLeadsJob` → Apify's `run-sync-get-dataset-items` endpoint with
-per-source input builders + record mappers. Status (queued / running /
-done / failed) is tracked on a `scrape_jobs` row and polled by the UI.
-Lead duplication guard: `firstOrCreate`-style upsert keyed by email,
-falling back to phone, with row-level lock inside a transaction.
+**Lead search.** Leads > Lead search looks for shops through Apify, now or
+on a schedule (`crm:search-leads`, every minute, at 10 AM Nepal time for a
+planned one). It is off until an admin enters Apify's key there, sets the most
+to spend in a month and adds a search. Each run tells Apify the most it may
+charge, and one that doesn't fit under the month's limit doesn't start. Finds
+wait in Leads, each shop once, vendors left out: nobody is messaged. The key
+is kept encrypted in `lead_search_settings` and never shown again.
 
 **Automations.** `LeadObserver` and `ClientObserver` fire `TriggerEvent`
 events through `AutomationEngine::fire()`. The engine matches active

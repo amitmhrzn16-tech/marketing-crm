@@ -53,7 +53,7 @@ class InstagramController extends Controller
 
         $rows = InstagramProfile::orderBy('kind')->orderBy('handle')->get();
         return response()->json([
-            'apify_configured' => (string) config('services.apify.token') !== '',
+            'apify_configured' => \App\Models\LeadSearchSetting::key() !== '',
             'own'         => $rows->firstWhere('kind', InstagramProfile::KIND_OWN),
             'competitors' => $rows->where('kind', InstagramProfile::KIND_COMPETITOR)->values(),
         ]);

@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MENU, menuFor, placeOf } from "../../src/lib/menu.js";
 import { sayFound, stateOf, stepOf, tenDigits } from "../../src/lib/vendors.js";
+import { monthly, runOf, scheduleOf } from "../../src/lib/search.js";
 
 test("every tab has a page, and every page that had a link still has one", () => {
   const app = readFileSync(new URL("../../src/App.jsx", import.meta.url), "utf8");
@@ -66,4 +67,16 @@ test("a vendor's figures: money only for whoever may see it, and late only when 
 test("the reading says what is wrong before it says when", () => {
   assert.match(readingOf({ figures_on: false, chats_on: false }, false)[1], /admin/);
   assert.equal(readingOf({ figures_on: true, figures_problem: "Accounting refused the key.", figures_read_at: "2026-12-26T00:00:00Z" }, true)[0], "warn");
+});
+
+test("lead search: off until all is set, and the month's most is counted from what is switched on", () => {
+  const d = { key_set: false, on: false, month_limit_usd: null, searches: [] };
+  assert.match(scheduleOf(d)[1], /key comes first/);
+  assert.match(scheduleOf({ ...d, key_set: true })[1], /most to spend/);
+  const searches = [{ on: true, every: "week", most_usd: 0.12, next_at: "2027-01-02T04:15:00Z" }, { on: false, every: "day", most_usd: 1, next_at: null }];
+  const ready = { ...d, key_set: true, month_limit_usd: 5, searches };
+  assert.equal(scheduleOf(ready)[1], "Off.");
+  assert.equal(scheduleOf({ ...ready, on: true })[0], "ok");
+  assert.equal(monthly(searches), 0.6);
+  assert.deepEqual(runOf({ status: "done", created_leads: 4, duplicate_leads: 2 }), ["ok", "4 new, 2 known already"]);
 });

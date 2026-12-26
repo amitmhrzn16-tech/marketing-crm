@@ -5,7 +5,6 @@ import { fmtNpr } from "../lib/money";
 import { StatusPill } from "./Clients.jsx";
 import PriorityPill from "../components/PriorityPill.jsx";
 import AddLeadDialog from "../components/AddLeadDialog.jsx";
-import AdminScraperDialog from "../components/AdminScraperDialog.jsx";
 import { AdminFieldOpsPanel } from "../components/FieldAnalytics.jsx";
 import BirthdayPanel from "../components/BirthdayPanel.jsx";
 
@@ -17,7 +16,6 @@ export default function AdminDashboard() {
   const [content, setContent]   = useState({ by_status: {}, by_approval: {}, by_user: [] });
   const [loading, setLoading] = useState(true);
   const [addingLead, setAddingLead]     = useState(false);
-  const [scraperOpen, setScraperOpen]   = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -178,9 +176,7 @@ export default function AdminDashboard() {
           <TileButton onClick={() => setAddingLead(true)}
             title="+ Add new lead"
             body="Manually add a lead with live duplicate check. Optionally also create as a client. Slack notified." />
-          <TileButton onClick={() => setScraperOpen(true)}
-            title="Run scraper"
-            body="Dispatch an Apify scrape for any platform. New unique leads land in /admin/leads and ping Slack." />
+          <TileLink to="/admin/lead-search"    title="Lead search"      body="Find shops that could become vendors, now or on a schedule." />
           <TileLink to="/admin/leads"          title="All leads"        body="Browse, filter, and convert leads." />
           <TileLink to="/admin/clients"        title="Clients"          body="B2B onboarding pipeline with KYC." />
           <TileLink to="/admin/users"          title="Users & permissions" body="Add team members, set permissions." />
@@ -196,9 +192,6 @@ export default function AdminDashboard() {
           onClose={() => setAddingLead(false)}
           onCreated={() => setAddingLead(false)}
         />
-      )}
-      {scraperOpen && (
-        <AdminScraperDialog onClose={() => setScraperOpen(false)} />
       )}
     </div>
   );

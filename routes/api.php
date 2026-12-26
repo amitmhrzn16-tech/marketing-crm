@@ -28,6 +28,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\PackrsCashoutWebhookController;
 use App\Http\Controllers\PartnerClientWebhookController;
+use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
@@ -123,6 +124,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get   ('/admin/email-templates/{template}/stats',       [EmailTemplateController::class, 'stats']);
         Route::post  ('/admin/email-templates/{template}/attachments', [EmailTemplateController::class, 'uploadAttachment']);
         Route::delete('/admin/email-templates/{template}/attachments/{attachment}', [EmailTemplateController::class, 'deleteAttachment']);
+
+        // Searches for shops through Apify: the key, the month's limit and the schedule.
+        Route::patch ('/admin/lead-search',              [LeadSearchController::class, 'settings']);
+        Route::put   ('/admin/lead-search/key',          [LeadSearchController::class, 'key']);
+        Route::delete('/admin/lead-search/key',          [LeadSearchController::class, 'forget']);
+        Route::post  ('/admin/lead-searches',            [LeadSearchController::class, 'store']);
+        Route::patch ('/admin/lead-searches/{search}',   [LeadSearchController::class, 'update']);
+        Route::delete('/admin/lead-searches/{search}',   [LeadSearchController::class, 'destroy']);
 
         Route::get   ('/admin/vendor-care',        [VendorCareController::class, 'current']);
         Route::patch ('/admin/vendor-care',        [VendorCareController::class, 'update']);
@@ -245,6 +254,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
             Route::post  ('/scrape',      [ScraperController::class, 'dispatch']);
             Route::get   ('/scrape/jobs', [ScraperController::class, 'jobs']);
+            Route::get   ('/lead-searches', [LeadSearchController::class, 'index']);
 
             Route::get   ('/automations/options', [AutomationController::class, 'options']);
             Route::get   ('/automations',         [AutomationController::class, 'index']);

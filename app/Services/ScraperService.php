@@ -5,56 +5,21 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\LeadStatus;
-use App\Jobs\ScrapeLeadsJob;
+use App\Models\Client;
 use App\Models\Lead;
-use App\Models\ScrapeJob;
+use App\Models\VendorFigure;
+use App\Support\PhoneNormalizer;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use InvalidArgumentException;
 
-/**
- * OpenClaw integration façade.
- *
- * Responsibilities:
- *  - Queue keyword-based scrape jobs for each platform.
- *  - Normalize & ingest scraper payloads into `leads` with a duplication guard.
- */
+/** Takes what a search or an ad form brought into `leads`, each shop once. */
 final class ScraperService
 {
     public const SOURCES = ['tiktok', 'instagram', 'facebook', 'maps', 'linkedin'];
 
     /**
-     * Dispatch a scrape request. The actual HTTP call to the scraper provider
-     * happens in the job so that it runs on the queue and can retry on failure.
-     */
-    public function dispatch(string $source, string $keyword, ?int $requestedBy = null, ?string $location = null): string
-    {
-        $source = strtolower($source);
-        if (!in_array($source, self::SOURCES, true)) {
-            throw new InvalidArgumentException("Unsupported scraper source: {$source}");
-        }
-
-        $jobId = (string) \Illuminate\Support\Str::uuid();
-
-        ScrapeJob::create([
-            'job_id'       => $jobId,
-            'source'       => $source,
-            'keyword'      => $keyword,
-            'location'     => $location,
-            'requested_by' => $requestedBy,
-            'status'       => ScrapeJob::STATUS_QUEUED,
-        ]);
-
-        ScrapeLeadsJob::dispatch($source, $keyword, $jobId, $requestedBy, $location)
-            ->onQueue('scrapers');
-
-        Log::info('scraper.dispatched', compact('source', 'keyword', 'location', 'jobId', 'requestedBy'));
-
-        return $jobId;
-    }
-
-    /**
-     * Called by the job with the normalized OpenClaw response.
+     * With $search nobody asked to hear from us: no automation starts, so nothing is
+     * sent, and a shop that is a vendor already is left out.
      *
      * @param array<int, array{
      *   name?:string|null,
@@ -66,15 +31,25 @@ final class ScraperService
      *
      * @return array{created:int, duplicates:int, skipped:int}
      */
-    public function ingest(string $source, string $keyword, array $records, ?string $location = null): array
+    public function ingest(string $source, string $keyword, array $records, ?string $location = null, bool $search = false): array
     {
         $created = $duplicates = $skipped = 0;
+        $vendors = $search ? Client::query()->whereNotNull('phone_normalized')->pluck('phone_normalized')->concat(VendorFigure::query()->whereNotNull('phone')->pluck('phone'))->flip() : collect();
 
         foreach ($records as $row) {
             $email  = $this->normalizeEmail($row['email'] ?? null);
             $phone  = $this->normalizePhone($row['phone'] ?? null);
             $handle = $row['source_handle'] ?? null;
             $name   = $row['name'] ?? null;
+
+            if ($search && ($mobile = PhoneNormalizer::canonical($phone)) !== null) {
+                if ($vendors->has($mobile)) {
+                    $duplicates++;
+                    continue;
+                }
+                // As sales types it, unless it was kept the long way before.
+                $phone = Lead::query()->whereIn('phone', [$mobile, '977'.$mobile, $phone])->value('phone') ?? $mobile;
+            }
 
             // Need *something* to identify the row. Even just a name or handle is fine —
             // some sources (Maps places without a phone, IG posts without bio contact)
@@ -114,7 +89,7 @@ final class ScraperService
             ];
 
             try {
-                DB::transaction(function () use ($key, $payload, &$created, &$duplicates) {
+                DB::transaction(function () use ($key, $payload, $search, &$created, &$duplicates) {
                     if ($key) {
                         $lead = Lead::query()->where($key)->lockForUpdate()->first();
                         if ($lead) {
@@ -138,7 +113,7 @@ final class ScraperService
                         }
                     }
 
-                    Lead::create($payload);
+                    $search ? Lead::withoutEvents(fn () => Lead::create($payload)) : Lead::create($payload);
                     $created++;
                 });
             } catch (\Throwable $e) {

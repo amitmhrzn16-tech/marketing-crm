@@ -25,6 +25,9 @@ Schedule::command('queue:work --queue=scrapers,default --stop-when-empty --max-t
 // Vendors an admin approved: hand them to accounting, and ask how far they are.
 Schedule::command('crm:follow-new-vendors')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
+// Searches for shops that could become vendors. Off until an admin sets a limit and switches it on; it messages nobody.
+Schedule::command('crm:search-leads')->everyMinute()->withoutOverlapping(10)->runInBackground();
+
 // Vendors' parcels, COD and chat problems, for Vendors > Parcels and COD. Off until an admin switches them on.
 Schedule::command('crm:read-vendor-care')->hourlyAt(20)->withoutOverlapping(50)->runInBackground();
 

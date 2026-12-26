@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Models\ScrapeJob;
+use App\Services\LeadSearches;
 use App\Services\ScraperService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class ScraperController extends Controller
 {
@@ -29,7 +31,7 @@ class ScraperController extends Controller
         return response()->json(['jobs' => $rows]);
     }
 
-    public function dispatch(Request $request, ScraperService $svc): JsonResponse
+    public function dispatch(Request $request, LeadSearches $searches): JsonResponse
     {
         if (!$request->user()->hasPermission('dispatch_scraper')) {
             abort(403, 'You do not have permission to dispatch scrapes.');
@@ -39,15 +41,16 @@ class ScraperController extends Controller
             'source'   => 'required|in:' . implode(',', ScraperService::SOURCES),
             'keyword'  => 'required|string|max:120',
             'location' => 'nullable|string|max:120',
+            'count'    => 'nullable|integer|min:1|max:'.LeadSearches::MOST,
         ]);
 
-        $jobId = $svc->dispatch(
-            $data['source'],
-            $data['keyword'],
-            $request->user()->id,
-            $data['location'] ?? null,
-        );
+        try {
+            $job = $searches->start($data['source'], $data['keyword'], $data['location'] ?? null, (int) ($data['count'] ?? 20), $request->user()->id);
+        } catch (RuntimeException $e) {
+            abort(422, $e->getMessage());
+        }
+        abort_if($job->status === ScrapeJob::STATUS_FAILED, 422, (string) $job->error);
 
-        return response()->json(['job_id' => $jobId, 'status' => 'queued'], 202);
+        return response()->json(['job_id' => $job->job_id, 'status' => $job->status], 202);
     }
 }

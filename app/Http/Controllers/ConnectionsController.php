@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\LeadSearchSetting;
 use App\Services\NewVendors;
 use Illuminate\Http\JsonResponse;
 
@@ -24,8 +25,7 @@ class ConnectionsController extends Controller
                 ['name' => 'Facebook and Instagram ads', 'what' => 'A filled lead form becomes a lead.', 'set' => $set('meta_lead_ads.verify_token', 'meta_lead_ads.app_secret')],
                 ['name' => 'TikTok ads', 'what' => 'A filled lead form becomes a lead.', 'set' => $set('tiktok_lead_ads.app_secret')],
                 ['name' => 'Google ads', 'what' => 'A filled lead form becomes a lead.', 'set' => $set('google_lead_ads.key')],
-                ['name' => 'Lead search', 'what' => 'Finds shops on Instagram, TikTok and Maps.',
-                    'set' => config('services.scraper.provider') === 'apify' ? $set('apify.token') : $set('openclaw.base_url', 'openclaw.api_key')],
+                ['name' => 'Lead search', 'what' => 'Finds shops on Google Maps and Instagram through Apify. Its key goes in under Leads, Lead search.', 'set' => LeadSearchSetting::key() !== ''],
             ],
         ]);
     }

@@ -93,12 +93,9 @@ return [
         'api_key'  => env('OPENCLAW_API_KEY'),
     ],
 
-    // Which scraper backend ScrapeLeadsJob uses. 'apify' or 'openclaw'.
-    'scraper' => [
-        'provider' => env('SCRAPER_PROVIDER', 'openclaw'),
-    ],
-
     'apify' => [
+        'url' => env('APIFY_URL', 'https://api.apify.com/v2'),
+        // Used until an admin enters a key under Leads, Lead search.
         'token' => env('APIFY_TOKEN'),
         // Per-source actor IDs. Override via env if you swap actors.
         'actors' => [
