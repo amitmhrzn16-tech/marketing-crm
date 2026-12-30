@@ -127,3 +127,15 @@ test("COD days read in the week's order", () => {
   assert.equal(daysWords(["Wednesday", "Sunday"]), "Sunday and Wednesday");
   assert.equal(daysWords([]), "");
 });
+
+test("the server's own timer runs every check of ours that is due each minute, and each can be isolated", () => {
+  const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  const timer = read("scripts/timer.sh");
+  const due = [...read("routes/console.php").matchAll(/Schedule::command\('(crm:[\w-]+)'\)->everyMinute\(\)/g)].map((m) => m[1]);
+  assert.ok(due.length >= 5);
+  for (const name of due) {
+    assert.ok(timer.includes(`artisan ${name} --isolated `), `${name} is not in scripts/timer.sh`);
+    const file = name.slice(4).split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
+    assert.match(read(`app/Console/Commands/${file}.php`), /implements Isolatable/, `${name} refuses --isolated`);
+  }
+});

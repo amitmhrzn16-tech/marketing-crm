@@ -6,9 +6,10 @@ namespace App\Console\Commands;
 
 use App\Services\LeadSites;
 use Illuminate\Console\Command;
+use Illuminate\Contracts\Console\Isolatable;
 
 /** Read the shops' own websites that somebody asked to read. */
-class ReadShopSites extends Command
+class ReadShopSites extends Command implements Isolatable
 {
     protected $signature = 'crm:read-shop-sites';
 
