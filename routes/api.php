@@ -280,6 +280,7 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/visits/{visit}/photos/{photo}', [ClientVisitController::class, 'deletePhoto']);
 
             Route::post  ('/scrape',      [ScraperController::class, 'dispatch']);
+            Route::post  ('/scrape/sites', [ScraperController::class, 'sites'])->middleware('throttle:20,1');
             Route::get   ('/scrape/jobs', [ScraperController::class, 'jobs']);
             Route::get   ('/lead-searches', [LeadSearchController::class, 'index']);
 

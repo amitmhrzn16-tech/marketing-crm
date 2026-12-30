@@ -48,7 +48,7 @@ class LeadSearches
     }
 
     /** @throws RuntimeException with the sentence to show */
-    public function start(string $source, string $keyword, ?string $location, int $count, ?int $by = null, ?LeadSearch $search = null): ScrapeJob
+    public function start(string $source, string $keyword, ?string $location, int $count, ?int $by = null, ?LeadSearch $search = null, array $wants = []): ScrapeJob
     {
         if (LeadSearchSetting::key() === '') {
             throw new RuntimeException("Apify's key is not set. An admin enters it on this page.");
@@ -61,13 +61,13 @@ class LeadSearches
         $most = self::most($source, $count);
 
         // One at a time, or two could both fit under the limit and not together.
-        $job = Cache::lock('lead-search', 30)->block(10, function () use ($source, $keyword, $location, $count, $by, $search, $most, $limit) {
+        $job = Cache::lock('lead-search', 30)->block(10, function () use ($source, $keyword, $location, $count, $by, $search, $wants, $most, $limit) {
             if (round(self::spent() + $most, 4) > $limit) {
                 throw new RuntimeException(sprintf('This search could cost $%.2f, and only $%.2f of the month\'s $%.2f is left.', $most, max(0, $limit - self::spent()), $limit));
             }
 
             return ScrapeJob::create(['job_id' => (string) Str::uuid(), 'source' => $source, 'keyword' => $keyword, 'location' => $location, 'count' => $count, 'requested_by' => $by,
-                'lead_search_id' => $search?->id, 'max_usd' => $most, 'status' => ScrapeJob::STATUS_RUNNING, 'started_at' => now()]);
+                'lead_search_id' => $search?->id, 'wants' => $wants ?: null, 'max_usd' => $most, 'status' => ScrapeJob::STATUS_RUNNING, 'started_at' => now()]);
         });
 
         try {
@@ -90,7 +90,7 @@ class LeadSearches
         foreach (LeadSearch::query()->where('on', true)->where('next_at', '<=', now())->orderBy('next_at')->get() as $search) {
             $search->update(['next_at' => $search->after(now())]);
             try {
-                $this->start($search->source, $search->keyword, $search->location, $search->count, null, $search);
+                $this->start($search->source, $search->keyword, $search->location, $search->count, null, $search, (array) $search->wants);
             } catch (RuntimeException $e) {
                 ScrapeJob::create(['job_id' => (string) Str::uuid(), 'source' => $search->source, 'keyword' => $search->keyword, 'location' => $search->location, 'count' => $search->count,
                     'lead_search_id' => $search->id, 'max_usd' => 0, 'spent_usd' => 0, 'status' => ScrapeJob::STATUS_FAILED, 'started_at' => now(), 'finished_at' => now(), 'error' => $e->getMessage()]);
@@ -128,7 +128,7 @@ class LeadSearches
                 return;
             }
             // Also from a run that stopped at its limit: what it found is paid for.
-            $found = $this->scraper->ingest($job->source, $job->keyword, $this->apify->found($job->source, $run['dataset'], (int) $job->count), $job->location, search: true);
+            $found = $this->scraper->ingest($job->source, $job->keyword, $this->apify->found($job->source, $run['dataset'], (int) $job->count), $job->location, search: true, wants: (array) $job->wants);
             $bad = ! $run['well'] && $found['created'] + $found['duplicates'] === 0;
             $job->update(['status' => $bad ? ScrapeJob::STATUS_FAILED : ScrapeJob::STATUS_DONE, 'finished_at' => now(), 'spent_usd' => $run['usd'], 'error' => $bad ? 'Apify stopped the search and found nothing.' : null,
                 'created_leads' => $found['created'], 'duplicate_leads' => $found['duplicates'], 'skipped_leads' => $found['skipped']]);

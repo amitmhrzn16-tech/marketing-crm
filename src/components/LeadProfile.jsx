@@ -1,3 +1,4 @@
+import { siteFactsOf } from "../lib/search.js";
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
@@ -375,6 +376,15 @@ function ScrapedSummary({ lead }) {
           </Field>
         )}
       </div>
+
+      {siteFactsOf(lead.site_facts).length > 0 && (
+        <div>
+          <div className="text-[11px] font-medium uppercase tracking-wide text-slate-500 dark:text-slate-500">Read on its website</div>
+          <div className="mt-1 grid gap-x-6 gap-y-2 text-sm md:grid-cols-2">
+            {siteFactsOf(lead.site_facts).map(([label, words]) => <Field key={label} label={label}><span className="break-words text-slate-700 dark:text-slate-300">{words}</span></Field>)}
+          </div>
+        </div>
+      )}
 
       {lead.bio && (
         <div>

@@ -17,7 +17,7 @@ class LeadSearch extends Model
 
     protected $guarded = ['id'];
 
-    protected $casts = ['on' => 'boolean', 'next_at' => 'datetime', 'count' => 'integer'];
+    protected $casts = ['on' => 'boolean', 'next_at' => 'datetime', 'count' => 'integer', 'wants' => 'array'];
 
     /** The next morning it comes round, at 10 in Nepal. */
     public function after(Carbon $now): Carbon

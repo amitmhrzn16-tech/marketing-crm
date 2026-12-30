@@ -17,7 +17,7 @@ class ScrapeJob extends Model
         'job_id', 'source', 'keyword', 'location', 'requested_by',
         'status', 'started_at', 'finished_at',
         'created_leads', 'duplicate_leads', 'skipped_leads', 'error',
-        'lead_search_id', 'run_id', 'count', 'max_usd', 'spent_usd',
+        'lead_search_id', 'run_id', 'count', 'max_usd', 'spent_usd', 'wants',
     ];
 
     protected $casts = [
@@ -27,6 +27,7 @@ class ScrapeJob extends Model
         'duplicate_leads'=> 'int',
         'skipped_leads'  => 'int',
         'max_usd'        => 'float',
+        'wants'          => 'array',
         'spent_usd'      => 'float',
     ];
 

@@ -242,6 +242,7 @@ final class ApifyService
                 'phone'         => $item['phone'] ?? ($item['phoneUnformatted'] ?? null),
                 'source_handle' => $item['url'] ?? ($item['placeId'] ?? null),
                 'profile_url'   => $item['url'] ?? null,
+                'bio_link'      => $item['website'] ?? null,
                 'location_label'=> $item['address'] ?? null,
                 'city'          => $item['city']        ?? null,
                 'country'       => $item['countryCode'] ?? null,

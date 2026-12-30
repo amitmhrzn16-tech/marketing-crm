@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Lead;
 use App\Models\LeadSearch;
 use App\Models\LeadSearchSetting;
 use App\Models\ScrapeJob;
 use App\Services\ApifyRefused;
 use App\Services\ApifyService;
 use App\Services\LeadSearches;
+use App\Services\LeadSites;
 use App\Services\ScraperService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,9 +28,11 @@ class LeadSearchController extends Controller
         return response()->json([
             'key_set' => LeadSearchSetting::key() !== '',
             'on' => $s->on, 'month_limit_usd' => $s->month_limit_usd, 'spent_usd' => LeadSearches::spent(),
-            'searches' => LeadSearch::query()->orderBy('id')->get()->map(fn (LeadSearch $x) => $x->only(['id', 'source', 'keyword', 'location', 'count', 'every', 'on', 'next_at']) + ['most_usd' => LeadSearches::most($x->source, $x->count)]),
+            'searches' => LeadSearch::query()->orderBy('id')->get()->map(fn (LeadSearch $x) => $x->only(['id', 'source', 'keyword', 'location', 'count', 'every', 'on', 'next_at', 'wants']) + ['most_usd' => LeadSearches::most($x->source, $x->count)]),
             'runs' => ScrapeJob::query()->latest('id')->limit(20)->get(['job_id', 'source', 'keyword', 'location', 'status', 'started_at', 'finished_at', 'created_leads', 'duplicate_leads', 'skipped_leads', 'error', 'lead_search_id', 'spent_usd', 'max_usd', 'created_at']),
             'most_usd' => collect(ScraperService::SOURCES)->mapWithKeys(fn ($x) => [$x => collect([10, 20, 50, 100])->mapWithKeys(fn ($n) => [$n => LeadSearches::most($x, $n)])]),
+            'wants' => LeadSites::WANTS,
+            'sites' => ['waiting' => Lead::query()->whereNotNull('site_asked_at')->whereNull('site_read_at')->count(), 'read' => Lead::query()->whereNotNull('site_read_at')->count(), 'unasked' => LeadSites::unasked()->count()],
             'may_search' => $request->user()->hasPermission('dispatch_scraper'),
         ]);
     }
@@ -114,6 +118,6 @@ class LeadSearchController extends Controller
         $r = $new ? 'required' : 'sometimes';
 
         return ['source' => [$r, Rule::in(LeadSearch::SOURCES)], 'keyword' => [$r, 'string', 'max:120'], 'location' => [$r, 'string', 'max:120'],
-            'count' => [$r, 'integer', 'min:1', 'max:'.LeadSearches::MOST], 'every' => [$r, Rule::in(LeadSearch::EVERY)], 'on' => ['sometimes', 'boolean']];
+            'count' => [$r, 'integer', 'min:1', 'max:'.LeadSearches::MOST], 'every' => [$r, Rule::in(LeadSearch::EVERY)], 'on' => ['sometimes', 'boolean'], 'wants' => ['sometimes', 'array'], 'wants.*' => [Rule::in(LeadSites::WANTS)]];
     }
 }

@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { MENU, menuFor, placeOf } from "../../src/lib/menu.js";
 import { daysWords, kycOf, sayFound, stateOf, stepOf, tenDigits } from "../../src/lib/vendors.js";
-import { monthly, runOf, scheduleOf } from "../../src/lib/search.js";
+import { monthly, runOf, scheduleOf, siteFactsOf, sitesOf } from "../../src/lib/search.js";
 
 test("every tab has a page, and every page that had a link still has one", () => {
   const app = readFileSync(new URL("../../src/App.jsx", import.meta.url), "utf8");
@@ -67,6 +67,13 @@ test("a vendor's figures: money only for whoever may see it, and late only when 
 test("the reading says what is wrong before it says when", () => {
   assert.match(readingOf({ figures_on: false, chats_on: false }, false)[1], /admin/);
   assert.equal(readingOf({ figures_on: true, figures_problem: "Accounting refused the key.", figures_read_at: "2026-12-26T00:00:00Z" }, true)[0], "warn");
+});
+
+test("what a website said: only what was asked, and what wasn't found is said", () => {
+  assert.deepEqual(siteFactsOf(null), []);
+  assert.deepEqual(siteFactsOf({ trouble: "The site did not open." }), [["Website", "The site did not open."]]);
+  assert.deepEqual(siteFactsOf({ read: ["phone", "cod", "courier"], phone: "9800000041", already: "vendor", cod: "limited" }), [["Phone", "9800000041, a vendor already"], ["Cash on delivery", "In some places"], ["Courier named", "Not found"]]);
+  assert.deepEqual(sitesOf({ waiting: 3, read: 2 }), ["run", "Reading. 3 waiting, 2 done."]);
 });
 
 test("lead search: off until all is set, and the month's most is counted from what is switched on", () => {

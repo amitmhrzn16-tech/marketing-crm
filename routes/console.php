@@ -28,6 +28,9 @@ Schedule::command('crm:follow-new-vendors')->everyMinute()->withoutOverlapping(1
 // Searches for shops that could become vendors. Off until an admin sets a limit and switches it on; it messages nobody.
 Schedule::command('crm:search-leads')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
+// Shops' own websites that somebody asked to read, on Lead search. No cost, and nobody is messaged.
+Schedule::command('crm:read-shop-sites')->everyMinute()->withoutOverlapping(10)->runInBackground();
+
 // How well new and changed leads suit a courier. Nothing is sent and nothing is paid.
 Schedule::command('crm:score-leads')->everyMinute()->withoutOverlapping(10)->runInBackground();
 

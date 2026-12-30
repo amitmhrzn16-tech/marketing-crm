@@ -29,9 +29,11 @@ final class ScraperService
      *   raw?:array|null
      * }> $records
      *
+     * With $wants, a new shop's own website is read afterwards for those things.
+     *
      * @return array{created:int, duplicates:int, skipped:int}
      */
-    public function ingest(string $source, string $keyword, array $records, ?string $location = null, bool $search = false): array
+    public function ingest(string $source, string $keyword, array $records, ?string $location = null, bool $search = false, array $wants = []): array
     {
         $created = $duplicates = $skipped = 0;
         $vendors = $search ? Client::query()->whereNotNull('phone_normalized')->pluck('phone_normalized')->concat(VendorFigure::query()->whereNotNull('phone')->pluck('phone'))->flip() : collect();
@@ -89,7 +91,7 @@ final class ScraperService
             ];
 
             try {
-                DB::transaction(function () use ($key, $payload, $search, &$created, &$duplicates) {
+                DB::transaction(function () use ($key, $payload, $search, $wants, &$created, &$duplicates) {
                     if ($key) {
                         $lead = Lead::query()->where($key)->lockForUpdate()->first();
                         if ($lead) {
@@ -113,7 +115,10 @@ final class ScraperService
                         }
                     }
 
-                    $search ? Lead::withoutEvents(fn () => Lead::create($payload)) : Lead::create($payload);
+                    $lead = $search ? Lead::withoutEvents(fn () => Lead::create($payload)) : Lead::create($payload);
+                    if ($wants !== [] && LeadSites::host($payload['bio_link']) !== null) {
+                        Lead::withoutEvents(fn () => $lead->forceFill(['site_wants' => $wants, 'site_asked_at' => now()])->save());
+                    }
                     $created++;
                 });
             } catch (\Throwable $e) {

@@ -28,20 +28,14 @@ final class LeadFit
     {
         $raw = (array) $lead->raw_scraped_payload;
         $bio = (string) $lead->bio;
+        $site = (array) $lead->site_facts;
         $delivery = $this->text($raw['delivery'] ?? null) ?: $bio;
         $goods = $this->text($raw['category'] ?? $raw['businessCategoryName'] ?? $raw['categoryName'] ?? null) ?: trim($lead->name.' '.$lead->scrape_keyword);
-        $cod = in_array($raw['cod'] ?? null, ['yes', 'limited', 'no'], true) ? $raw['cod'] : match (true) {
-            preg_match(self::NO_COD, $bio) === 1 => 'no',
-            preg_match('/cash on delivery|\bcod\b/i', $bio) === 1 => 'yes',
-            default => null,
-        };
+        $cod = in_array($raw['cod'] ?? null, ['yes', 'limited', 'no'], true) ? $raw['cod'] : (self::cod($bio) ?? $site['cod'] ?? null);
         $followers = $this->number($raw['followers'] ?? $raw['followersCount'] ?? $raw['authorMeta']['fans'] ?? null);
-        $products = $this->number($raw['products'] ?? null);
-        $reach = match (true) {
-            preg_match(self::WIDE, $delivery) === 1 => 'nepal',
-            preg_match('/deliver|courier|ship/i', $delivery) === 1 => 'some',
-            default => null,
-        };
+        $products = $this->number($raw['products'] ?? $site['products'] ?? null);
+        $reach = self::reach($delivery);
+        $reach = $reach === 'nepal' ? $reach : ($site['delivery'] ?? $reach);
         $phone = filled($lead->phone);
 
         $points = [
@@ -61,6 +55,25 @@ final class LeadFit
             'points' => $points, 'delivery' => $reach, 'cod' => $cod, 'followers' => $followers ?: null, 'products' => $products ?: null,
             'known' => (int) ($reach !== null) + (int) ($cod !== null) + (int) ($followers || $products) + (int) $phone,
         ]];
+    }
+
+    /** A whole site that says both usually means: not everywhere. */
+    public static function cod(string $text, bool $site = false): ?string
+    {
+        return match (true) {
+            preg_match(self::NO_COD, $text) === 1 => $site ? 'limited' : 'no',
+            preg_match('/cash on delivery|\bcod\b/i', $text) === 1 => 'yes',
+            default => null,
+        };
+    }
+
+    public static function reach(string $text): ?string
+    {
+        return match (true) {
+            preg_match(self::WIDE, $text) === 1 => 'nepal',
+            preg_match('/deliver|courier|ship/i', $text) === 1 => 'some',
+            default => null,
+        };
     }
 
     /** Leads that are new or changed since they were scored. No events: a score starts no automation. */
