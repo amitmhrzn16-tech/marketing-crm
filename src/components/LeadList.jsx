@@ -27,12 +27,13 @@ export default function LeadList() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo]     = useState("");
   const [q, setQ]             = useState("");
+  const [sort, setSort]       = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
   const [showImport, setShowImport] = useState(false);
 
   // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q]);
+  useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q, sort]);
 
   useEffect(() => {
     api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
@@ -42,7 +43,7 @@ export default function LeadList() {
     const id = setTimeout(load, 200);
     return () => clearTimeout(id);
     // eslint-disable-next-line
-  }, [status, source, createdBy, dateFrom, dateTo, q, page]);
+  }, [status, source, createdBy, dateFrom, dateTo, q, sort, page]);
 
   async function load() {
     setLoading(true); setError("");
@@ -56,6 +57,7 @@ export default function LeadList() {
       if (dateFrom)  params.set("date_from", dateFrom);
       if (dateTo)    params.set("date_to", dateTo);
       if (q)         params.set("q", q);
+      if (sort)      params.set("sort", sort);
       const res = await api.get(`/leads?${params}`);
       setRows(res.data ?? []);
       setMeta({
@@ -136,6 +138,16 @@ export default function LeadList() {
             {users.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}
           </select>
         </Field>
+        <Field label="Order">
+          <select
+            value={sort}
+            onChange={(e) => setSort(e.target.value)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="">Newest first</option>
+            <option value="fit">Best fit first</option>
+          </select>
+        </Field>
         <Field label="From">
           <input
             type="date"
@@ -170,7 +182,7 @@ export default function LeadList() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
-              <Th>Name</Th><Th>Status</Th><Th>Platform</Th><Th>Created by</Th><Th>Created</Th><Th>Parcels</Th><Th>Revenue</Th><Th>Margin</Th><Th></Th>
+              <Th>Name</Th><Th>Fit</Th><Th>Status</Th><Th>Platform</Th><Th>Created by</Th><Th>Created</Th><Th>Parcels</Th><Th>Revenue</Th><Th>Margin</Th><Th></Th>
             </tr>
           </thead>
           <tbody>
@@ -184,6 +196,7 @@ export default function LeadList() {
                     <div className="font-medium text-slate-900 dark:text-slate-100">{l.name}</div>
                     <div className="text-xs text-slate-500 dark:text-slate-500">{l.email ?? l.phone ?? "—"}</div>
                   </Td>
+                  <Td><Fit score={l.fit_score} known={l.fit_facts?.known} /></Td>
                   <Td><StatusPill value={l.status} /></Td>
                   <Td className="capitalize text-slate-600 dark:text-slate-400">{l.source ?? "—"}</Td>
                   <Td className="whitespace-nowrap text-slate-600 dark:text-slate-400">{l.creator?.name ?? "—"}</Td>
@@ -202,7 +215,7 @@ export default function LeadList() {
               );
             })}
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={9} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
+              <tr><td colSpan={10} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
                 {hasFilters ? "No leads match these filters." : "No leads yet."}
               </td></tr>
             )}
@@ -261,6 +274,15 @@ function Field({ label, children }) {
 
 function Th({ children }) { return <th className="px-4 py-2 text-left font-medium">{children}</th>; }
 function Td({ children, className = "" }) { return <td className={`px-4 py-3 text-slate-900 dark:text-slate-100 ${className}`}>{children}</td>; }
+
+function Fit({ score, known }) {
+  if (score == null) return <span className="text-slate-400">—</span>;
+  return (
+    <span className="whitespace-nowrap" title={`${known ?? 0} of 4 things known: delivery, COD, size, phone`}>
+      <strong>{score}</strong> <span className="text-xs text-slate-500">{known ?? 0}/4 known</span>
+    </span>
+  );
+}
 
 function StatusPill({ value }) {
   const colors = {

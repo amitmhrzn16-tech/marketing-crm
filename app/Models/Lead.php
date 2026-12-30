@@ -29,6 +29,8 @@ class Lead extends Model
         'status'                => LeadStatus::class,
         'parcel_sync_mode'      => ParcelSyncMode::class,
         'raw_scraped_payload'   => 'array',
+        'fit_facts'             => 'array',
+        'fit_at'                => 'datetime',
         'total_parcels'         => 'integer',
         'revenue_earned'        => 'decimal:2',
         'retention_cost'        => 'decimal:2',

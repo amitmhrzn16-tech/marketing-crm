@@ -5,6 +5,7 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr]   = useState("");
   const [res, setRes]   = useState(null);
+  const [found, setFound] = useState(true);
 
   async function submit(e) {
     e.preventDefault();
@@ -14,6 +15,7 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
     try {
       const fd = new FormData();
       fd.append("file", f);
+      if (found) fd.append("found", "1");
       const token = localStorage.getItem("crm_token");
       const r = await fetch("/api/leads/import", {
         method: "POST",
@@ -81,11 +83,19 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
           className="block w-full text-sm text-slate-700 file:mr-3 file:rounded-md file:border-0 file:bg-brand-600 file:px-4 file:py-2 file:text-sm file:font-medium file:text-white hover:file:bg-brand-500 dark:text-slate-300"
         />
 
+        <label className="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300">
+          <input type="checkbox" checked={found} onChange={(e) => setFound(e.target.checked)} className="mt-1" />
+          <span>
+            We found these shops; they did not contact us.
+            <span className="block text-xs text-slate-500">No automatic message is sent, vendors are left out, and a phone number is not needed.</span>
+          </span>
+        </label>
+
         {err && <p className="text-sm text-rose-600 dark:text-rose-400">{err}</p>}
 
         {res && (
           <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-700/40 dark:bg-emerald-900/20 dark:text-emerald-200">
-            <div><strong>{res.created}</strong> created · <strong>{res.updated}</strong> updated · <strong>{res.skipped}</strong> skipped · {res.total_rows} rows total</div>
+            <div><strong>{res.created}</strong> created · {res.already != null ? <><strong>{res.already}</strong> already here</> : <><strong>{res.updated}</strong> updated</>} · <strong>{res.skipped}</strong> skipped · {res.total_rows} rows total</div>
             {res.errors?.length > 0 && (
               <div className="mt-1 text-xs">
                 <div className="font-medium">First errors:</div>

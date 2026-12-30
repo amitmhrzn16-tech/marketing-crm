@@ -28,6 +28,9 @@ Schedule::command('crm:follow-new-vendors')->everyMinute()->withoutOverlapping(1
 // Searches for shops that could become vendors. Off until an admin sets a limit and switches it on; it messages nobody.
 Schedule::command('crm:search-leads')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
+// How well new and changed leads suit a courier. Nothing is sent and nothing is paid.
+Schedule::command('crm:score-leads')->everyMinute()->withoutOverlapping(10)->runInBackground();
+
 // Vendors' parcels, COD and chat problems, for Vendors > Parcels and COD. Off until an admin switches them on.
 Schedule::command('crm:read-vendor-care')->hourlyAt(20)->withoutOverlapping(50)->runInBackground();
 

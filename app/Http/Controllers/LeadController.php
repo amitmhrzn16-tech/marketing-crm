@@ -17,6 +17,8 @@ use App\Services\LogisticsService;
 use App\Services\NewVendors;
 use App\Services\SlackNotifier;
 use App\Services\WhatsAppService;
+use App\Services\LeadFit;
+use App\Services\ScraperService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -42,6 +44,7 @@ class LeadController extends Controller
                     ->orWhere('city', 'like', "%{$s}%")
                     ->orWhere('country', 'like', "%{$s}%"))
             )
+            ->when($request->string('sort')->toString() === 'fit', fn ($q) => $q->orderByRaw('fit_score is null')->orderByDesc('fit_score'))
             ->with(['owner:id,name,avatar_url', 'creator:id,name,avatar_url'])
             ->latest()
             ->paginate($perPage);
@@ -262,10 +265,15 @@ class LeadController extends Controller
      *   source, source_handle, profile_url, status, notes,
      *   city, country, location_label, scrape_keyword.
      * Duplicates by email (when present), otherwise phone — updated instead of inserted.
+     *
+     * With `found` the shops never contacted us: they are taken in like a lead search, so no
+     * automation starts and vendors are left out. A phone is not needed, and followers,
+     * products, cod, delivery and category are read for the score.
      */
     public function import(Request $request): JsonResponse
     {
         $request->validate([
+            'found' => 'sometimes|boolean',
             'file' => 'required|file|mimes:csv,txt,xlsx,xls|max:10240',
         ]);
 
@@ -276,6 +284,10 @@ class LeadController extends Controller
 
         $headers = array_map(fn ($h) => strtolower(trim((string) $h)), $rows[0]);
         array_shift($rows);
+
+        if ($request->boolean('found')) {
+            return $this->importFound($headers, $rows);
+        }
 
         $allowed = [
             'name', 'email', 'phone',
@@ -341,6 +353,33 @@ class LeadController extends Controller
             'errors'     => array_slice($errors, 0, 20),
             'total_rows' => count($rows),
         ]);
+    }
+
+    /** Shops that somebody found, not people who wrote to us. */
+    private function importFound(array $headers, array $rows): JsonResponse
+    {
+        $bySource = [];
+        foreach ($rows as $row) {
+            $x = [];
+            foreach ($headers as $i => $h) {
+                $v = trim((string) ($row[$i] ?? ''));
+                $x[$h] = $v === '' ? null : $v;
+            }
+            $bySource[strtolower($x['source'] ?? 'import')][$x['scrape_keyword'] ?? 'import'][] = array_intersect_key($x, array_flip(['name', 'email', 'phone', 'source_handle', 'profile_url', 'bio', 'bio_link', 'location_label', 'city', 'country']))
+                + ['raw' => array_filter(array_intersect_key($x, array_flip(['followers', 'products', 'cod', 'delivery', 'category', 'evidence', 'evidence_url'])), fn ($v) => $v !== null)];
+        }
+
+        $sum = ['created' => 0, 'duplicates' => 0, 'skipped' => 0];
+        foreach ($bySource as $source => $byKeyword) {
+            foreach ($byKeyword as $keyword => $records) {
+                foreach (app(ScraperService::class)->ingest((string) $source, (string) $keyword, $records, search: true) as $k => $n) {
+                    $sum[$k] += $n;
+                }
+            }
+        }
+        app(LeadFit::class)->scoreDue();
+
+        return response()->json(['created' => $sum['created'], 'updated' => 0, 'already' => $sum['duplicates'], 'skipped' => $sum['skipped'], 'errors' => [], 'total_rows' => count($rows)]);
     }
 
     /**
