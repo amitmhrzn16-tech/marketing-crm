@@ -8,9 +8,11 @@ use App\Enums\UserRole;
 use App\Http\Middleware\KnowVideoMaker;
 use App\Models\ContentSchedule;
 use App\Models\Link;
+use App\Models\StudioTask;
 use App\Models\User;
 use App\Models\Video;
 use App\Models\VideoNote;
+use App\Support\Pieces;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +32,7 @@ class VideoController extends Controller
 
         return response()->json([
             'maker' => ['set' => (string) $link->setting('key_hash') !== '', 'seen_at' => $link->checked_at?->toIso8601String(), 'can' => $link->setting('can')],
-            'videos' => Video::query()->with(['asker:id,name', 'checker:id,name', 'notes.writer:id,name'])
+            'videos' => Video::query()->with(['asker:id,name', 'checker:id,name', 'notes.writer:id,name', 'tasks'])
                 ->when(! $this->isAdmin($user), fn ($q) => $q->where('asked_by', $user->id))
                 ->latest('id')->limit(100)->get()->map(fn (Video $v) => $this->one($v)),
         ]);
@@ -45,6 +47,9 @@ class VideoController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        if ($request->input('kind') === Video::REDESIGN) {
+            return $this->storeOwn($request);
+        }
         $asked = $request->validate([
             'title' => ['required', 'string', 'max:120'],
             'kind' => ['required', Rule::in(Video::KINDS)],
@@ -53,10 +58,67 @@ class VideoController extends Controller
             'language' => ['required', Rule::in(Video::LANGUAGES)],
             'seconds' => ['required', 'integer', Rule::in(Video::SECONDS)],
             'idea' => ['required', 'string', 'max:5000'],
-        ]);
+        ] + Video::settingRules('film'));
         $video = Video::create($asked + ['asked_by' => $request->user()->id, 'state' => 'waiting']);
 
         return response()->json($this->one($video->refresh()), 201);
+    }
+
+    /** Somebody's own video: it comes in pieces, and then waits for the studio computer. */
+    private function storeOwn(Request $request): JsonResponse
+    {
+        $asked = $request->validate([
+            'title' => ['required', 'string', 'max:120'],
+            'language' => ['required', Rule::in(['ne', 'en'])],
+            'seconds' => ['required', 'integer', 'between:1,'.Video::MOST_SECONDS],
+            'idea' => ['nullable', 'string', 'max:2000'],
+            'file' => ['required', 'array:name,size'],
+            'file.name' => ['required', 'string', 'max:200', 'regex:/\.('.implode('|', StudioTask::FILES).')$/i'],
+            'file.size' => ['required', 'integer', 'min:1', 'max:'.StudioTask::MOST_BYTES],
+        ] + Video::settingRules(Video::REDESIGN), ['file.name.regex' => 'Choose an MP4, MOV, WebM or MKV video.', 'file.size.max' => 'The video is larger than 300 MB. Choose a smaller one.', 'seconds.between' => 'Choose a video of up to 3 minutes.']);
+        Pieces::mustFit($asked['file']['size']);
+        $video = Video::create(['idea' => $asked['idea'] ?? ''] + $asked + ['kind' => Video::REDESIGN, 'look' => Video::OWN, 'voice' => Video::OWN, 'asked_by' => $request->user()->id, 'state' => 'uploading']);
+
+        return response()->json($this->one($video->refresh()), 201);
+    }
+
+    /** POST /videos/{video}/upload?at=N, the bytes as the body. */
+    public function upload(Request $request, Video $video): JsonResponse
+    {
+        abort_unless($video->asked_by === $request->user()->id, 403, 'This is somebody else\'s video.');
+        abort_if($video->state !== 'uploading', 409, 'This video is here already.');
+        $have = Pieces::add($request, $video->sourcePath(), $video->file['size']);
+        if (! is_int($have)) {
+            return $have;
+        }
+        if ($have === $video->file['size']) {
+            if (! Pieces::isVideo($video->sourcePath())) {
+                $video->dropFiles();
+                $video->delete();
+                abort(422, 'This file is not a video.');
+            }
+            $video->update(['state' => 'waiting']);
+        }
+
+        return response()->json(['have' => $have]);
+    }
+
+    /** Which thumbnail goes with the video. */
+    public function chooseCover(Request $request, Video $video): JsonResponse
+    {
+        $this->mine($request, $video);
+        $id = $request->validate(['id' => ['required', 'string']])['id'];
+        abort_unless(in_array($id, array_column($video->covers ?? [], 'id'), true), 404, 'This thumbnail is not here any more.');
+        $video->update(['cover' => $id]);
+
+        return response()->json($this->one($video));
+    }
+
+    public function coverFile(Video $video, string $cover): BinaryFileResponse
+    {
+        abort_unless(in_array($cover, array_column($video->covers ?? [], 'id'), true) && Storage::disk(Video::DISK)->exists($video->coverPath($cover)), 404);
+
+        return response()->file(Storage::disk(Video::DISK)->path($video->coverPath($cover)), ['Content-Type' => 'image/jpeg', 'Cache-Control' => 'private, max-age=7200', 'X-Content-Type-Options' => 'nosniff']);
     }
 
     public function approve(Request $request, Video $video): JsonResponse
@@ -109,12 +171,14 @@ class VideoController extends Controller
     public function change(Request $request, Video $video): JsonResponse
     {
         $this->mine($request, $video);
-        $wish = $request->validate(['wish' => ['nullable', 'string', 'max:2000']])['wish'] ?? '';
+        $said = $request->validate(['wish' => ['nullable', 'string', 'max:2000']] + Video::settingRules($video->kind));
+        $wish = $said['wish'] ?? '';
+        $settings = isset($said['settings']) ? [...($video->settings ?? []), ...$said['settings']] : $video->settings;
         abort_if($video->state === 'approved' && ! $this->isAdmin($request->user()), 403, 'An approved video is changed by an admin.');
         abort_unless(in_array($video->state, ['ready', 'approved', 'failed'], true), 409, 'It is not finished yet.');
         $wish = trim($video->notes()->where('round', $video->tries)->get()->map->line()->implode("\n")."\n".$wish);
-        abort_if($wish === '', 422, 'Write what should be different, or add a note to the video.');
-        $video->update(['state' => 'waiting', 'percent' => 0, 'word' => null, 'wish' => $wish, 'checked_by' => null, 'checked_at' => null]);
+        abort_if($wish === '' && $settings == $video->settings, 422, 'Choose another setting, write what should be different, or add a note to the video.');
+        $video->update(['state' => 'waiting', 'percent' => 0, 'word' => null, 'wish' => $wish ?: null, 'settings' => $settings, 'checked_by' => null, 'checked_at' => null]);
 
         return response()->json($this->one($video));
     }
@@ -154,7 +218,7 @@ class VideoController extends Controller
         $this->mine($request, $video);
         abort_if($video->state === 'making', 409, 'It is being made right now.');
         abort_if($video->state === 'approved' && ! $this->isAdmin($request->user()), 403, 'An approved video is removed by an admin.');
-        Storage::disk(Video::DISK)->delete(array_filter([$video->path, $video->partPath()]));
+        $video->dropFiles();
         $video->delete();
 
         return response()->json(['ok' => true]);
@@ -186,12 +250,18 @@ class VideoController extends Controller
 
     private function one(Video $v): array
     {
-        $v->loadMissing(['asker:id,name', 'checker:id,name', 'notes.writer:id,name']);
+        $v->loadMissing(['asker:id,name', 'checker:id,name', 'notes.writer:id,name', 'tasks']);
+        $last = fn (string $kind) => $v->tasks->firstWhere('kind', $kind);
+        $signed = fn (string $name, array $with = []) => URL::temporarySignedRoute($name, now()->addHours(2), ['video' => $v->id] + $with, absolute: false);
 
-        return $v->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'state', 'percent', 'word', 'wish', 'score', 'tries', 'size_bytes', 'made_at', 'checked_at', 'created_at']) + [
+        return $v->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'state', 'percent', 'word', 'wish', 'score', 'tries', 'settings', 'file', 'cover', 'size_bytes', 'made_at', 'checked_at', 'created_at']) + [
             'notes' => $v->notes->map(fn (VideoNote $n) => $n->only(['id', 'user_id', 'round', 'at_seconds', 'about', 'body']) + ['writer' => $n->writer?->name])->all(),
             'asker' => $v->asker?->name, 'checker' => $v->checker?->name,
-            'watch' => $v->path ? URL::temporarySignedRoute('videos.watch', now()->addHours(2), ['video' => $v->id], absolute: false) : null,
+            'watch' => $v->path ? $signed('videos.watch') : null,
+            'covers' => array_map(fn (array $c) => $c + ['src' => $signed('videos.cover', ['cover' => $c['id']])], $v->covers ?? []),
+            'cover_task' => $last('cover')?->only(['id', 'state', 'word']),
+            'caption_task' => $last('caption')?->only(['id', 'state', 'word']),
+            'captions' => $v->tasks->where('kind', 'caption')->where('state', 'done')->take(3)->flatMap(fn (StudioTask $t) => array_map(fn (array $p) => ['title' => $p['title'], 'text' => $p['text']], $t->answer['parts'] ?? []))->values()->all(),
         ];
     }
 

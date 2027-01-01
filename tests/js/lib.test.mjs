@@ -1,5 +1,5 @@
 import { fileTrouble, sendFile } from "../../src/lib/studio.js";
-import { byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
+import { captionHelp, byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -175,4 +175,14 @@ test("upload: goes on where the site stopped, and a refused file ends it", async
   assert.equal(fileTrouble({ name: "a.MP4", size: 5 }), "");
   assert.match(fileTrouble({ name: "a.pdf", size: 5 }), /MP4/);
   assert.match(fileTrouble({ name: "a.mov", size: 400 * 1_048_576 }), /300 MB/);
+});
+
+test("caption help: what is wrong is said, and a good caption passes", () => {
+  const bad = (t) => captionHelp(t).filter(([ok]) => !ok).length;
+  assert.deepEqual(captionHelp("  "), []);
+  assert.equal(bad('Packrs Courier मा Rider चाहियो! तलब रु. १८,०००\n\nApply गर्न "RIDER" लेखेर DM गर्नुहोस्।\n\n#RiderJob #KathmanduJobs #नेपाल'), 0);
+  assert.equal(bad(`Save this.\n${"#tag ".repeat(6)}`), 1);
+  assert.equal(bad("नमस्ते साथी, save this #a"), 1);
+  assert.equal(bad(`${"x".repeat(130)} save #a`), 1);
+  assert.equal(bad("Save this, see https://a.com #a"), 1);
 });

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Middleware\KnowVideoMaker;
 use App\Models\Link;
+use App\Models\StudioTask;
 use App\Models\Video;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * What the studio computer calls. It always calls us, so nothing at home is open to the internet.
@@ -32,9 +34,9 @@ class VideoMakerController extends Controller
     {
         $request->validate([
             'busy' => ['boolean'], 'can' => ['array:kind,look,voice,language'],
-            'can.kind' => ['required_with:can', 'array'], 'can.kind.*' => [Rule::in(Video::KINDS)],
-            'can.look' => ['required_with:can', 'array'], 'can.look.*' => [Rule::in(Video::LOOKS)],
-            'can.voice' => ['required_with:can', 'array'], 'can.voice.*' => [Rule::in(Video::VOICES)],
+            'can.kind' => ['required_with:can', 'array'], 'can.kind.*' => [Rule::in([...Video::KINDS, Video::REDESIGN])],
+            'can.look' => ['required_with:can', 'array'], 'can.look.*' => [Rule::in([...Video::LOOKS, Video::OWN])],
+            'can.voice' => ['required_with:can', 'array'], 'can.voice.*' => [Rule::in([...Video::VOICES, Video::OWN])],
             'can.language' => ['required_with:can', 'array'], 'can.language.*' => [Rule::in(Video::LANGUAGES)],
         ]);
         $can = $request->input('can');
@@ -45,6 +47,11 @@ class VideoMakerController extends Controller
         $fits = fn (Builder $q) => collect($can ?? [])->each(fn (array $all, string $what) => $q->whereIn($what, $all));
         Video::query()->where('state', 'making')->where('heard_at', '<', now()->subMinutes(Video::QUIET_MINUTES))
             ->update(['state' => 'waiting', 'percent' => 0, 'word' => 'The studio computer went quiet, so it waits again.']);
+
+        Video::query()->where('state', 'uploading')->where('updated_at', '<', now()->subDays(StudioTask::KEEP_DAYS))->get()->each(function (Video $v) {
+            $v->dropFiles();
+            $v->delete();
+        });
 
         if ($request->boolean('busy')) {
             return response()->json(['video' => null]);
@@ -64,6 +71,16 @@ class VideoMakerController extends Controller
         }
 
         return response()->json(['video' => null]);
+    }
+
+    /** POST /video-maker/{video}/source: the person's own video, for the studio computer only. */
+    public function source(Video $video): BinaryFileResponse
+    {
+        $this->mustBeMaking($video);
+        $disk = Storage::disk(Video::DISK);
+        abort_unless($disk->exists($video->sourcePath()), 404, 'The video is not on the site any more. Upload it again.');
+
+        return response()->file($disk->path($video->sourcePath()), ['Content-Type' => 'application/octet-stream', 'Cache-Control' => 'no-store']);
     }
 
     public function progress(Request $request, Video $video): JsonResponse
@@ -115,6 +132,8 @@ class VideoMakerController extends Controller
         if ($old) {
             $disk->delete($old);
         }
+        $disk->delete($video->sourcePath()); // the studio computer keeps its own copy
+        $this->alsoMake($video);
 
         return response()->json(['ok' => true]);
     }
@@ -128,6 +147,20 @@ class VideoMakerController extends Controller
         return response()->json(['ok' => true]);
     }
 
+    /** Three thumbnails and three captions come with the first version, when somebody wants them. */
+    private function alsoMake(Video $video): void
+    {
+        if (! ($video->settings['extras'] ?? false)) {
+            return;
+        }
+        $colour = $video->settings['colour'] ?? 'yellow';
+        foreach (['cover' => ['design' => 'mix', 'colour' => $colour], 'caption' => ['way' => 'mix', 'platform' => 'instagram', 'language' => $video->language]] as $kind => $ask) {
+            if (! $video->tasks()->where('kind', $kind)->exists()) {
+                StudioTask::create(['asked_by' => $video->asked_by, 'video_id' => $video->id, 'kind' => $kind, 'ask' => ['video' => $video->id] + $ask, 'state' => 'waiting']);
+            }
+        }
+    }
+
     private function mustBeMaking(Video $video): void
     {
         abort_if($video->state !== 'making', 409, 'This video is not being made any more.');
@@ -135,6 +168,6 @@ class VideoMakerController extends Controller
 
     private function job(Video $video): JsonResponse
     {
-        return response()->json(['video' => $video->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'wish', 'tries'])]);
+        return response()->json(['video' => $video->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'wish', 'tries', 'settings', 'file'])]);
     }
 }

@@ -13,7 +13,10 @@ use Illuminate\Validation\Rule;
 /** Something the studio computer writes or looks into. (uploading ->) waiting -> working -> done, or failed. */
 class StudioTask extends Model
 {
-    public const KINDS = ['ideas', 'script', 'caption', 'study'];
+    public const KINDS = ['ideas', 'script', 'caption', 'study', 'cover'];
+
+    /** How a caption begins. */
+    public const WAYS = ['mix', 'offer', 'question', 'story', 'steps'];
 
     /** A studio computer that says nothing for this long has lost the task. */
     public const QUIET_MINUTES = 45;
@@ -48,6 +51,11 @@ class StudioTask extends Model
         Storage::disk(Video::DISK)->delete($this->filePath());
     }
 
+    public function video(): BelongsTo
+    {
+        return $this->belongsTo(Video::class);
+    }
+
     public function asker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'asked_by');
@@ -61,7 +69,8 @@ class StudioTask extends Model
         return match ($kind) {
             'ideas' => ['about' => ['nullable', 'string', 'max:400'], 'sort' => ['required', Rule::in(['mix', 'song', 'story', 'lesson'])], 'where' => ['required', Rule::in(['np', 'in', 'all'])]],
             'script' => ['about' => ['required', 'string', 'max:3000'], 'sort' => ['required', Rule::in(Video::KINDS)], 'language' => $language, 'seconds' => ['required', 'integer', Rule::in(Video::SECONDS)]],
-            'caption' => ['about' => ['required', 'string', 'max:2000'], 'platform' => ['required', Rule::in(['tiktok', 'instagram', 'facebook', 'youtube'])], 'language' => $language],
+            'caption' => ['video' => ['nullable', 'integer'], 'way' => ['nullable', Rule::in(self::WAYS)], 'about' => ['required_without:video', 'nullable', 'string', 'max:2000'], 'platform' => ['required', Rule::in(['tiktok', 'instagram', 'facebook', 'youtube'])], 'language' => $language],
+            'cover' => ['video' => ['required', 'integer'], 'design' => ['required', Rule::in(Video::DESIGNS)], 'colour' => ['required', Rule::in(Video::COLOURS)], 'words' => ['nullable', 'string', 'max:40']],
             'study' => ['file' => ['required_without:link', 'prohibits:link', 'array:name,size'],
                 'file.name' => ['required_with:file', 'string', 'max:200', 'regex:/\.('.implode('|', self::FILES).')$/i'],
                 'file.size' => ['required_with:file', 'integer', 'min:1', 'max:'.self::MOST_BYTES],

@@ -84,6 +84,8 @@ Route::middleware([KnowVideoMaker::class, 'throttle:900,1'])->prefix('video-make
     Route::post('/tasks/{task}/file',   [StudioTaskController::class, 'file'])->whereNumber('task');
     Route::post('/tasks/{task}/done',   [StudioTaskController::class, 'done'])->whereNumber('task');
     Route::post('/tasks/{task}/failed', [StudioTaskController::class, 'failed'])->whereNumber('task');
+    Route::post('/tasks/{task}/picture', [StudioTaskController::class, 'picture'])->whereNumber('task');
+    Route::post('/{video}/source',   [VideoMakerController::class, 'source'])->whereNumber('video');
     Route::post('/{video}/progress', [VideoMakerController::class, 'progress'])->whereNumber('video');
     Route::post('/{video}/piece',    [VideoMakerController::class, 'piece'])->whereNumber('video');
     Route::post('/{video}/done',     [VideoMakerController::class, 'done'])->whereNumber('video');
@@ -92,6 +94,7 @@ Route::middleware([KnowVideoMaker::class, 'throttle:900,1'])->prefix('video-make
 
 // A video plays from a signed address that ends by itself.
 Route::get('/videos/{video}/watch', [VideoController::class, 'watch'])->middleware('signed:relative')->whereNumber('video')->name('videos.watch');
+Route::get('/videos/{video}/covers/{cover}', [VideoController::class, 'coverFile'])->middleware('signed:relative')->whereNumber('video')->where('cover', '[a-z0-9]{12}')->name('videos.cover');
 
 Route::middleware('auth:sanctum')->group(function () {
 
@@ -351,6 +354,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get   ('/videos/to-check',         [VideoController::class, 'toCheck']);
             Route::post  ('/videos/{video}/notes',    [VideoController::class, 'note']);
             Route::delete('/videos/{video}/notes/{note}', [VideoController::class, 'dropNote']);
+            Route::post  ('/videos/{video}/upload',   [VideoController::class, 'upload'])->middleware('throttle:900,1');
+            Route::post  ('/videos/{video}/cover',    [VideoController::class, 'chooseCover']);
             Route::post  ('/videos/{video}/score',    [VideoController::class, 'score']);
             Route::post  ('/videos/{video}/approve',  [VideoController::class, 'approve']);
             Route::post  ('/videos/{video}/change',   [VideoController::class, 'change']);

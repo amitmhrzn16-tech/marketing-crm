@@ -9,9 +9,11 @@ use App\Http\Middleware\KnowVideoMaker;
 use App\Models\Link;
 use App\Models\StudioTask;
 use App\Models\Video;
+use App\Support\Pieces;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
@@ -24,7 +26,7 @@ class StudioTaskController extends Controller
 
         return response()->json([
             'maker' => ['set' => (string) $link->setting('key_hash') !== '', 'seen_at' => $link->checked_at?->toIso8601String(), 'can' => $link->setting('can')],
-            'tasks' => StudioTask::query()->with('asker:id,name')
+            'tasks' => StudioTask::query()->with('asker:id,name')->whereNull('video_id')
                 ->when($request->user()->role !== UserRole::Admin, fn ($q) => $q->where('asked_by', $request->user()->id))
                 ->latest('id')->limit(40)->get()->map(fn (StudioTask $t) => $this->one($t)),
         ]);
@@ -35,10 +37,18 @@ class StudioTaskController extends Controller
         $kind = $request->validate(['kind' => ['required', Rule::in(StudioTask::KINDS)]])['kind'];
         $ask = $request->validate(StudioTask::rules($kind), ['file.name.regex' => 'Choose an MP4, MOV, WebM or MKV video.', 'file.size.max' => 'The video is larger than 300 MB. Choose a smaller one.']);
         $upload = isset($ask['file']);
-        abort_if($upload && disk_free_space(Storage::disk(Video::DISK)->path('')) < $ask['file']['size'] + 1024 ** 3, 507, 'The site has no room for this video right now.');
+        if ($upload) {
+            Pieces::mustFit($ask['file']['size']);
+        }
+        if (isset($ask['video'])) {
+            $video = Video::query()->findOrFail($ask['video']);
+            abort_unless($request->user()->role === UserRole::Admin || $video->asked_by === $request->user()->id, 403, 'This is somebody else\'s video.');
+            abort_unless($video->path, 409, 'The video has to be finished first.');
+            abort_if($video->tasks()->where('kind', $kind)->whereIn('state', ['waiting', 'working'])->exists(), 409, 'The studio computer is working on this already.');
+        }
         $waiting = StudioTask::query()->where('asked_by', $request->user()->id)->whereIn('state', ['uploading', 'waiting', 'working'])->count();
         abort_if($waiting >= 10, 422, 'Ten of yours are waiting already. Wait until one is done.');
-        $task = StudioTask::create(['asked_by' => $request->user()->id, 'kind' => $kind, 'ask' => $ask, 'state' => $upload ? 'uploading' : 'waiting']);
+        $task = StudioTask::create(['asked_by' => $request->user()->id, 'kind' => $kind, 'ask' => $ask, 'video_id' => $ask['video'] ?? null, 'state' => $upload ? 'uploading' : 'waiting']);
 
         return response()->json($this->one($task->refresh()), 201);
     }
@@ -48,23 +58,12 @@ class StudioTaskController extends Controller
     {
         abort_unless($task->asked_by === $request->user()->id, 403, 'Somebody else asked for this.');
         abort_if($task->state !== 'uploading', 409, 'This video is here already.');
-        $at = (int) $request->validate(['at' => ['required', 'integer', 'min:0']])['at'];
-        $bytes = $request->getContent();
-        abort_if($bytes === '' || strlen($bytes) > 2 * 1024 * 1024, 422, 'A piece is between 1 byte and 2 MB.');
-        $disk = Storage::disk(Video::DISK);
-        $path = $task->filePath();
-        $have = $disk->exists($path) ? $disk->size($path) : 0;
-        if ($at !== $have) {
-            return response()->json(['message' => 'Send the piece that starts at "have".', 'have' => $have], 409);
+        $have = Pieces::add($request, $task->filePath(), $task->ask['file']['size']);
+        if (! is_int($have)) {
+            return $have;
         }
-        $size = $task->ask['file']['size'];
-        abort_if($have + strlen($bytes) > $size, 422, 'This is more than the video holds.');
-        $disk->makeDirectory('studio-uploads');
-        abort_if(file_put_contents($disk->path($path), $bytes, FILE_APPEND | LOCK_EX) !== strlen($bytes), 500, 'The piece could not be kept.');
-        clearstatcache();
-        $have += strlen($bytes);
-        if ($have === $size) {
-            if (! str_starts_with((string) $disk->mimeType($path), 'video/')) {
+        if ($have === $task->ask['file']['size']) {
+            if (! Pieces::isVideo($task->filePath())) {
                 $task->delete();
                 abort(422, 'This file is not a video.');
             }
@@ -117,6 +116,29 @@ class StudioTaskController extends Controller
         abort_unless(isset($task->ask['file']) && $disk->exists($task->filePath()), 404, 'The video is not here any more.');
 
         return response()->file($disk->path($task->filePath()), ['Content-Type' => 'application/octet-stream', 'Cache-Control' => 'no-store']);
+    }
+
+    /** POST /video-maker/tasks/{task}/picture?words=…&why=…: one finished thumbnail, the JPEG as the body. */
+    public function picture(Request $request, StudioTask $task): JsonResponse
+    {
+        $this->mustBeWorking($task);
+        abort_unless($task->kind === 'cover' && $task->video, 409, 'This task has no thumbnails.');
+        $said = $request->validate(['words' => ['nullable', 'string', 'max:60'], 'why' => ['nullable', 'string', 'max:240']]);
+        $bytes = $request->getContent();
+        $size = strlen($bytes) > 0 && strlen($bytes) <= 2 * 1024 * 1024 ? @getimagesizefromstring($bytes) : false;
+        abort_unless($size && $size[2] === IMAGETYPE_JPEG, 422, 'A thumbnail is a JPEG of up to 2 MB.');
+        $video = $task->video;
+        $id = Str::lower(Str::random(12));
+        Storage::disk(Video::DISK)->put($video->coverPath($id), $bytes);
+        $all = [['id' => $id, 'words' => $said['words'] ?? '', 'why' => $said['why'] ?? '', 'up' => $size[1] > $size[0]], ...($video->covers ?? [])];
+        // The newest nine stay, and the chosen one always does.
+        $keep = array_values(array_filter($all, fn (array $c, int $i) => $i < 9 || $c['id'] === $video->cover, ARRAY_FILTER_USE_BOTH));
+        foreach (array_diff(array_column($all, 'id'), array_column($keep, 'id')) as $gone) {
+            Storage::disk(Video::DISK)->delete($video->coverPath($gone));
+        }
+        $video->forceFill(['covers' => $keep])->save();
+
+        return response()->json(['id' => $id], 201);
     }
 
     /** POST /video-maker/tasks/{task}/done. The answer is text only; its links must be https. */
