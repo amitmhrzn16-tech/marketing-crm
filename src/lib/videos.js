@@ -52,9 +52,9 @@ export const ABOUT = { voice: "Voice", pictures: "Pictures", words: "Words on sc
 export const SCORES = { start: "First 3 seconds", voice: "Voice", pictures: "Pictures", story: "Story" };
 export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 /** The points the studio's own check gives, before a person looks. */
-export const CHECKED = { hook: "First 3 seconds", pictures: "Pictures", story: "Story", voice: "Clear words", brand: "Packrs branding" };
+export const CHECKED = { hook: "First 3 seconds", pictures: "Pictures", match: "Pictures fit the words", story: "Story", voice: "Clear words", brand: "Packrs branding" };
 /** Tone and words for that check. */
-export const checkedAs = (r) => (r.score >= 8 ? ["ok", "Ready to post, if you like it too"] : r.score >= 6.5 ? ["warn", "Usable, with small mistakes"] : ["bad", "Needs another version"]);
+export const checkedAs = (r) => (r.score >= 9 ? ["ok", "Passed the check"] : r.score >= 7.5 ? ["warn", "Good, but not 9 yet"] : ["bad", "Not good enough yet"]);
 /** Out of 10, once all four parts have points. */
 export function scoreOf(score) {
   const all = Object.keys(SCORES).map((k) => score?.[k]);

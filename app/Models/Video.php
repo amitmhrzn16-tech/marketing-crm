@@ -48,7 +48,7 @@ class Video extends Model
     public const SCORES = ['start', 'voice', 'pictures', 'story'];
 
     /** What the studio computer gives points for when it checks its own video, each from zero to ten. */
-    public const REVIEWED = ['hook', 'pictures', 'story', 'voice', 'brand'];
+    public const REVIEWED = ['hook', 'pictures', 'match', 'story', 'voice', 'brand'];
 
     /** A studio computer that says nothing for this long has lost the job. */
     public const QUIET_MINUTES = 90;
