@@ -29,12 +29,13 @@ export default function LeadList() {
   const [dateTo, setDateTo]     = useState("");
   const [q, setQ]             = useState("");
   const [sort, setSort]       = useState("");
+  const [vendors, setVendors] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
   const [showImport, setShowImport] = useState(false);
 
   // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q, sort]);
+  useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q, sort, vendors]);
 
   useEffect(() => {
     api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
@@ -44,7 +45,7 @@ export default function LeadList() {
     const id = setTimeout(load, 200);
     return () => clearTimeout(id);
     // eslint-disable-next-line
-  }, [status, source, createdBy, dateFrom, dateTo, q, sort, page]);
+  }, [status, source, createdBy, dateFrom, dateTo, q, sort, vendors, page]);
 
   async function load() {
     setLoading(true); setError("");
@@ -59,6 +60,7 @@ export default function LeadList() {
       if (dateTo)    params.set("date_to", dateTo);
       if (q)         params.set("q", q);
       if (sort)      params.set("sort", sort);
+      if (vendors)   params.set("vendors", vendors);
       const res = await api.get(`/leads?${params}`);
       setRows(res.data ?? []);
       setMeta({
@@ -73,10 +75,10 @@ export default function LeadList() {
   }
 
   function clearFilters() {
-    setStatus(""); setSource(""); setCreatedBy(""); setDateFrom(""); setDateTo(""); setQ("");
+    setStatus(""); setSource(""); setCreatedBy(""); setDateFrom(""); setDateTo(""); setQ(""); setVendors("");
   }
 
-  const hasFilters = status || source || createdBy || dateFrom || dateTo || q;
+  const hasFilters = status || source || createdBy || dateFrom || dateTo || q || vendors;
 
   return (
     <div className="space-y-4 p-4 sm:p-6">
@@ -149,6 +151,17 @@ export default function LeadList() {
             <option value="fit">Best fit first</option>
           </select>
         </Field>
+        <Field label="Vendors">
+          <select
+            value={vendors}
+            onChange={(e) => setVendors(e.target.value)}
+            className="rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100"
+          >
+            <option value="">All leads</option>
+            <option value="hide">Hide existing vendors</option>
+            <option value="only">Only existing vendors</option>
+          </select>
+        </Field>
         <Field label="From">
           <input
             type="date"
@@ -196,6 +209,7 @@ export default function LeadList() {
                   <Td>
                     <div className="font-medium text-slate-900 dark:text-slate-100">{l.name}</div>
                     <div className="text-xs text-slate-500 dark:text-slate-500">{l.email ?? l.phone ?? "—"}</div>
+                    {l.vendor && <div className="mt-0.5 text-xs font-medium text-amber-700 dark:text-amber-400">{l.vendor.by === "name" ? "May be a vendor" : "Vendor already"}: {l.vendor.vendor} (same {l.vendor.by})</div>}
                   </Td>
                   <Td><Fit score={l.fit_score} known={l.fit_facts?.known} /></Td>
                   <Td><StatusPill value={l.status} /></Td>

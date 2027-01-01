@@ -1,0 +1,87 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature;
+
+use App\Enums\UserRole;
+use App\Models\Client;
+use App\Models\Lead;
+use App\Models\User;
+use App\Models\VendorFigure;
+use App\Services\WebPages;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+/** Shops that are vendors already do not come back as leads. Shops are made up. */
+class VendorMatchTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private User $user;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->actingAs($this->user = User::create(['name' => 'Sales', 'email' => 's@example.test', 'password' => 'Sample-pass-1', 'role' => UserRole::SalesMarketing, 'is_active' => true]), 'sanctum');
+        Client::withoutEvents(fn () => (new Client(['name' => 'Paper Lantern Pvt. Ltd.', 'mobile' => '9800000041', 'phone_normalized' => '9800000041', 'other_phone' => '980-0000042', 'email' => 'Hi@lantern.example', 'website' => 'www.lantern.example', 'instagram_url' => '@paper.lantern', 'facebook_url' => 'https://facebook.com/PaperLanternShop/', 'status' => 'Added', 'onboarding_date' => now()]))->save());
+        VendorFigure::create(['name_key' => 'blue kite', 'name' => 'Blue Kite (Butwal)']);
+    }
+
+    private function import(string $csv)
+    {
+        return $this->post('/api/leads/import', ['file' => UploadedFile::fake()->createWithContent('shops.csv', $csv), 'found' => '1'], ['Accept' => 'application/json'])->assertOk();
+    }
+
+    public function test_a_vendor_is_known_by_more_than_its_number(): void
+    {
+        $r = $this->import("name,phone,source,source_handle,profile_url,bio_link,other_phones,facebook\n"
+            ."By Other Number,,instagram,a1,,,01-5550000; 9800000042,\n"
+            ."By Instagram,,instagram,Paper.Lantern,,,,\n"
+            ."By Website,,tiktok,a3,,https://lantern.example/shop,,\n"
+            ."By Facebook,,tiktok,a4,,,,https://www.facebook.com/paperlanternshop\n"
+            ."PAPER LANTERN NEPAL,,tiktok,a5,,,,\n"
+            ."Blue Kite,,tiktok,a6,,,,\n"
+            ."Paper Boat,,tiktok,a7,,,,\n"
+            ."Nepal,,tiktok,a8,,,,\n"
+            ."Number In Address,,tiktok,a9,,https://take.app/one,,https://www.facebook.com/619800000041\n");
+        $r->assertJson(['created' => 3, 'already' => 0]);
+        $this->assertSame(['phone', 'instagram', 'website', 'facebook', 'name', 'name'], collect($r->json('vendors'))->sortBy(fn ($v) => array_search($v['name'], ['By Other Number', 'By Instagram', 'By Website', 'By Facebook', 'PAPER LANTERN NEPAL', 'Blue Kite'], true))->pluck('by')->values()->all());
+        $this->assertEqualsCanonicalizing(['Paper Boat', 'Nepal', 'Number In Address'], Lead::pluck('name')->all());
+        $this->assertSame([$this->user->id], Lead::pluck('created_by')->unique()->all());
+    }
+
+    public function test_leads_from_before_say_so_and_can_be_hidden(): void
+    {
+        Lead::create(['name' => 'Lantern Girls', 'source' => 'instagram', 'source_handle' => 'paper.lantern']);
+        Lead::create(['name' => 'Paper Boat']);
+        Lead::create(['name' => 'Blue Kite', 'status' => 'converted']);
+        $rows = collect($this->getJson('/api/leads')->assertOk()->json('data'))->pluck('vendor', 'name');
+        $this->assertSame(['vendor' => 'Paper Lantern Pvt. Ltd.', 'by' => 'instagram'], $rows['Lantern Girls']);
+        $this->assertNull($rows['Paper Boat']);
+        $this->assertNull($rows['Blue Kite']);
+        $this->getJson('/api/leads?vendors=hide')->assertJsonPath('total', 1)->assertJsonPath('data.0.name', 'Paper Boat');
+        $this->getJson('/api/leads?vendors=only')->assertJsonPath('total', 2);
+    }
+
+    public function test_a_shop_found_again_with_its_number_or_site_is_one_lead_with_a_proper_name(): void
+    {
+        Lead::create(['name' => 'kite.example', 'source' => 'website', 'source_handle' => 'kite.example', 'bio_link' => 'https://kite.example']);
+        Lead::create(['name' => 'Mint Leaf', 'source' => 'instagram', 'source_handle' => 'mintleaf']);
+        $this->import("name,phone,source,source_handle,bio_link\nRed Kite,9800000051,instagram,redkite,https://www.kite.example/\nMint,9800000052,instagram,mintleaf,\n")->assertJson(['created' => 0, 'already' => 2, 'vendors' => []]);
+        $this->assertSame(['Red Kite' => '9800000051', 'Mint Leaf' => '9800000052'], Lead::orderBy('id')->pluck('phone', 'name')->all());
+    }
+
+    public function test_a_home_pages_plain_title_is_not_a_shops_name(): void
+    {
+        $this->app->bind(WebPages::class, fn () => new WebPages(fn () => ['93.184.215.14']));
+        Http::fake(['https://one.example/' => Http::response('<title>Home - Mint &amp; Leaf</title>'), 'https://two.example/' => Http::response('<title>Online Shopping in Nepal</title>'), '*' => Http::response('', 404)]);
+        foreach (['one', 'two'] as $x) {
+            Lead::create(['name' => "{$x}.example", 'source' => 'website', 'source_handle' => "{$x}.example", 'bio_link' => "https://{$x}.example/"])->forceFill(['site_asked_at' => now(), 'site_wants' => ['cod']])->save();
+        }
+        $this->artisan('crm:read-shop-sites');
+        $this->assertSame(['Mint & Leaf', 'two.example'], Lead::orderBy('id')->pluck('name')->all());
+    }
+}

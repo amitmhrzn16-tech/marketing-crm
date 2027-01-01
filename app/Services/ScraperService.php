@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\LeadStatus;
-use App\Models\Client;
 use App\Models\Lead;
-use App\Models\VendorFigure;
 use App\Support\PhoneNormalizer;
+use App\Support\VendorMatch;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -16,6 +15,9 @@ use Illuminate\Support\Facades\Log;
 final class ScraperService
 {
     public const SOURCES = ['tiktok', 'instagram', 'facebook', 'maps', 'linkedin'];
+
+    /** Shops the last search left out as vendors: who, which vendor, and what was the same. @var array<int, array{name:string, vendor:string, by:string}> */
+    public array $vendors = [];
 
     /**
      * With $search nobody asked to hear from us: no automation starts, so nothing is
@@ -26,17 +28,21 @@ final class ScraperService
      *   email?:string|null,
      *   phone?:string|null,
      *   source_handle?:string|null,
-     *   raw?:array|null
+     *   raw?:array|null,
+     *   also?:array<int, string|null>
      * }> $records
      *
-     * With $wants, a new shop's own website is read afterwards for those things.
+     * With $wants, a new shop's own website is read afterwards for those things. `also` is
+     * more numbers and pages of the shop, only to compare with vendors. $by is who brought them.
      *
      * @return array{created:int, duplicates:int, skipped:int}
      */
-    public function ingest(string $source, string $keyword, array $records, ?string $location = null, bool $search = false, array $wants = []): array
+    public function ingest(string $source, string $keyword, array $records, ?string $location = null, bool $search = false, array $wants = [], ?int $by = null): array
     {
         $created = $duplicates = $skipped = 0;
-        $vendors = $search ? Client::query()->whereNotNull('phone_normalized')->pluck('phone_normalized')->concat(VendorFigure::query()->whereNotNull('phone')->pluck('phone'))->flip() : collect();
+        $vendors = $search ? new VendorMatch : null;
+        $this->vendors = [];
+        $sites = $search ? Lead::query()->toBase()->whereNotNull('bio_link')->orderByDesc('id')->pluck('id', 'bio_link')->mapWithKeys(fn ($id, $url) => [LeadSites::host((string) $url) ?? '' => $id])->forget('')->all() : [];
 
         foreach ($records as $row) {
             $email  = $this->normalizeEmail($row['email'] ?? null);
@@ -44,11 +50,17 @@ final class ScraperService
             $handle = $row['source_handle'] ?? null;
             $name   = $row['name'] ?? null;
 
-            if ($search && ($mobile = PhoneNormalizer::canonical($phone)) !== null) {
-                if ($vendors->has($mobile)) {
+            if ($vendors !== null) {
+                $also = $row['also'] ?? [];
+                $same = $vendors->of($name, [$phone, ...$also], $email, [$row['profile_url'] ?? null, $row['bio_link'] ?? null, VendorMatch::page($source, $handle), ...$also]);
+                if ($same !== null) {
                     $duplicates++;
+                    $this->vendors[] = ['name' => $name ?: (string) $handle] + $same;
                     continue;
                 }
+            }
+
+            if ($search && ($mobile = PhoneNormalizer::canonical($phone)) !== null) {
                 // As sales types it, unless it was kept the long way before.
                 $phone = Lead::query()->whereIn('phone', [$mobile, '977'.$mobile, $phone])->value('phone') ?? $mobile;
             }
@@ -70,6 +82,13 @@ final class ScraperService
                 default        => null,
             };
 
+            // A shop found before, perhaps without its number or under its website.
+            $host = $search ? LeadSites::host($row['bio_link'] ?? null) : null;
+            if ($search && ! ($key && Lead::query()->where($key)->exists())) {
+                $id = ($handle ? Lead::query()->where('source', $source)->where('source_handle', $handle)->value('id') : null) ?? $sites[$host] ?? null;
+                $key = $id ? ['id' => $id] : $key;
+            }
+
             $payload = [
                 'name'                 => $name ?: 'Unknown',
                 'email'                => $email,
@@ -88,7 +107,7 @@ final class ScraperService
                 'longitude'            => $row['longitude']      ?? null,
                 'raw_scraped_payload'  => $row['raw'] ?? $row,
                 'status'               => LeadStatus::New,
-            ];
+            ] + ($by === null ? [] : ['created_by' => $by]);
 
             try {
                 DB::transaction(function () use ($key, $payload, $search, $wants, &$created, &$duplicates) {
@@ -100,7 +119,7 @@ final class ScraperService
                             $lead->fill(array_filter([
                                 'phone'          => $lead->phone          ?: $payload['phone'],
                                 'email'          => $lead->email          ?: $payload['email'],
-                                'name'           => $lead->name && $lead->name !== 'Unknown' ? $lead->name : $payload['name'],
+                                'name'           => LeadSites::named($lead) || $payload['name'] === 'Unknown' ? $lead->name : $payload['name'],
                                 'source_handle'  => $lead->source_handle  ?: $payload['source_handle'],
                                 'profile_url'    => $lead->profile_url    ?: $payload['profile_url'],
                                 'bio'            => $lead->bio            ?: $payload['bio'],

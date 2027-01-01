@@ -23,6 +23,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use App\Support\VendorMatch;
 
 class LeadController extends Controller
 {
@@ -30,7 +31,12 @@ class LeadController extends Controller
     {
         $perPage = max(1, min(1000, (int) $request->query('per_page', 25)));
 
+        $vendors = new VendorMatch;
+        $known = $request->string('vendors')->toString();
+
         $leads = Lead::query()
+            ->when($known === 'hide', fn ($q) => $q->whereIntegerNotInRaw('id', $vendors->leadIds()))
+            ->when($known === 'only', fn ($q) => $q->whereIntegerInRaw('id', $vendors->leadIds()))
             ->when($request->string('status')->toString(), fn ($q, $s) => $q->where('status', $s))
             ->when($request->string('source')->toString(), fn ($q, $s) => $q->where('source', $s))
             ->when($request->integer('created_by'),        fn ($q, $u) => $q->where('created_by', $u))
@@ -48,6 +54,7 @@ class LeadController extends Controller
             ->with(['owner:id,name,avatar_url', 'creator:id,name,avatar_url'])
             ->latest()
             ->paginate($perPage);
+        $leads->getCollection()->each(fn (Lead $l) => $l->setAttribute('vendor', $l->status === LeadStatus::Converted ? null : $vendors->ofLead($l)));
 
         return response()->json($leads);
     }
@@ -286,7 +293,7 @@ class LeadController extends Controller
         array_shift($rows);
 
         if ($request->boolean('found')) {
-            return $this->importFound($headers, $rows);
+            return $this->importFound($headers, $rows, $request->user()?->id);
         }
 
         $allowed = [
@@ -356,7 +363,7 @@ class LeadController extends Controller
     }
 
     /** Shops that somebody found, not people who wrote to us. */
-    private function importFound(array $headers, array $rows): JsonResponse
+    private function importFound(array $headers, array $rows, ?int $by): JsonResponse
     {
         $bySource = [];
         foreach ($rows as $row) {
@@ -366,20 +373,24 @@ class LeadController extends Controller
                 $x[$h] = $v === '' ? null : $v;
             }
             $bySource[strtolower($x['source'] ?? 'import')][$x['scrape_keyword'] ?? 'import'][] = array_intersect_key($x, array_flip(['name', 'email', 'phone', 'source_handle', 'profile_url', 'bio', 'bio_link', 'location_label', 'city', 'country']))
-                + ['raw' => array_filter(array_intersect_key($x, array_flip(['followers', 'products', 'cod', 'delivery', 'category', 'evidence', 'evidence_url'])), fn ($v) => $v !== null)];
+                + ['also' => array_merge(preg_split('/[,;]+/', (string) ($x['other_phones'] ?? '')), [$x['instagram'] ?? null, $x['tiktok'] ?? null, $x['facebook'] ?? null]),
+                    'raw' => array_filter(array_intersect_key($x, array_flip(['followers', 'products', 'cod', 'delivery', 'category', 'evidence', 'evidence_url'])), fn ($v) => $v !== null)];
         }
 
         $sum = ['created' => 0, 'duplicates' => 0, 'skipped' => 0];
+        $vendors = [];
+        $scraper = app(ScraperService::class);
         foreach ($bySource as $source => $byKeyword) {
             foreach ($byKeyword as $keyword => $records) {
-                foreach (app(ScraperService::class)->ingest((string) $source, (string) $keyword, $records, search: true) as $k => $n) {
+                foreach ($scraper->ingest((string) $source, (string) $keyword, $records, search: true, by: $by) as $k => $n) {
                     $sum[$k] += $n;
                 }
+                array_push($vendors, ...$scraper->vendors);
             }
         }
         app(LeadFit::class)->scoreDue();
 
-        return response()->json(['created' => $sum['created'], 'updated' => 0, 'already' => $sum['duplicates'], 'skipped' => $sum['skipped'], 'errors' => [], 'total_rows' => count($rows)]);
+        return response()->json(['created' => $sum['created'], 'updated' => 0, 'already' => $sum['duplicates'] - count($vendors), 'vendors' => $vendors, 'skipped' => $sum['skipped'], 'errors' => [], 'total_rows' => count($rows)]);
     }
 
     /**
