@@ -40,6 +40,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\StudioTaskController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\VideoMakerController;
+use App\Http\Controllers\VideoPostController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\KnowClaude;
 use App\Http\Middleware\KnowVideoMaker;
@@ -361,6 +362,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/videos/{video}/change',   [VideoController::class, 'change']);
             Route::post  ('/videos/{video}/again',    [VideoController::class, 'again']);
             Route::post  ('/videos/{video}/calendar', [VideoController::class, 'calendar']);
+            Route::post  ('/videos/{video}/posts',    [VideoPostController::class, 'store'])->middleware('throttle:30,1');
+            Route::delete('/videos/{video}/posts/{post}', [VideoPostController::class, 'stop']);
             Route::delete('/videos/{video}',          [VideoController::class, 'destroy']);
 
             Route::get  ('/content/todos',      [ContentController::class, 'todos']);

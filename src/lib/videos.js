@@ -43,6 +43,9 @@ export const lengthOf = (v) => (v.seconds ? `${v.seconds} seconds` : "length fol
 /** About how long a script takes when it is spoken. */
 export const spokenSeconds = (text) => Math.round(text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length / 1.9);
 export const PLATFORMS = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
+/** Tone and words for one post on Facebook or Instagram. */
+export const postStateOf = (p) => ({ waiting: ["none", "Waiting for its time"], sending: ["run", "Going up"], checking: ["run", "Meta is preparing it"], publishing: ["run", "Going online"], posted: ["ok", "Online"], failed: ["bad", "Not posted"], stopped: ["none", "Stopped"] })[p.state] ?? ["none", p.state];
+export const postGoing = (v) => v.posts.some((p) => ["sending", "checking", "publishing"].includes(p.state) || (p.state === "waiting" && new Date(p.due_at) - Date.now() < 120_000));
 export const BLANK = { title: "", kind: "story", look: "blox", voice: "people", language: "ne", seconds: 0, idea: "" };
 
 export const ABOUT = { voice: "Voice", pictures: "Pictures", words: "Words on screen", sound: "Music and sound", story: "Story", other: "Other" };

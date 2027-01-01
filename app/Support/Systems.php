@@ -37,6 +37,22 @@ final class Systems
                 'The ad account number is in Ads Manager\'s address, after act=.',
             ],
         ],
+        'meta_posting' => [
+            'title' => 'Facebook and Instagram posting',
+            'what' => 'Posts approved videos on your Facebook Page and the Instagram account linked to it, now or at a time you choose.',
+            'care' => 'Nothing goes out by itself. An admin presses "Post it" on the page Videos for each video.',
+            'check' => true,
+            'fields' => [
+                'page_id' => ['label' => 'Facebook Page number', 'hint' => 'Only the digits', 'pattern' => '/^\d{5,25}$/'],
+                'access_token' => ['label' => 'Access token', 'secret' => true],
+            ],
+            'steps' => [
+                'Make your Instagram account a Business or Creator account, and link it to your Facebook Page.',
+                'In Meta Business Settings, open Users, System users, and add one. Give it your app, your Page with "Content", and your Instagram account.',
+                'Press Generate token, with pages_show_list, pages_read_engagement, pages_manage_posts, instagram_basic, instagram_content_publish and business_management.',
+                'The Page number is in Business Settings, under Accounts, Pages.',
+            ],
+        ],
         'meta_leads' => [
             'title' => 'Facebook and Instagram lead forms',
             'what' => 'A filled lead form becomes a lead.',

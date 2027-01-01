@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\LeadSearchSetting;
 use App\Models\Link;
 use App\Services\MetaAds;
+use App\Services\MetaPosts;
 use App\Services\NewVendors;
 use App\Services\Refused;
 use App\Services\SupportNews;
@@ -101,6 +102,9 @@ class ConnectionsController extends Controller
             $id = MetaAds::digits($settings['account_id']);
 
             return ['account_id' => $id, 'account_name' => app(MetaAds::class)->account($secrets['access_token'], $id)['name']];
+        }
+        if ($name === MetaPosts::NAME) {
+            return app(MetaPosts::class)->account($secrets['access_token'], $settings['page_id']);
         }
         if ($name === 'brevo') {
             try {

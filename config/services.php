@@ -120,6 +120,13 @@ return [
         'api_version' => env('META_ADS_VERSION', 'v26.0'),
     ],
 
+    // Posting videos on a Facebook Page and its Instagram account. The token is typed on Connections.
+    'meta_posting' => [
+        'url' => env('META_GRAPH_URL', 'https://graph.facebook.com'),
+        'upload_url' => env('META_UPLOAD_URL', 'https://rupload.facebook.com'),
+        'api_version' => env('META_POSTING_VERSION', 'v27.0'),
+    ],
+
     // The public website, which knows where a customer's parcels are.
     'website' => [
         'url' => env('PACKRS_WEBSITE_URL', 'https://packrscourier.com.np'),

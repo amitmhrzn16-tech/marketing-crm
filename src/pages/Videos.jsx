@@ -6,12 +6,13 @@ import Copy from "../components/Copy.jsx";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 import VideoStyle, { Choice } from "../components/VideoStyle.jsx";
 import { CaptionHelp, Captions, Covers } from "../components/VideoExtras.jsx";
+import VideoPost, { Posts } from "../components/VideoPost.jsx";
 import { FILES, MOST_MB, fileTrouble, sendFile } from "../lib/studio.js";
-import { ABOUT, BLANK, CAPTIONS, KINDS, LANGUAGES, LENGTHS, LOOKS, LOOK_SET, MUSIC, PLATFORMS, SCORES, VOICES, byItself, clock, kindOf, lengthOf, makerOf, scoreOf, sizeOf, spokenSeconds, videoStateOf } from "../lib/videos.js";
+import { ABOUT, BLANK, CAPTIONS, KINDS, LANGUAGES, LENGTHS, LOOKS, LOOK_SET, MUSIC, PLATFORMS, SCORES, VOICES, byItself, clock, kindOf, lengthOf, makerOf, postGoing, scoreOf, sizeOf, spokenSeconds, videoStateOf } from "../lib/videos.js";
 
 const when = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
-/** Somebody asks for a video here, the studio computer makes it, and an admin approves it. Nothing is published from here. */
+/** Somebody asks for a video here, the studio computer makes it, and an admin approves it and posts it. */
 export default function Videos() {
   const { user } = useAuth();
   const admin = user.role === "admin";
@@ -24,7 +25,7 @@ export default function Videos() {
 
   const load = useCallback(() => api.get("/videos").then(setD).catch((e) => setTrouble(wordsOf(e))), []);
   useEffect(() => { load(); }, [load]);
-  const going = d?.videos.some((v) => v.state === "making" || v.state === "waiting" || [v.cover_task, v.caption_task].some((t) => t?.state === "waiting" || t?.state === "working"));
+  const going = d?.videos.some((v) => v.state === "making" || v.state === "waiting" || postGoing(v) || [v.cover_task, v.caption_task].some((t) => t?.state === "waiting" || t?.state === "working"));
   useEffect(() => { if (!going) return; const t = setInterval(load, 20_000); return () => clearInterval(t); }, [going, load]);
 
   async function run(what, does, words = "") {
@@ -35,7 +36,7 @@ export default function Videos() {
   if (!d) return <Page><Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
   const [tone, words] = makerOf(d.maker);
   return (
-    <Page about="Redesign your own video, or ask for one from an idea. The studio computer makes it, and an admin approves it. Nothing is posted from here."
+    <Page about="Redesign your own video, or ask for one from an idea. The studio computer makes it, and an admin approves it. Nothing is posted until an admin presses Post it."
       action={!asking && <button type="button" className="btn-main w-full sm:w-auto" onClick={() => setAsking(true)}>Make a video</button>}>
       <Trouble>{trouble}</Trouble>
       {said && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{said}</p>}
@@ -47,7 +48,7 @@ export default function Videos() {
       <p className="mb-4"><State tone={tone}>{words}</State></p>
       <Panel title="Videos" aside={d.videos.some((v) => v.state === "ready") ? `${d.videos.filter((v) => v.state === "ready").length} to check` : ""}>
         {d.videos.length === 0 && <Empty>No video yet. Press &quot;Make a video&quot;, then upload one of yours or write an idea.</Empty>}
-        {d.videos.map((v) => <One key={v.id} v={v} me={user.id} can={d.maker.can} admin={admin} busy={busy} run={run} />)}
+        {d.videos.map((v) => <One key={v.id} v={v} places={d.places} me={user.id} can={d.maker.can} admin={admin} busy={busy} run={run} />)}
       </Panel>
       {admin && <Maker maker={d.maker} busy={busy} run={run} />}
     </Page>
@@ -142,7 +143,7 @@ function Ask({ start, can, busy, close, send }) {
   );
 }
 
-function One({ v, me, can, admin, busy, run }) {
+function One({ v, places, me, can, admin, busy, run }) {
   const [open, setOpen] = useState("");
   const [tone, words] = videoStateOf(v);
   const [wish, setWish] = useState("");
@@ -166,10 +167,13 @@ function One({ v, me, can, admin, busy, run }) {
       {v.wish && v.state !== "approved" && v.state !== "ready" && <p className="mt-2 whitespace-pre-wrap break-words text-sm"><span className="font-semibold">To change: </span>{v.wish}</p>}
       {v.state === "approved" && v.checker && <p className="soft mt-2 text-sm">Approved by {v.checker}, {when(v.checked_at)}{scoreOf(v.score) !== null && `, ${scoreOf(v.score)} out of 10`}</p>}
 
+      <Posts v={v} admin={admin} busy={busy} run={run} />
+
       <div className="mt-3 flex flex-wrap gap-2.5">
         {v.watch && <button type="button" className={v.state === "ready" ? "btn-main" : "btn"} aria-expanded={open === "watch"} onClick={() => flip("watch")}>{open === "watch" ? "Close the video" : v.state === "ready" || v.state === "approved" ? (v.state === "ready" ? "Watch and check" : "Watch") : "Watch the old one"}</button>}
         {admin && v.state === "ready" && <button type="button" disabled={!!busy} className="btn" onClick={() => run(v.id, () => api.post(`/videos/${v.id}/approve`), `"${v.title}" is approved.`)}>Approve</button>}
         {v.state === "failed" && <button type="button" disabled={!!busy} className="btn-main" onClick={() => run(v.id, () => api.post(`/videos/${v.id}/again`))}>Try again</button>}
+        {admin && v.state === "approved" && <button type="button" className="btn-main" aria-expanded={open === "send"} onClick={() => flip("send")}>Post it</button>}
         {v.state === "approved" && <button type="button" className="btn" aria-expanded={open === "plan"} onClick={() => flip("plan")}>Put on the calendar</button>}
         {v.watch && v.state !== "making" && v.state !== "waiting" && <button type="button" className="btn" aria-expanded={open === "post"} onClick={() => flip("post")}>Thumbnails and captions</button>}
         {may.change && own && <button type="button" className="btn" aria-expanded={open === "look"} onClick={() => flip("look")}>Change the style</button>}
@@ -196,6 +200,7 @@ function One({ v, me, can, admin, busy, run }) {
           <button disabled={!!busy} className="btn-main mt-3">Send it back</button>
         </form>
       )}
+      {open === "send" && <VideoPost v={v} places={places} busy={busy} run={run} />}
       {open === "plan" && <Plan captions={v.captions} busy={busy} send={(p) => run(v.id, () => api.post(`/videos/${v.id}/calendar`, p), "It is on the content calendar. Nothing is posted by itself.")} close={() => setOpen("")} />}
     </article>
   );

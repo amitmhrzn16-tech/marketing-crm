@@ -12,6 +12,8 @@ use App\Models\StudioTask;
 use App\Models\User;
 use App\Models\Video;
 use App\Models\VideoNote;
+use App\Models\VideoPost;
+use App\Services\MetaPosts;
 use App\Support\Pieces;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -32,7 +34,8 @@ class VideoController extends Controller
 
         return response()->json([
             'maker' => ['set' => (string) $link->setting('key_hash') !== '', 'seen_at' => $link->checked_at?->toIso8601String(), 'can' => $link->setting('can')],
-            'videos' => Video::query()->with(['asker:id,name', 'checker:id,name', 'notes.writer:id,name', 'tasks'])
+            'places' => MetaPosts::places() ?: null,
+            'videos' => Video::query()->with(['asker:id,name', 'checker:id,name', 'notes.writer:id,name', 'tasks', 'posts'])
                 ->when(! $this->isAdmin($user), fn ($q) => $q->where('asked_by', $user->id))
                 ->latest('id')->limit(100)->get()->map(fn (Video $v) => $this->one($v)),
         ]);
@@ -179,6 +182,7 @@ class VideoController extends Controller
         abort_unless(in_array($video->state, ['ready', 'approved', 'failed'], true), 409, 'It is not finished yet.');
         $wish = trim($video->notes()->where('round', $video->tries)->get()->map->line()->implode("\n")."\n".$wish);
         abort_if($wish === '' && $settings == $video->settings && $seconds === $video->seconds, 422, 'Choose another setting or length, write what should be different, or add a note to the video.');
+        $this->endPosts($video);
         $video->update(['state' => 'waiting', 'percent' => 0, 'word' => null, 'wish' => $wish ?: null, 'settings' => $settings, 'seconds' => $seconds, 'checked_by' => null, 'checked_at' => null]);
 
         return response()->json($this->one($video));
@@ -219,6 +223,7 @@ class VideoController extends Controller
         $this->mine($request, $video);
         abort_if($video->state === 'making', 409, 'It is being made right now.');
         abort_if($video->state === 'approved' && ! $this->isAdmin($request->user()), 403, 'An approved video is removed by an admin.');
+        $this->endPosts($video);
         $video->dropFiles();
         $video->delete();
 
@@ -251,7 +256,7 @@ class VideoController extends Controller
 
     private function one(Video $v): array
     {
-        $v->loadMissing(['asker:id,name', 'checker:id,name', 'notes.writer:id,name', 'tasks']);
+        $v->loadMissing(['asker:id,name', 'checker:id,name', 'notes.writer:id,name', 'tasks', 'posts']);
         $last = fn (string $kind) => $v->tasks->firstWhere('kind', $kind);
         $signed = fn (string $name, array $with = []) => URL::temporarySignedRoute($name, now()->addHours(2), ['video' => $v->id] + $with, absolute: false);
 
@@ -260,10 +265,19 @@ class VideoController extends Controller
             'asker' => $v->asker?->name, 'checker' => $v->checker?->name,
             'watch' => $v->path ? $signed('videos.watch') : null,
             'covers' => array_map(fn (array $c) => $c + ['src' => $signed('videos.cover', ['cover' => $c['id']])], $v->covers ?? []),
+            'posts' => $v->posts->take(10)->map(fn (VideoPost $p) => $p->only(['id', 'version', 'place', 'account', 'state', 'due_at', 'posted_at', 'link', 'word']))->values()->all(),
             'cover_task' => $last('cover')?->only(['id', 'state', 'word']),
             'caption_task' => $last('caption')?->only(['id', 'state', 'word']),
             'captions' => $v->tasks->where('kind', 'caption')->where('state', 'done')->take(3)->flatMap(fn (StudioTask $t) => array_map(fn (array $p) => ['title' => $p['title'], 'text' => $p['text']], $t->answer['parts'] ?? []))->values()->all(),
         ];
+    }
+
+    /** A video that is changed or removed is not posted any more. One that is on its way holds it here until it is through. */
+    private function endPosts(Video $video): void
+    {
+        $video->posts()->where('state', 'waiting')->update(['state' => 'stopped', 'word' => 'Stopped, because the video was changed.']);
+        abort_if($video->posts()->whereIn('state', VideoPost::GOING)->exists(), 409, 'It is being posted right now. Wait a few minutes.');
+        $video->unsetRelation('posts');
     }
 
     private function isAdmin(User $user): bool

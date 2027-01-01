@@ -98,6 +98,11 @@ class Video extends Model
         return $this->hasMany(StudioTask::class)->orderByDesc('id');
     }
 
+    public function posts(): HasMany
+    {
+        return $this->hasMany(VideoPost::class)->orderByDesc('id');
+    }
+
     public function asker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'asked_by');
