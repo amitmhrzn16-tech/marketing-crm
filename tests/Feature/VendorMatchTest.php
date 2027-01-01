@@ -111,4 +111,23 @@ class VendorMatchTest extends TestCase
         $this->assertNull($own->refresh()->created_by);
         $this->assertSame([0, 7], [$told, Lead::count()]);
     }
+
+    public function test_a_sheet_with_its_columns_in_words_brings_names_and_mends_the_unknown_ones(): void
+    {
+        $old = fn (string $phone) => Lead::withoutEvents(fn () => Lead::create(['name' => 'Unknown', 'phone' => $phone, 'source' => 'import', 'scrape_keyword' => 'import', 'status' => 'new']));
+        $glued = $old('01400000198000000519800000052');
+        Lead::create(['name' => 'Mint Leaf', 'phone' => '9800000053']);
+        $twin = $old('98000000539800000054');
+        $sheet = "Rank,Shop,Phone,Sells,Instagram,Website\n1,Red Kite,\"01-4000001, 9800000051, 9800000052\",kurta,@redkite,redkite.example/shop\n2,Mint Leaf,\"9800000053, 9800000054\",shoes,Instagram,\n3,Paper Boat,,bags,,paperboat.example\n4,Only A Page,,toys,,\n";
+        $this->import($sheet)->assertJson(['created' => 2, 'already' => 2]);
+
+        $glued->refresh();
+        $this->assertSame(['Red Kite', '9800000051', 'instagram', 'redkite', 'https://redkite.example/shop', 'kurta'], [$glued->name, $glued->phone, $glued->source, $glued->source_handle, $glued->bio_link, $glued->raw_scraped_payload['category']]);
+        $this->assertSame(['Mint Leaf', 'dormant'], [$twin->refresh()->name, $twin->status->value]);
+        $this->assertSame(['website', 'paperboat.example'], array_values(Lead::where('name', 'Paper Boat')->first()->only(['source', 'source_handle'])));
+        $this->import($sheet)->assertJson(['created' => 0, 'already' => 4]);
+
+        $this->post('/api/leads/import', ['file' => UploadedFile::fake()->createWithContent('x.csv', "title,phone\nA,9800000059\n"), 'found' => '1'], ['Accept' => 'application/json'])->assertStatus(422);
+        $this->assertSame([5, 0], [Lead::count(), Lead::where('name', 'Unknown')->count()]);
+    }
 }

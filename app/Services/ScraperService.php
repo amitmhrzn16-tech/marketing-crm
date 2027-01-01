@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Enums\LeadStatus;
 use App\Models\Lead;
+use App\Models\LeadActivity;
 use App\Support\PhoneNormalizer;
 use App\Support\VendorMatch;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,7 @@ final class ScraperService
         $created = $duplicates = $skipped = 0;
         $vendors = $search ? new VendorMatch : null;
         $this->vendors = [];
+        $nameless = $search ? self::nameless() : [];
         $sites = $search ? Lead::query()->toBase()->whereNotNull('bio_link')->orderByDesc('id')->pluck('id', 'bio_link')->mapWithKeys(fn ($id, $url) => [LeadSites::host((string) $url) ?? '' => $id])->forget('')->all() : [];
 
         foreach ($records as $row) {
@@ -86,7 +88,24 @@ final class ScraperService
             $host = $search ? LeadSites::host($row['bio_link'] ?? null) : null;
             if ($search && ! ($key && Lead::query()->where($key)->exists())) {
                 $id = ($handle ? Lead::query()->where('source', $source)->where('source_handle', $handle)->value('id') : null) ?? $sites[$host] ?? null;
+                // With no number, page or site there is only the name to know it by.
+                if ($id === null && $key === null && filled($name)) {
+                    $id = Lead::query()->whereNotNull('scrape_keyword')->where('name', $name)->value('id');
+                }
                 $key = $id ? ['id' => $id] : $key;
+            }
+            // One saved as "Unknown" before gets its name, and its own number back.
+            if ($nameless !== [] && filled($name)) {
+                $mine = array_unique(array_filter(array_map(fn ($p) => $nameless[PhoneNormalizer::canonical($p) ?? preg_replace('/\D+/', '', (string) $p)] ?? null, [$phone, ...($row['also'] ?? [])])));
+                $there = $key ? Lead::query()->where($key)->value('id') : null;
+                foreach ($mine as $id) {
+                    if ($there === null) {
+                        $there = $id;
+                        $key = ['id' => $id];
+                    } elseif ($id !== $there) {
+                        $this->second($id, (string) $name, $there);
+                    }
+                }
             }
 
             $payload = [
@@ -115,6 +134,9 @@ final class ScraperService
                         $lead = Lead::query()->where($key)->lockForUpdate()->first();
                         if ($lead) {
                             $duplicates++;
+                            if ($search && $lead->name === 'Unknown' && $payload['name'] !== 'Unknown') {
+                                $lead->fill(['raw_scraped_payload' => $payload['raw_scraped_payload']] + ($lead->source === 'import' ? ['source' => $payload['source']] : []) + ($payload['phone'] ? ['phone' => $payload['phone']] : []));
+                            }
                             // Enrich the existing record with any previously-missing fields.
                             $lead->fill(array_filter([
                                 'phone'          => $lead->phone          ?: $payload['phone'],
@@ -157,6 +179,33 @@ final class ScraperService
         if (!$email) return null;
         $email = strtolower(trim($email));
         return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+    }
+
+    /** Found leads without a name, by their number and every mobile in it: two numbers in one cell were once kept as one. @return array<string, int> */
+    private static function nameless(): array
+    {
+        $ids = [];
+        foreach (Lead::query()->where('name', 'Unknown')->whereNotNull('scrape_keyword')->whereNotNull('phone')->pluck('phone', 'id') as $id => $phone) {
+            // One after the other from the start: a landline has 9 digits with its 0, a mobile 10.
+            preg_match_all('/\G(?:(?:977)?(9[678]\d{8})|0\d{8})/', $phone, $m);
+            foreach ([...array_filter($m[1]), $phone] as $number) {
+                $ids[$number] ??= $id;
+            }
+        }
+
+        return $ids;
+    }
+
+    /** A nameless lead whose shop is here under another lead: named, and set aside if nobody works on it. Not deleted. */
+    private function second(int $id, string $name, int $of): void
+    {
+        $lead = Lead::query()->whereKey($id)->where('name', 'Unknown')->first();
+        if ($lead === null) {
+            return;
+        }
+        $aside = $lead->status === LeadStatus::New && $lead->assigned_to === null;
+        Lead::withoutEvents(fn () => $lead->update(['name' => $name] + ($aside ? ['status' => LeadStatus::Dormant] : [])));
+        LeadActivity::create(['lead_id' => $id, 'type' => $aside ? 'status_changed' : 'edited', 'field' => $aside ? 'status' : 'name', 'from_value' => $aside ? 'new' : 'Unknown', 'to_value' => $aside ? "dormant: the same shop as lead {$of}" : $name, 'created_at' => now()]);
     }
 
     private function normalizePhone(?string $phone): ?string

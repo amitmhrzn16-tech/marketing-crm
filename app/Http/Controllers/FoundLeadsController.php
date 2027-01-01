@@ -54,7 +54,7 @@ final class FoundLeadsController extends Controller
 
     private function importedByNobody(): Builder
     {
-        return Lead::query()->whereNotNull('scrape_keyword')->whereNull('created_by')->where('raw_scraped_payload', 'like', '%evidence_url%');
+        return Lead::query()->whereNotNull('scrape_keyword')->whereNull('created_by')->where(fn ($q) => $q->where('scrape_keyword', 'import')->orWhere('raw_scraped_payload', 'like', '%evidence_url%'));
     }
 
     /** @return array{vendors:array, maybe:array, twins:array, unnamed:array, no_importer:int} */
@@ -70,7 +70,7 @@ final class FoundLeadsController extends Controller
                 continue;
             }
             if (! LeadSites::named($lead)) {
-                $out['unnamed'][] = $row;
+                $out['unnamed'][] = $row + ['phone' => $lead->phone];
             }
             if (($host = LeadSites::host($lead->bio_link)) !== null) {
                 isset($first[$host]) ? $out['twins'][] = $row + ['of' => $first[$host], 'by' => $host] : $first[$host] = $row;

@@ -43,7 +43,7 @@ export default function FoundLeadsCheck({ onClose, onFixed }) {
           </Group>
           <Group title="with only a vendor's name: look at each" rows={d.maybe} words={(r) => `same name as ${r.vendor}`} />
           <Group title="here twice, by website" rows={d.twins} words={(r) => `same website as ${r.of.name}`} />
-          <Group title="without a proper name" rows={d.unnamed} words={() => "importing the file again fills it in"} />
+          <Group title="without a proper name" rows={d.unnamed} words={(r) => `${r.phone ?? "no number"}. Importing the file again fills the name in`} />
           {d.no_importer > 0 && (
             <div className="flex flex-wrap items-center gap-3">
               <span><strong>{d.no_importer}</strong> imported with nobody under “Created by”</span>

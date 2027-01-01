@@ -23,6 +23,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use App\Services\LeadSites;
+use App\Support\PhoneNormalizer;
 use App\Support\VendorMatch;
 
 class LeadController extends Controller
@@ -363,15 +365,56 @@ class LeadController extends Controller
     }
 
     /** Shops that somebody found, not people who wrote to us. */
+    private const FOUND_COLUMNS = [
+        'shop' => 'name', 'store' => 'name', 'business' => 'name', 'shop name' => 'name', 'store name' => 'name', 'business name' => 'name',
+        'website' => 'bio_link', 'sells' => 'category', 'area' => 'city', 'mobile' => 'phone', 'phone number' => 'phone', 'whatsapp' => 'other_phones',
+        'followers seen' => 'followers', 'products on site' => 'products', 'products listed' => 'products', 'delivery (as shown)' => 'delivery', 'ships to' => 'delivery',
+    ];
+
+    /** One number in `phone` and the rest beside it, and where the shop was found when the file does not say. */
+    private static function foundRow(array $x): array
+    {
+        $numbers = array_values(array_filter(array_map('trim', preg_split('/[,;\/\n]+/', ($x['phone'] ?? '').','.($x['other_phones'] ?? '')))));
+        $mobiles = array_filter($numbers, fn ($n) => PhoneNormalizer::canonical($n) !== null);
+        $x['phone'] = reset($mobiles) ?: ($numbers[0] ?? null);
+        $x['other_phones'] = implode(',', array_diff($numbers, [$x['phone']]));
+        // A cell may hold only a link's words, such as "Instagram".
+        foreach (['instagram', 'tiktok', 'facebook'] as $site) {
+            $v = (string) ($x[$site] ?? '');
+            $x[$site] = str_starts_with($v, '@') || str_contains($v, "{$site}.com/") ? VendorMatch::page($site, $v) : null;
+        }
+        $x['bio_link'] = LeadSites::host($x['bio_link'] ?? null) === null ? ($x['bio_link'] ?? null) : preg_replace('~^(?!https?://)~i', 'https://', $x['bio_link']);
+        if (empty($x['source'])) {
+            foreach (['instagram', 'tiktok', 'facebook'] as $site) {
+                if ($x[$site] !== null) {
+                    $handle = ltrim(basename((string) parse_url($x[$site], PHP_URL_PATH)), '@');
+                    $x = ['source' => $site, 'source_handle' => $handle, 'profile_url' => $site === 'tiktok' ? "https://www.tiktok.com/@{$handle}" : $x[$site]] + $x;
+                    break;
+                }
+            }
+            if (empty($x['source']) && ($host = LeadSites::host($x['bio_link'])) !== null) {
+                $x = ['source' => 'website', 'source_handle' => $host, 'profile_url' => $x['bio_link']] + $x;
+            }
+        }
+
+        return $x;
+    }
+
     private function importFound(array $headers, array $rows, ?int $by): JsonResponse
     {
+        // Our own research sheets, and most people's, name the columns in words.
+        $headers = array_map(fn ($h) => self::FOUND_COLUMNS[$h] ?? $h, $headers);
+        if (! in_array('name', $headers, true)) {
+            return response()->json(['message' => 'No column with the shops\' names. Call it "name", "shop", "store" or "business". Nothing was imported.'], 422);
+        }
         $bySource = [];
         foreach ($rows as $row) {
             $x = [];
             foreach ($headers as $i => $h) {
                 $v = trim((string) ($row[$i] ?? ''));
-                $x[$h] = $v === '' ? null : $v;
+                $x[$h] ??= $v === '' ? null : $v;
             }
+            $x = self::foundRow($x);
             $bySource[strtolower($x['source'] ?? 'import')][$x['scrape_keyword'] ?? 'import'][] = array_intersect_key($x, array_flip(['name', 'email', 'phone', 'source_handle', 'profile_url', 'bio', 'bio_link', 'location_label', 'city', 'country']))
                 + ['also' => array_merge(preg_split('/[,;]+/', (string) ($x['other_phones'] ?? '')), [$x['instagram'] ?? null, $x['tiktok'] ?? null, $x['facebook'] ?? null]),
                     'raw' => array_filter(array_intersect_key($x, array_flip(['followers', 'products', 'cod', 'delivery', 'category', 'evidence', 'evidence_url'])), fn ($v) => $v !== null)];
