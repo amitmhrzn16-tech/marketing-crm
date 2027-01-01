@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * One video somebody asked for.
@@ -23,6 +24,9 @@ class Video extends Model
 
     public const SECONDS = [15, 30, 60, 90];
 
+    /** What a check looks at, each from one to five. */
+    public const SCORES = ['start', 'voice', 'pictures', 'story'];
+
     /** A studio computer that says nothing for this long has lost the job. */
     public const QUIET_MINUTES = 90;
 
@@ -32,7 +36,7 @@ class Video extends Model
 
     protected $hidden = ['path'];
 
-    protected $casts = ['heard_at' => 'datetime', 'made_at' => 'datetime', 'checked_at' => 'datetime'];
+    protected $casts = ['score' => 'array', 'heard_at' => 'datetime', 'made_at' => 'datetime', 'checked_at' => 'datetime'];
 
     public function asker(): BelongsTo
     {
@@ -42,6 +46,11 @@ class Video extends Model
     public function checker(): BelongsTo
     {
         return $this->belongsTo(User::class, 'checked_by');
+    }
+
+    public function notes(): HasMany
+    {
+        return $this->hasMany(VideoNote::class)->orderBy('round')->orderBy('at_seconds')->orderBy('id');
     }
 
     /** Where the pieces of an unfinished file are kept. */

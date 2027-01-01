@@ -338,6 +338,10 @@ Route::middleware('auth:sanctum')->group(function () {
             // Videos: asked for here, made by the studio computer.
             Route::get   ('/videos',                  [VideoController::class, 'index']);
             Route::post  ('/videos',                  [VideoController::class, 'store'])->middleware('throttle:30,1');
+            Route::get   ('/videos/to-check',         [VideoController::class, 'toCheck']);
+            Route::post  ('/videos/{video}/notes',    [VideoController::class, 'note']);
+            Route::delete('/videos/{video}/notes/{note}', [VideoController::class, 'dropNote']);
+            Route::post  ('/videos/{video}/score',    [VideoController::class, 'score']);
             Route::post  ('/videos/{video}/approve',  [VideoController::class, 'approve']);
             Route::post  ('/videos/{video}/change',   [VideoController::class, 'change']);
             Route::post  ('/videos/{video}/again',    [VideoController::class, 'again']);

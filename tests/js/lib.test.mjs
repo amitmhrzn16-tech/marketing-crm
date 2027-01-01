@@ -1,4 +1,4 @@
-import { makerOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
+import { byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -149,4 +149,11 @@ test("videos: where one is, and whether the studio computer is on, is said in wo
   assert.equal(makerOf({ set: true, seen_at: "2027-01-01T09:59:00Z" }, now)[0], "ok");
   assert.match(makerOf({ set: true, seen_at: "2027-01-01T07:00:00Z" }, now)[1], /3 hours ago/);
   assert.equal(sizeOf(10_485_760), "10.0 MB");
+  assert.equal(clock(72), "1:12");
+  assert.equal(scoreOf({ start: 4, voice: 3, pictures: 5 }), null);
+  assert.equal(scoreOf({ start: 4, voice: 3, pictures: 5, story: 4 }), 8);
+  const can = { kind: ["story"], look: ["blox"], voice: ["people"], language: ["ne"] };
+  assert.equal(byItself({ kind: "story", look: "blox", voice: "people", language: "ne" }, can), true);
+  assert.equal(byItself({ kind: "song", look: "blox", voice: "people", language: "ne" }, can), false);
+  assert.equal(byItself({}, null), null);
 });

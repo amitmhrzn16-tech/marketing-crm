@@ -5,7 +5,18 @@ export const VOICES = { letter: "One calm narrator, like a letter", people: "The
 export const LANGUAGES = { ne: "Nepali", en: "English", hi: "Hindi" };
 export const SECONDS = [15, 30, 60, 90];
 export const PLATFORMS = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
-export const BLANK = { title: "", kind: "story", look: "blox", voice: "letter", language: "ne", seconds: 60, idea: "" };
+export const BLANK = { title: "", kind: "story", look: "blox", voice: "people", language: "ne", seconds: 60, idea: "" };
+
+export const ABOUT = { voice: "Voice", pictures: "Pictures", words: "Words on screen", sound: "Music and sound", story: "Story", other: "Other" };
+export const SCORES = { start: "First 3 seconds", voice: "Voice", pictures: "Pictures", story: "Story" };
+export const clock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+/** Out of 10, once all four parts have points. */
+export function scoreOf(score) {
+  const all = Object.keys(SCORES).map((k) => score?.[k]);
+  return all.every(Boolean) ? (all.reduce((a, b) => a + b, 0) / all.length) * 2 : null;
+}
+/** Does the studio computer make this one without a person? null: it hasn't said what it can do. */
+export const byItself = (v, can) => (can ? ["kind", "look", "voice", "language"].every((k) => can[k]?.includes(v[k])) : null);
 
 /** Tone and words for where a video is. */
 export function videoStateOf(v) {

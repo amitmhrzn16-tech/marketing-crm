@@ -23,6 +23,7 @@ return new class extends Migration
             $table->unsignedTinyInteger('percent')->default(0);
             $table->string('word', 300)->nullable();       // what the studio computer last said
             $table->text('wish')->nullable();              // what to change, from whoever checked it
+            $table->json('score')->nullable();             // one to five for each part of the check
             $table->unsignedSmallInteger('tries')->default(0);
             $table->string('path')->nullable();
             $table->unsignedBigInteger('size_bytes')->nullable();
@@ -32,10 +33,22 @@ return new class extends Migration
             $table->timestamp('checked_at')->nullable();
             $table->timestamps();
         });
+
+        Schema::create('video_notes', function (Blueprint $table) {
+            $table->id();
+            $table->foreignId('video_id')->constrained('videos')->cascadeOnDelete();
+            $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
+            $table->unsignedSmallInteger('round');          // which version of the video it is about
+            $table->unsignedSmallInteger('at_seconds');
+            $table->string('about', 20);
+            $table->string('body', 500);
+            $table->timestamps();
+        });
     }
 
     public function down(): void
     {
+        Schema::dropIfExists('video_notes');
         Schema::dropIfExists('videos');
     }
 };

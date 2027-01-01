@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import ContentReviewDialog from "../components/ContentReviewDialog.jsx";
 import { CommentBadge } from "../components/ContentComments.jsx";
@@ -16,6 +17,9 @@ export default function AdminContent() {
   const [err, setErr]         = useState("");
   const [reviewing, setReviewing] = useState(null);
   const [adding, setAdding]       = useState(false);
+  const [videos, setVideos]       = useState(0);
+
+  useEffect(() => { api.get("/videos/to-check").then((r) => setVideos(r.to_check)).catch(() => {}); }, []);
 
   useEffect(() => {
     const t = setTimeout(load, 200);
@@ -64,6 +68,8 @@ export default function AdminContent() {
           + New content
         </button>
       </header>
+
+      {videos > 0 && <p className="rounded-lg bg-amber-100 px-4 py-3 text-amber-900 dark:bg-amber-950 dark:text-amber-200">{videos === 1 ? "1 new video waits" : `${videos} new videos wait`} for your check. <Link to="/admin/videos" className="font-semibold underline">Open the videos</Link></p>}
 
       {/* KPIs */}
       <section className="grid gap-4 md:grid-cols-4">

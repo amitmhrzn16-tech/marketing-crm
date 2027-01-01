@@ -4,11 +4,15 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Http\Middleware\KnowVideoMaker;
+use App\Models\Link;
 use App\Models\Video;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * What the studio computer calls. It always calls us, so nothing at home is open to the internet.
@@ -20,16 +24,35 @@ class VideoMakerController extends Controller
 
     private const PIECE_BYTES = 2 * 1024 * 1024;
 
-    /** POST /video-maker/next: the one it has already, or else the oldest that waits. */
-    public function next(): JsonResponse
+    /**
+     * POST /video-maker/next: the one it has already, or else the oldest that waits.
+     * can: what it makes by itself; the rest stays here for somebody to make by hand. busy: it only says that it is on.
+     */
+    public function next(Request $request): JsonResponse
     {
+        $request->validate([
+            'busy' => ['boolean'], 'can' => ['array:kind,look,voice,language'],
+            'can.kind' => ['required_with:can', 'array'], 'can.kind.*' => [Rule::in(Video::KINDS)],
+            'can.look' => ['required_with:can', 'array'], 'can.look.*' => [Rule::in(Video::LOOKS)],
+            'can.voice' => ['required_with:can', 'array'], 'can.voice.*' => [Rule::in(Video::VOICES)],
+            'can.language' => ['required_with:can', 'array'], 'can.language.*' => [Rule::in(Video::LANGUAGES)],
+        ]);
+        $can = $request->input('can');
+        $link = Link::named(KnowVideoMaker::NAME);
+        if ($can !== null && $link->setting('can') != $can) {
+            $link->update(['settings' => ['can' => $can] + $link->settings]);
+        }
+        $fits = fn (Builder $q) => collect($can ?? [])->each(fn (array $all, string $what) => $q->whereIn($what, $all));
         Video::query()->where('state', 'making')->where('heard_at', '<', now()->subMinutes(Video::QUIET_MINUTES))
             ->update(['state' => 'waiting', 'percent' => 0, 'word' => 'The studio computer went quiet, so it waits again.']);
 
-        if ($mine = Video::query()->where('state', 'making')->oldest('id')->first()) {
+        if ($request->boolean('busy')) {
+            return response()->json(['video' => null]);
+        }
+        if ($mine = Video::query()->where('state', 'making')->tap($fits)->oldest('id')->first()) {
             return $this->job($mine);
         }
-        while ($video = Video::query()->where('state', 'waiting')->oldest('updated_at')->oldest('id')->first()) {
+        while ($video = Video::query()->where('state', 'waiting')->tap($fits)->oldest('updated_at')->oldest('id')->first()) {
             // Two calls at once can't both take it: only one of them changes the row.
             $took = Video::query()->whereKey($video->id)->where('state', 'waiting')
                 ->update(['state' => 'making', 'percent' => 0, 'word' => null, 'heard_at' => now(), 'tries' => $video->tries + 1, 'updated_at' => now()]);
@@ -88,7 +111,7 @@ class VideoMakerController extends Controller
         $old = $video->path;
         $path = "videos/{$video->id}-".Str::random(20).'.mp4';
         $disk->move($part, $path);
-        $video->update(['state' => 'ready', 'percent' => 100, 'word' => $sum['word'] ?? null, 'path' => $path, 'size_bytes' => $disk->size($path), 'made_at' => now(), 'heard_at' => now(), 'checked_by' => null, 'checked_at' => null]);
+        $video->update(['state' => 'ready', 'percent' => 100, 'word' => $sum['word'] ?? null, 'path' => $path, 'size_bytes' => $disk->size($path), 'made_at' => now(), 'heard_at' => now(), 'score' => null, 'checked_by' => null, 'checked_at' => null]);
         if ($old) {
             $disk->delete($old);
         }

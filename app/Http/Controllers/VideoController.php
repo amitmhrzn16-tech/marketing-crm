@@ -10,6 +10,7 @@ use App\Models\ContentSchedule;
 use App\Models\Link;
 use App\Models\User;
 use App\Models\Video;
+use App\Models\VideoNote;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,11 +29,18 @@ class VideoController extends Controller
         $link = Link::named(KnowVideoMaker::NAME);
 
         return response()->json([
-            'maker' => ['set' => (string) $link->setting('key_hash') !== '', 'seen_at' => $link->checked_at?->toIso8601String()],
-            'videos' => Video::query()->with(['asker:id,name', 'checker:id,name'])
+            'maker' => ['set' => (string) $link->setting('key_hash') !== '', 'seen_at' => $link->checked_at?->toIso8601String(), 'can' => $link->setting('can')],
+            'videos' => Video::query()->with(['asker:id,name', 'checker:id,name', 'notes.writer:id,name'])
                 ->when(! $this->isAdmin($user), fn ($q) => $q->where('asked_by', $user->id))
                 ->latest('id')->limit(100)->get()->map(fn (Video $v) => $this->one($v)),
         ]);
+    }
+
+    /** How many finished videos wait for a check, for the other pages. */
+    public function toCheck(Request $request): JsonResponse
+    {
+        return response()->json(['to_check' => Video::query()->where('state', 'ready')
+            ->when(! $this->isAdmin($request->user()), fn ($q) => $q->where('asked_by', $request->user()->id))->count()]);
     }
 
     public function store(Request $request): JsonResponse
@@ -60,13 +68,52 @@ class VideoController extends Controller
         return response()->json($this->one($video));
     }
 
-    /** Back to the studio computer, with what to change. The old file stays until the new one is here. */
+    /** A note at one moment of the video, while it is being checked. */
+    public function note(Request $request, Video $video): JsonResponse
+    {
+        $this->mine($request, $video);
+        $this->mustBeChecked($video);
+        $said = $request->validate([
+            'at_seconds' => ['required', 'integer', 'between:0,3600'],
+            'about' => ['required', Rule::in(VideoNote::ABOUT)],
+            'body' => ['required', 'string', 'max:500'],
+        ]);
+        abort_if($video->notes()->where('round', $video->tries)->count() >= 40, 422, 'That is enough notes for one version. Send it back first.');
+        $video->notes()->create($said + ['user_id' => $request->user()->id, 'round' => $video->tries]);
+
+        return response()->json($this->one($video->refresh()), 201);
+    }
+
+    public function dropNote(Request $request, Video $video, VideoNote $note): JsonResponse
+    {
+        $this->mine($request, $video);
+        $this->mustBeChecked($video);
+        abort_unless($note->video_id === $video->id && $note->round === $video->tries, 404);
+        abort_unless($this->isAdmin($request->user()) || $note->user_id === $request->user()->id, 403, 'This is somebody else\'s note.');
+        $note->delete();
+
+        return response()->json($this->one($video->refresh()));
+    }
+
+    public function score(Request $request, Video $video): JsonResponse
+    {
+        $this->mine($request, $video);
+        $this->mustBeChecked($video);
+        $given = $request->validate(['part' => ['required', Rule::in(Video::SCORES)], 'points' => ['required', 'integer', 'between:1,5']]);
+        $video->update(['score' => [...($video->score ?? []), $given['part'] => (int) $given['points']]]);
+
+        return response()->json($this->one($video));
+    }
+
+    /** Back to the studio computer, with the notes of this version and what else to change. The old file stays until the new one is here. */
     public function change(Request $request, Video $video): JsonResponse
     {
         $this->mine($request, $video);
-        $wish = $request->validate(['wish' => ['required', 'string', 'max:2000']])['wish'];
+        $wish = $request->validate(['wish' => ['nullable', 'string', 'max:2000']])['wish'] ?? '';
         abort_if($video->state === 'approved' && ! $this->isAdmin($request->user()), 403, 'An approved video is changed by an admin.');
         abort_unless(in_array($video->state, ['ready', 'approved', 'failed'], true), 409, 'It is not finished yet.');
+        $wish = trim($video->notes()->where('round', $video->tries)->get()->map->line()->implode("\n")."\n".$wish);
+        abort_if($wish === '', 422, 'Write what should be different, or add a note to the video.');
         $video->update(['state' => 'waiting', 'percent' => 0, 'word' => null, 'wish' => $wish, 'checked_by' => null, 'checked_at' => null]);
 
         return response()->json($this->one($video));
@@ -139,9 +186,10 @@ class VideoController extends Controller
 
     private function one(Video $v): array
     {
-        $v->loadMissing(['asker:id,name', 'checker:id,name']);
+        $v->loadMissing(['asker:id,name', 'checker:id,name', 'notes.writer:id,name']);
 
-        return $v->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'state', 'percent', 'word', 'wish', 'size_bytes', 'made_at', 'checked_at', 'created_at']) + [
+        return $v->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'state', 'percent', 'word', 'wish', 'score', 'tries', 'size_bytes', 'made_at', 'checked_at', 'created_at']) + [
+            'notes' => $v->notes->map(fn (VideoNote $n) => $n->only(['id', 'user_id', 'round', 'at_seconds', 'about', 'body']) + ['writer' => $n->writer?->name])->all(),
             'asker' => $v->asker?->name, 'checker' => $v->checker?->name,
             'watch' => $v->path ? URL::temporarySignedRoute('videos.watch', now()->addHours(2), ['video' => $v->id], absolute: false) : null,
         ];
@@ -155,6 +203,11 @@ class VideoController extends Controller
     private function adminOnly(Request $request): void
     {
         abort_unless($this->isAdmin($request->user()), 403, 'Only an admin can do this.');
+    }
+
+    private function mustBeChecked(Video $video): void
+    {
+        abort_if($video->state !== 'ready', 409, 'Only a finished video that waits for a check is reviewed.');
     }
 
     private function mine(Request $request, Video $video): void

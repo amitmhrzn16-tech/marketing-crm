@@ -185,4 +185,41 @@ class VideosTest extends TestCase
         $this->getJson('/api/videos')->assertJsonCount(1, 'videos');
         $this->deleteJson("/api/videos/{$id}")->assertOk();
     }
+
+    public function test_notes_and_points_go_back_with_the_video(): void
+    {
+        [$id, $key] = $this->finished();
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/videos/to-check')->assertOk()->assertJsonPath('to_check', 1);
+        $this->postJson("/api/videos/{$id}/change")->assertStatus(422);
+        $note = $this->postJson("/api/videos/{$id}/notes", ['at_seconds' => 72, 'about' => 'voice', 'body' => 'Too fast'])->assertCreated()->json('notes.0.id');
+        $this->postJson("/api/videos/{$id}/score", ['part' => 'voice', 'points' => 2])->assertOk()->assertJsonPath('score.voice', 2);
+        $this->postJson("/api/videos/{$id}/score", ['part' => 'voice', 'points' => 6])->assertStatus(422);
+        Sanctum::actingAs($this->creator);
+        $this->deleteJson("/api/videos/{$id}/notes/{$note}")->assertForbidden();
+        $this->postJson("/api/videos/{$id}/change", ['wish' => 'Warmer light'])->assertOk();
+        $this->maker($key, 'next')->assertJsonPath('video.wish', "1:12, voice: Too fast\nWarmer light");
+        Sanctum::actingAs($this->admin);
+        $this->postJson("/api/videos/{$id}/notes", ['at_seconds' => 1, 'about' => 'voice', 'body' => 'x'])->assertStatus(409);
+        $file = $this->mp4('z');
+        $this->piece($key, $id, 0, $file);
+        $this->maker($key, "{$id}/done", ['sha256' => hash('sha256', $file)])->assertOk();
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/videos')->assertJsonPath('videos.0.score', null)->assertJsonPath('videos.0.notes.0.round', 1)->assertJsonPath('videos.0.tries', 2);
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::ContentCreator]));
+        $this->postJson("/api/videos/{$id}/notes", ['at_seconds' => 1, 'about' => 'voice', 'body' => 'x'])->assertForbidden();
+    }
+
+    public function test_the_studio_computer_gets_only_what_it_can_make_by_itself(): void
+    {
+        $this->ask(['voice' => 'letter']);
+        $id = $this->ask(['voice' => 'people'])->json('id');
+        $key = $this->key();
+        $can = ['kind' => ['packrs'], 'look' => ['blox'], 'voice' => ['people'], 'language' => ['ne']];
+        $this->maker($key, 'next', ['can' => $can, 'busy' => true])->assertOk()->assertJsonPath('video', null);
+        $this->maker($key, 'next', ['can' => $can])->assertJsonPath('video.id', $id);
+        $this->maker($key, 'next', ['can' => ['look' => ['nonsense']] + $can])->assertStatus(422);
+        Sanctum::actingAs($this->admin);
+        $this->getJson('/api/videos')->assertJsonPath('maker.can.voice.0', 'people')->assertJsonPath('maker.set', true);
+    }
 }
