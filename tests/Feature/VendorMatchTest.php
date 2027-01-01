@@ -130,4 +130,12 @@ class VendorMatchTest extends TestCase
         $this->post('/api/leads/import', ['file' => UploadedFile::fake()->createWithContent('x.csv', "title,phone\nA,9800000059\n"), 'found' => '1'], ['Accept' => 'application/json'])->assertStatus(422);
         $this->assertSame([5, 0], [Lead::count(), Lead::where('name', 'Unknown')->count()]);
     }
+
+    public function test_an_unknown_lead_that_is_a_vendor_gets_its_name_and_shows_in_the_check(): void
+    {
+        $lead = Lead::withoutEvents(fn () => Lead::create(['name' => 'Unknown', 'phone' => '98000000419800000077', 'source' => 'import', 'scrape_keyword' => 'import', 'status' => 'new']));
+        $this->import("name,phone,other_phones\nLantern Girls,9800000041,9800000077\n")->assertJson(['created' => 0, 'already' => 0, 'vendors' => [['name' => 'Lantern Girls', 'by' => 'phone']]]);
+        $this->assertSame(['Lantern Girls', '9800000041', 1], [$lead->refresh()->name, $lead->phone, Lead::count()]);
+        $this->getJson('/api/leads/found/check')->assertJsonPath('vendors.0.name', 'Lantern Girls');
+    }
 }

@@ -57,6 +57,10 @@ final class ScraperService
                 $same = $vendors->of($name, [$phone, ...$also], $email, [$row['profile_url'] ?? null, $row['bio_link'] ?? null, VendorMatch::page($source, $handle), ...$also]);
                 if ($same !== null) {
                     $duplicates++;
+                    // One here as "Unknown" still gets its name, so the check can show who it is.
+                    foreach (self::mine($nameless, [$phone, ...$also]) as $id) {
+                        Lead::withoutEvents(fn () => Lead::query()->whereKey($id)->where('name', 'Unknown')->first()?->update(['name' => $name ?: 'Unknown'] + ($phone && Lead::query()->where('phone', PhoneNormalizer::canonical($phone) ?? $phone)->doesntExist() ? ['phone' => PhoneNormalizer::canonical($phone) ?? $phone] : [])));
+                    }
                     $this->vendors[] = ['name' => $name ?: (string) $handle] + $same;
                     continue;
                 }
@@ -96,7 +100,7 @@ final class ScraperService
             }
             // One saved as "Unknown" before gets its name, and its own number back.
             if ($nameless !== [] && filled($name)) {
-                $mine = array_unique(array_filter(array_map(fn ($p) => $nameless[PhoneNormalizer::canonical($p) ?? preg_replace('/\D+/', '', (string) $p)] ?? null, [$phone, ...($row['also'] ?? [])])));
+                $mine = self::mine($nameless, [$phone, ...($row['also'] ?? [])]);
                 $there = $key ? Lead::query()->where($key)->value('id') : null;
                 foreach ($mine as $id) {
                     if ($there === null) {
@@ -179,6 +183,12 @@ final class ScraperService
         if (!$email) return null;
         $email = strtolower(trim($email));
         return filter_var($email, FILTER_VALIDATE_EMAIL) ? $email : null;
+    }
+
+    /** @param array<string, int> $nameless @return array<int, int> */
+    private static function mine(array $nameless, array $phones): array
+    {
+        return array_values(array_unique(array_filter(array_map(fn ($p) => $nameless[PhoneNormalizer::canonical($p) ?? preg_replace('/\D+/', '', (string) $p)] ?? null, $phones))));
     }
 
     /** Found leads without a name, by their number and every mobile in it: two numbers in one cell were once kept as one. @return array<string, int> */
