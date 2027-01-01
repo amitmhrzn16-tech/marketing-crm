@@ -61,10 +61,11 @@ class Video extends Model
     /** What somebody may choose. A redesign has more than a film that is drawn from nothing. */
     public static function settingRules(string $kind): array
     {
-        $always = ['settings' => ['nullable', 'array:style,mix,turn,caption,size,place,colour,music,extras'],
+        $always = ['settings' => ['nullable', 'array:style,mix,turn,caption,size,place,colour,music,extras,follow'],
             'settings.music' => [Rule::in(['auto', 'none', 'calm', 'bright', 'focus', 'wonder'])],
             'settings.caption' => [Rule::in(['word', 'box', 'plain', 'bar', 'none'])],
-            'settings.extras' => ['boolean']];
+            'settings.extras' => ['boolean'],
+            'settings.follow' => ['boolean']];
 
         return $kind !== self::REDESIGN ? $always : $always + [
             'settings.style' => [Rule::in(self::STYLES)],

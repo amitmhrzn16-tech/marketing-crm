@@ -136,8 +136,9 @@ class RedesignTest extends TestCase
     {
         $ask = ['title' => 'A', 'kind' => 'story', 'look' => 'blox', 'voice' => 'people', 'language' => 'ne', 'idea' => 'x'];
         $this->postJson('/api/videos', $ask + ['seconds' => 17])->assertStatus(422);
-        $id = $this->postJson('/api/videos', $ask + ['seconds' => 0])->assertCreated()->json('id');
-        $this->maker('next')->assertJsonPath('video.seconds', 0);
+        $id = $this->postJson('/api/videos', $ask + ['seconds' => 0, 'settings' => ['follow' => true]])->assertCreated()->json('id');
+        $this->postJson('/api/videos', $ask + ['seconds' => 15, 'settings' => ['follow' => 'sometimes']])->assertStatus(422);
+        $this->maker('next')->assertJsonPath('video.seconds', 0)->assertJsonPath('video.settings.follow', true);
         $this->maker("{$id}/progress", ['percent' => 1, 'seconds' => 120])->assertOk();
         $this->maker("{$id}/failed", ['word' => 'x'])->assertOk();
         $this->postJson("/api/videos/{$id}/change", ['seconds' => 120])->assertStatus(422);

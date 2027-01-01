@@ -117,13 +117,14 @@ const Extras = ({ v, set }) => <label className="flex items-start gap-3"><input 
 function Ask({ start, can, busy, close, send }) {
   const [v, setV] = useState({ ...BLANK, ...start });
   const [set, setSet] = useState({ caption: "word", music: "auto", extras: true });
+  const follow = set.follow ?? v.kind === "packrs"; // an advert asks for it unless somebody takes it out
   const alone = byItself(v, can), long = spokenSeconds(v.idea);
   const on = (k) => (e) => setV({ ...v, [k]: k === "seconds" ? Number(e.target.value) : e.target.value });
   const pick = (k, label, all) => (
     <label className="font-semibold">{label}<select value={v[k]} onChange={on(k)} className="field">{Object.entries(all).map(([x, w]) => <option key={x} value={x}>{w}</option>)}</select></label>
   );
   return (
-      <form className="grid gap-4 border-t border-slate-200 p-4 dark:border-slate-800 sm:grid-cols-2 sm:p-5" onSubmit={async (e) => { e.preventDefault(); if (await send({ ...v, settings: set })) close(); }}>
+      <form className="grid gap-4 border-t border-slate-200 p-4 dark:border-slate-800 sm:grid-cols-2 sm:p-5" onSubmit={async (e) => { e.preventDefault(); if (await send({ ...v, settings: { ...set, follow } })) close(); }}>
         <label className="font-semibold sm:col-span-2">Name<input required maxLength={120} value={v.title} onChange={on("title")} className="field" placeholder="The parcel that came before the wedding" /></label>
         {pick("kind", "Kind of video", KINDS)}
         {pick("look", "How it looks", LOOKS)}
@@ -136,7 +137,11 @@ function Ask({ start, can, busy, close, send }) {
         </label>
         <label className="font-semibold">Words on the screen<select value={set.caption} onChange={(e) => setSet({ ...set, caption: e.target.value })} className="field"><option value="word">Each word as it is spoken</option><option value="none">{CAPTIONS.none}</option></select></label>
         <label className="font-semibold">Music<select value={set.music} onChange={(e) => setSet({ ...set, music: e.target.value })} className="field">{Object.entries({ auto: "Match the story", ...MUSIC }).map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
-        <div className="sm:col-span-2"><Extras v={set} set={setSet} /></div>
+        <div className="space-y-3 sm:col-span-2">
+          <label className="flex items-start gap-3"><input type="checkbox" className="mt-1 h-5 w-5" checked={follow} onChange={(e) => setSet({ ...set, follow: e.target.checked })} /><span>At the end, ask people to like and follow the page</span></label>
+          {v.kind === "packrs" && <p className="soft text-pretty text-sm">A Packrs advert always has your logo, the rider in uniform, and a last card: call 9802375594 or 9802375593, start sending parcels, join Packrs.</p>}
+          <Extras v={set} set={setSet} />
+        </div>
         {alone !== null && <p className={`text-pretty text-sm sm:col-span-2 ${noteCls(alone ? "ok" : "warn")}`}>{alone ? "The studio computer makes this one by itself." : "The studio computer can't make this one by itself. It waits until somebody makes it by hand."}</p>}
         <div className="flex flex-wrap gap-2.5 sm:col-span-2"><button disabled={!!busy} className="btn-main">{busy === "ask" ? "Sending" : "Send it"}</button><button type="button" className="btn" onClick={close}>Cancel</button></div>
       </form>
