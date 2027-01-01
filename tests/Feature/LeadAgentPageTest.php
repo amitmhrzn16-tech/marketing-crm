@@ -160,7 +160,7 @@ class LeadAgentPageTest extends TestCase
     public function test_the_switch_has_only_off_and_practice(): void
     {
         $this->as(UserRole::Admin);
-        $this->getJson('/api/admin/agents/lead')->assertOk()->assertJson(['mode' => 'off', 'version' => 1, 'sop' => ['person' => ['name' => '', 'phone' => '']], 'rates' => ['places' => 18, 'problem' => null]]);
+        $this->getJson('/api/admin/agents/lead')->assertOk()->assertJson(['mode' => 'off', 'version' => 1, 'sop' => ['person' => ['name' => '', 'phone' => '9802375593']], 'rates' => ['places' => 18, 'problem' => null]]);
         $this->patchJson('/api/admin/agents/lead', ['mode' => 'live'])->assertUnprocessable();
         $this->patchJson('/api/admin/agents/lead', ['mode' => 'test'])->assertUnprocessable();
         $this->patchJson('/api/admin/agents/lead', ['mode' => 'practice'])->assertOk()->assertJson(['mode' => 'practice'])->assertJsonPath('changes.0.what', 'Switched to Practice');

@@ -71,7 +71,9 @@ final class LeadAgent
             return $this->price($r, $places);
         }
         if ($fact !== null) {
-            $own = $asksNumber && $this->sop['person']['phone'] !== '' ? [$this->personLine()] : [];
+            $phone = $this->sop['person']['phone'];
+            // The fact itself does when it has the same number.
+            $own = $asksNumber && $phone !== '' && ! str_contains($fact[$this->lang()], $phone) ? [$this->personLine()] : [];
 
             return $this->write([...($own ?: [$fact[$this->lang()]]), $this->open()], known: [$fact['en'], $fact['ne']]);
         }
@@ -296,7 +298,7 @@ final class LeadAgent
     {
         ['name' => $name, 'phone' => $phone] = $this->sop['person'];
 
-        return $phone === '' ? '' : strtr($this->line('person_is'), ['{who}' => $name !== '' ? $name : ($this->lang() === 'en' ? 'our team' : 'hamro team'), '{phone}' => $phone]);
+        return $phone === '' ? '' : strtr($this->line('person_is'), ['{who}' => $name !== '' ? $name : ($this->lang() === 'en' ? 'our team' : 'Hamro team'), '{phone}' => $phone]);
     }
 
     private function line(string $key): string

@@ -35,7 +35,7 @@ final class Sop
                 ['why' => 'Uses another courier', 'words' => 'pathao, ncm, nepal can move, upaya, aramex, arko courier, another courier, other courier'],
             ],
             'valley' => ['base' => 100, 'up_to_kg' => 3, 'extra_kg' => 50],
-            'person' => ['name' => '', 'phone' => ''],
+            'person' => ['name' => '', 'phone' => '9802375593'],
             'hours' => ['always' => true, 'from' => '08:00', 'to' => '20:00'],
             'most_replies' => 20,
         ];

@@ -83,7 +83,8 @@ class LeadAgentTest extends TestCase
     {
         [$state, $replies] = $this->talk([$text]);
         $this->assertSame('person', $state['stage'], $text);
-        $this->assertDoesNotMatchRegularExpression('/\d/', $replies[0], $text);
+        // The only number in it is the one to call.
+        $this->assertDoesNotMatchRegularExpression('/\d/', str_replace('9802375593', '', $replies[0]), $text);
     }
 
     public static function money(): array
@@ -123,6 +124,12 @@ class LeadAgentTest extends TestCase
     public function test_the_persons_number_is_given_only_when_it_is_on_the_page(): void
     {
         [, $replies] = $this->talk(['manche sanga kura garna paucha?']);
+        $this->assertStringContainsString('Hamro team lai 9802375593 ma', $replies[0]);
+        [, $replies] = $this->talk(['Can I talk to a person?']);
+        $this->assertStringContainsString('reach our team on 9802375593', $replies[0]);
+        [, $replies] = $this->talk(['phone number dinus']);
+        $this->assertStringContainsString('9802375593 ma call garna', $replies[0]);
+        [, $replies] = $this->talk(['manche sanga kura garna paucha?'], ['person' => ['name' => '', 'phone' => '']] + Sop::first());
         $this->assertDoesNotMatchRegularExpression('/\d/', $replies[0]);
         $sop = ['person' => ['name' => 'Sample Person', 'phone' => '9800000011']] + Sop::first();
         [, $replies] = $this->talk(['manche sanga kura garna paucha?'], $sop);
