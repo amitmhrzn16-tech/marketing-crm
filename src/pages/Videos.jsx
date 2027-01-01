@@ -7,7 +7,7 @@ import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from ".
 import VideoStyle, { Choice } from "../components/VideoStyle.jsx";
 import { CaptionHelp, Captions, Covers } from "../components/VideoExtras.jsx";
 import { FILES, MOST_MB, fileTrouble, sendFile } from "../lib/studio.js";
-import { ABOUT, BLANK, CAPTIONS, KINDS, LANGUAGES, LOOKS, LOOK_SET, MUSIC, PLATFORMS, SCORES, SECONDS, VOICES, byItself, clock, kindOf, makerOf, scoreOf, sizeOf, videoStateOf } from "../lib/videos.js";
+import { ABOUT, BLANK, CAPTIONS, KINDS, LANGUAGES, LENGTHS, LOOKS, LOOK_SET, MUSIC, PLATFORMS, SCORES, VOICES, byItself, clock, kindOf, lengthOf, makerOf, scoreOf, sizeOf, spokenSeconds, videoStateOf } from "../lib/videos.js";
 
 const when = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
 
@@ -116,7 +116,7 @@ const Extras = ({ v, set }) => <label className="flex items-start gap-3"><input 
 function Ask({ start, can, busy, close, send }) {
   const [v, setV] = useState({ ...BLANK, ...start });
   const [set, setSet] = useState({ caption: "word", music: "auto", extras: true });
-  const alone = byItself(v, can);
+  const alone = byItself(v, can), long = spokenSeconds(v.idea);
   const on = (k) => (e) => setV({ ...v, [k]: k === "seconds" ? Number(e.target.value) : e.target.value });
   const pick = (k, label, all) => (
     <label className="font-semibold">{label}<select value={v[k]} onChange={on(k)} className="field">{Object.entries(all).map(([x, w]) => <option key={x} value={x}>{w}</option>)}</select></label>
@@ -128,9 +128,10 @@ function Ask({ start, can, busy, close, send }) {
         {pick("look", "How it looks", LOOKS)}
         {pick("voice", "Voice", VOICES)}
         {pick("language", "Language", LANGUAGES)}
-        <label className="font-semibold">Length<select value={v.seconds} onChange={on("seconds")} className="field">{SECONDS.map((s) => <option key={s} value={s}>{s} seconds</option>)}</select></label>
+        <label className="font-semibold">Length<select value={v.seconds} onChange={on("seconds")} className="field">{LENGTHS.map(([s, w]) => <option key={s} value={s}>{w}</option>)}</select></label>
         <label className="font-semibold sm:col-span-2">Your idea or script
           <textarea required rows={6} maxLength={5000} value={v.idea} onChange={on("idea")} className="field" placeholder="What happens first? What is the surprise? How does it end?" />
+          {long > 12 && <span className={`mt-1 block text-sm font-normal ${v.seconds && long > v.seconds * 1.15 ? noteCls("warn") : "soft"}`}>{v.seconds && long > v.seconds * 1.15 ? `If all of this is spoken, it takes about ${long} seconds. Choose a longer video, or it is shortened.` : `If all of this is spoken, it takes about ${long} seconds.`}</span>}
         </label>
         <label className="font-semibold">Words on the screen<select value={set.caption} onChange={(e) => setSet({ ...set, caption: e.target.value })} className="field"><option value="word">Each word as it is spoken</option><option value="none">{CAPTIONS.none}</option></select></label>
         <label className="font-semibold">Music<select value={set.music} onChange={(e) => setSet({ ...set, music: e.target.value })} className="field">{Object.entries({ auto: "Match the story", ...MUSIC }).map(([k, w]) => <option key={k} value={k}>{w}</option>)}</select></label>
@@ -146,6 +147,7 @@ function One({ v, me, can, admin, busy, run }) {
   const [tone, words] = videoStateOf(v);
   const [wish, setWish] = useState("");
   const own = v.kind === "redesign";
+  const [long, setLong] = useState(v.seconds);
   const [look, setLook] = useState({ ...LOOK_SET, ...v.settings });
   const flip = (x) => setOpen(open === x ? "" : x);
   const may = { change: v.state === "ready" || v.state === "failed" || (admin && v.state === "approved"), remove: v.state !== "making" && (admin || v.state !== "approved") };
@@ -154,7 +156,7 @@ function One({ v, me, can, admin, busy, run }) {
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h4 className="break-words font-semibold">{v.title}</h4>
-          <p className="soft text-sm">{kindOf(v)}, {v.seconds} seconds{v.kind !== "redesign" && `, ${LANGUAGES[v.language]}`}{v.asker && `, for ${v.asker}`}, {when(v.created_at)}{v.tries > 1 && `, version ${v.tries}`}</p>
+          <p className="soft text-sm">{kindOf(v)}, {lengthOf(v)}{v.kind !== "redesign" && `, ${LANGUAGES[v.language]}`}{v.asker && `, for ${v.asker}`}, {when(v.created_at)}{v.tries > 1 && `, version ${v.tries}`}</p>
         </div>
         <State tone={tone}>{words}</State>
       </div>
@@ -188,8 +190,9 @@ function One({ v, me, can, admin, busy, run }) {
         </form>
       )}
       {open === "wish" && (
-        <form className="mt-4" onSubmit={async (e) => { e.preventDefault(); if (await run(v.id, () => api.post(`/videos/${v.id}/change`, { wish }), "It goes back to the studio computer.")) { setOpen(""); setWish(""); } }}>
-          <label className="font-semibold">{v.notes.some((n) => n.round === v.tries) ? "Your notes go with it. Anything else?" : "What should be different?"}<textarea required={!v.notes.some((n) => n.round === v.tries)} rows={3} maxLength={2000} value={wish} onChange={(e) => setWish(e.target.value)} className="field" placeholder="The voice is too fast at the start." /></label>
+        <form className="mt-4" onSubmit={async (e) => { e.preventDefault(); if (await run(v.id, () => api.post(`/videos/${v.id}/change`, { wish, ...(own ? {} : { seconds: long }) }), "It goes back to the studio computer.")) { setOpen(""); setWish(""); } }}>
+          <label className="font-semibold">{v.notes.some((n) => n.round === v.tries) ? "Your notes go with it. Anything else?" : "What should be different?"}<textarea required={long === v.seconds && !v.notes.some((n) => n.round === v.tries)} rows={3} maxLength={2000} value={wish} onChange={(e) => setWish(e.target.value)} className="field" placeholder="The voice is too fast at the start." /></label>
+          {!own && <label className="mt-3 block font-semibold sm:max-w-xs">Length<select className="field" value={long} onChange={(e) => setLong(Number(e.target.value))}>{LENGTHS.map(([s, w]) => <option key={s} value={s}>{w}</option>)}</select></label>}
           <button disabled={!!busy} className="btn-main mt-3">Send it back</button>
         </form>
       )}

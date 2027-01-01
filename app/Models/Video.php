@@ -30,7 +30,10 @@ class Video extends Model
 
     public const LANGUAGES = ['ne', 'en', 'hi'];
 
-    public const SECONDS = [15, 30, 60, 90];
+    public const SECONDS = [15, 30, 45, 60, 90, 120, 180];
+
+    /** As long as the script needs. The studio computer then says how long it became. */
+    public const AS_NEEDED = 0;
 
     /** Colours and letters of the scenes in a redesign. */
     public const STYLES = ['auto', 'packrs', 'dark', 'light', 'stopper', 'marker', 'lime', 'blockframe', 'biennale', 'blue', 'poster', 'broadside', 'capsule', 'cartesian', 'warm', 'cobalt', 'coral', 'creative', 'daisy', 'forest'];
@@ -53,7 +56,7 @@ class Video extends Model
 
     protected $hidden = ['path'];
 
-    protected $casts = ['score' => 'array', 'settings' => 'array', 'file' => 'array', 'covers' => 'array', 'heard_at' => 'datetime', 'made_at' => 'datetime', 'checked_at' => 'datetime'];
+    protected $casts = ['seconds' => 'integer', 'score' => 'array', 'settings' => 'array', 'file' => 'array', 'covers' => 'array', 'heard_at' => 'datetime', 'made_at' => 'datetime', 'checked_at' => 'datetime'];
 
     /** What somebody may choose. A redesign has more than a film that is drawn from nothing. */
     public static function settingRules(string $kind): array

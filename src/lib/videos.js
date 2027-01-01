@@ -35,9 +35,15 @@ export function captionHelp(text) {
     [/\b(comment|save|share|send|dm|message|call|apply|follow|tag)\b|कमेन्ट|सेयर|सेभ|पठा|मेसेज|सम्पर्क|आवेदन|फलो|कल गर/iu.test(t), "Ask for one thing: save it, send it to a friend, or write a message."],
   ];
 }
-export const SECONDS = [15, 30, 60, 90];
+export const SECONDS = [15, 30, 45, 60, 90, 120, 180];
+const said = (s) => (s < 60 ? `${s} seconds` : s === 60 ? "1 minute" : s % 60 ? `${Math.floor(s / 60)} and a half minutes` : `${s / 60} minutes`);
+/** 0 is first, so the length follows the script unless somebody chooses another. */
+export const LENGTHS = [[0, "As long as the script needs"], ...SECONDS.map((s) => [s, said(s)])];
+export const lengthOf = (v) => (v.seconds ? `${v.seconds} seconds` : "length follows the script");
+/** About how long a script takes when it is spoken. */
+export const spokenSeconds = (text) => Math.round(text.split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w)).length / 1.9);
 export const PLATFORMS = { tiktok: "TikTok", instagram: "Instagram", facebook: "Facebook", youtube: "YouTube" };
-export const BLANK = { title: "", kind: "story", look: "blox", voice: "people", language: "ne", seconds: 60, idea: "" };
+export const BLANK = { title: "", kind: "story", look: "blox", voice: "people", language: "ne", seconds: 0, idea: "" };
 
 export const ABOUT = { voice: "Voice", pictures: "Pictures", words: "Words on screen", sound: "Music and sound", story: "Story", other: "Other" };
 export const SCORES = { start: "First 3 seconds", voice: "Voice", pictures: "Pictures", story: "Story" };

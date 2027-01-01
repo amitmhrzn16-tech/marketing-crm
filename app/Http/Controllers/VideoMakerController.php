@@ -86,7 +86,7 @@ class VideoMakerController extends Controller
     public function progress(Request $request, Video $video): JsonResponse
     {
         $this->mustBeMaking($video);
-        $said = $request->validate(['percent' => ['required', 'integer', 'between:0,99'], 'word' => ['nullable', 'string', 'max:300']]);
+        $said = $request->validate(['percent' => ['required', 'integer', 'between:0,99'], 'word' => ['nullable', 'string', 'max:300'], 'seconds' => ['sometimes', 'integer', 'between:8,200']]);
         $video->update($said + ['heard_at' => now()]);
 
         return response()->json(['ok' => true]);

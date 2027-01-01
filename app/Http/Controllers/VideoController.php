@@ -56,7 +56,7 @@ class VideoController extends Controller
             'look' => ['required', Rule::in(Video::LOOKS)],
             'voice' => ['required', Rule::in(Video::VOICES)],
             'language' => ['required', Rule::in(Video::LANGUAGES)],
-            'seconds' => ['required', 'integer', Rule::in(Video::SECONDS)],
+            'seconds' => ['required', 'integer', Rule::in([Video::AS_NEEDED, ...Video::SECONDS])],
             'idea' => ['required', 'string', 'max:5000'],
         ] + Video::settingRules('film'));
         $video = Video::create($asked + ['asked_by' => $request->user()->id, 'state' => 'waiting']);
@@ -171,14 +171,15 @@ class VideoController extends Controller
     public function change(Request $request, Video $video): JsonResponse
     {
         $this->mine($request, $video);
-        $said = $request->validate(['wish' => ['nullable', 'string', 'max:2000']] + Video::settingRules($video->kind));
+        $said = $request->validate(['wish' => ['nullable', 'string', 'max:2000'], 'seconds' => ['nullable', 'integer', Rule::in([Video::AS_NEEDED, ...Video::SECONDS])]] + Video::settingRules($video->kind));
+        $seconds = $video->kind === Video::REDESIGN ? $video->seconds : (int) ($said['seconds'] ?? $video->seconds);
         $wish = $said['wish'] ?? '';
         $settings = isset($said['settings']) ? [...($video->settings ?? []), ...$said['settings']] : $video->settings;
         abort_if($video->state === 'approved' && ! $this->isAdmin($request->user()), 403, 'An approved video is changed by an admin.');
         abort_unless(in_array($video->state, ['ready', 'approved', 'failed'], true), 409, 'It is not finished yet.');
         $wish = trim($video->notes()->where('round', $video->tries)->get()->map->line()->implode("\n")."\n".$wish);
-        abort_if($wish === '' && $settings == $video->settings, 422, 'Choose another setting, write what should be different, or add a note to the video.');
-        $video->update(['state' => 'waiting', 'percent' => 0, 'word' => null, 'wish' => $wish ?: null, 'settings' => $settings, 'checked_by' => null, 'checked_at' => null]);
+        abort_if($wish === '' && $settings == $video->settings && $seconds === $video->seconds, 422, 'Choose another setting or length, write what should be different, or add a note to the video.');
+        $video->update(['state' => 'waiting', 'percent' => 0, 'word' => null, 'wish' => $wish ?: null, 'settings' => $settings, 'seconds' => $seconds, 'checked_by' => null, 'checked_at' => null]);
 
         return response()->json($this->one($video));
     }

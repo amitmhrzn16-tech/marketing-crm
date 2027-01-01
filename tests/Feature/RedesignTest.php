@@ -131,4 +131,16 @@ class RedesignTest extends TestCase
         $this->postJson('/api/studio-tasks', ['kind' => 'cover', 'video' => $id, 'design' => 'face', 'colour' => 'pink'])->assertStatus(409);
         $this->postJson('/api/studio-tasks', ['kind' => 'cover', 'video' => $open, 'design' => 'face', 'colour' => 'pink'])->assertStatus(409);
     }
+
+    public function test_a_film_is_as_long_as_its_script_needs_or_as_somebody_chooses(): void
+    {
+        $ask = ['title' => 'A', 'kind' => 'story', 'look' => 'blox', 'voice' => 'people', 'language' => 'ne', 'idea' => 'x'];
+        $this->postJson('/api/videos', $ask + ['seconds' => 17])->assertStatus(422);
+        $id = $this->postJson('/api/videos', $ask + ['seconds' => 0])->assertCreated()->json('id');
+        $this->maker('next')->assertJsonPath('video.seconds', 0);
+        $this->maker("{$id}/progress", ['percent' => 1, 'seconds' => 120])->assertOk();
+        $this->maker("{$id}/failed", ['word' => 'x'])->assertOk();
+        $this->postJson("/api/videos/{$id}/change", ['seconds' => 120])->assertStatus(422);
+        $this->postJson("/api/videos/{$id}/change", ['seconds' => 60])->assertOk()->assertJsonPath('seconds', 60);
+    }
 }
