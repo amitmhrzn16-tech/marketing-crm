@@ -18,10 +18,11 @@ export function rateWords(unit, r) {
   return KINDS.map(([k, name]) => `${name} ${amount(unit, r[k])}`).join(", ");
 }
 
-export const ownWords = (o) => rateWords(o.unit, o) + (o.from ? `, from ${parcels(o.from)} a month` : "");
+/** "From 300 parcels a month: Inside valley Rs 5, NCM branch Rs 10, NCM home Rs 20", a line for each step */
+export const stepWords = (a) => a.steps.map((s) => `From ${parcels(s.from)} a month: ${rateWords(a.unit, s)}`);
 
 export const emptyDraft = (from = "") => ({ from, inside: "", branch: "", home: "" });
-export const draftOf = (s) => ({ from: s.from ? String(s.from) : "", inside: plain(s.inside), branch: plain(s.branch), home: plain(s.home) });
+export const draftOf = (s) => ({ from: String(s.from), inside: plain(s.inside), branch: plain(s.branch), home: plain(s.home) });
 export const isTyped = (d) => KINDS.some(([k]) => d[k].trim() !== "");
 
 const isCount = (t) => /^\s*\d+\s*$/.test(t) && Number(t) >= 1;
@@ -29,7 +30,7 @@ const isCount = (t) => /^\s*\d+\s*$/.test(t) && Number(t) >= 1;
 /** The three amounts as numbers, or why they can't be saved. */
 export function amountsOf(d, unit) {
   const n = KINDS.map(([k]) => (d[k].trim() === "" ? NaN : Number(d[k])));
-  const wrong = n.some((x) => !(x >= 0)) ? "Type all three amounts, and 0 where there is none."
+  const wrong = n.some((x) => !(x >= 0)) ? "Type all three rates, and 0 where there is none."
     : unit === "percent" && n.some((x) => x > 100) ? "A percentage can be 100 at most."
     : unit === "parcel" && n.some((x) => x > 1000) ? "That is more than a parcel costs to deliver." : null;
   return { rates: wrong ? null : { inside: n[0], branch: n[1], home: n[2] }, wrong };
@@ -57,14 +58,6 @@ export const sameSteps = (a, b) => {
   return flat(a) === flat(b);
 };
 
-/** One vendor's own amounts as typed, or why they can't be saved. Without a number of parcels it needs as many as the others. */
-export function ownOf(draft, unit) {
-  const { rates, wrong } = amountsOf(draft, unit);
-  const from = draft.from.trim();
-  if (!wrong && from !== "" && !isCount(from)) return { own: null, wrong: "The number of parcels has to be 1 or more, or empty for the same as the others." };
-  return { own: wrong ? null : { unit, from: from === "" ? null : Number(from), ...rates }, wrong };
-}
-
 /** The vendors to offer for what was typed: names that begin with it first. Those with most parcels already come first. */
 export function matches(others, q, most = 6) {
   const typed = q.trim().toLowerCase();
@@ -85,7 +78,7 @@ export function nextWords(r) {
 /** The line under a vendor's rebate: how far its reading is, what it lacks, or its amounts. */
 export function rowWords(r) {
   if (!r.ready) return `Reading its parcels, ${count(r.reading.read)} of ${count(r.reading.of)} so far`;
-  return r.active ? rateWords(r.unit, { inside: r.split.inside.rate, branch: r.split.branch.rate, home: r.split.home.rate }) : nextWords(r) || "No amount set";
+  return r.active ? rateWords(r.unit, { inside: r.split.inside.rate, branch: r.split.branch.rate, home: r.split.home.rate }) : nextWords(r) || "No rates set";
 }
 
 /** "6 parcels at Rs 5 is Rs 30" for each kind of delivery it had, a sum a person can follow. */

@@ -31,13 +31,13 @@ class RebateController extends Controller
         return $this->set($request, '/amounts', $data);
     }
 
-    /** PUT /admin/rebates/vendor: one vendor's own amounts, or null to have the same as the others */
+    /** PUT /admin/rebates/vendor: one vendor's own amounts, or null for the standard ones */
     public function vendor(Request $request): JsonResponse
     {
-        $amount = ['exclude_if:own,null', 'required', 'numeric', 'min:0'];
+        $amount = ['required', 'numeric', 'min:0'];
         $data = $request->validate(['version' => ['required', 'integer'], 'vendor' => ['required', 'string', 'max:255'], 'own' => ['present', 'nullable', 'array'],
-            'own.unit' => ['exclude_if:own,null', 'required', 'in:parcel,percent'], 'own.from' => ['nullable', 'integer', 'min:1'],
-            'own.inside' => $amount, 'own.branch' => $amount, 'own.home' => $amount]);
+            'own.unit' => ['exclude_if:own,null', 'required', 'in:parcel,percent'], 'own.steps' => ['exclude_if:own,null', 'required', 'array', 'max:8'],
+            'own.steps.*.from' => ['required', 'integer', 'min:1'], 'own.steps.*.inside' => $amount, 'own.steps.*.branch' => $amount, 'own.steps.*.home' => $amount]);
 
         return $this->set($request, '/vendor', $data);
     }

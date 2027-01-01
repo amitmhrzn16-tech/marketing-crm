@@ -131,10 +131,10 @@ class VendorActivityTest extends TestCase
             && $r['by'] === 'Sample admin' && $r['steps'] === [['from' => 500, 'inside' => 5, 'branch' => 10, 'home' => 20]] && $r->hasHeader('Authorization', 'Bearer sample-key'));
         $this->putJson('/api/admin/rebates/vendor', ['version' => 3, 'vendor' => 'Mint Leaf', 'own' => null])->assertOk();
         Http::assertSent(fn (Sent $r) => $r->method() === 'PUT' && $r->url() === 'https://accounts.test/api/marketing/rebates/vendor' && $r['vendor'] === 'Mint Leaf' && array_key_exists('own', $r->data()) && $r['own'] === null);
-        $own = ['unit' => 'parcel', 'from' => null, 'inside' => 5, 'branch' => 0, 'home' => 7.5];
+        $own = ['unit' => 'parcel', 'steps' => [['from' => 300, 'inside' => 5, 'branch' => 0, 'home' => 7.5], ['from' => 900, 'inside' => 6, 'branch' => 1, 'home' => 8]]];
         $this->putJson('/api/admin/rebates/vendor', ['version' => 3, 'vendor' => 'Mint Leaf', 'own' => $own])->assertOk();
         Http::assertSent(fn (Sent $r) => $r->url() === 'https://accounts.test/api/marketing/rebates/vendor' && $r['own'] == $own);
-        $this->putJson('/api/admin/rebates/vendor', ['version' => 3, 'vendor' => 'Mint Leaf', 'own' => ['unit' => 'parcel', 'inside' => 5]])->assertStatus(422);
+        $this->putJson('/api/admin/rebates/vendor', ['version' => 3, 'vendor' => 'Mint Leaf', 'own' => ['unit' => 'parcel', 'steps' => [['from' => 1, 'inside' => 5]]]])->assertStatus(422);
         $this->putJson('/api/admin/rebates/vendors', ['version' => 3, 'vendors' => ['Mint Leaf'], 'on' => true])->assertOk();
         Http::assertSent(fn (Sent $r) => $r->url() === 'https://accounts.test/api/marketing/rebates/vendors' && $r['vendors'] === ['Mint Leaf'] && $r['on'] === true && $r['by'] === 'Sample admin');
     }

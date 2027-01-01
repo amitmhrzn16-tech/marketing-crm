@@ -1,5 +1,5 @@
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
-import { aboutOf, matches, ownOf, ownWords, rateWords, rowWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
+import { aboutOf, matches, rateWords, rowWords, stepWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -155,13 +155,10 @@ test("rebate amounts are checked before they go to accounting, and the sum can b
   assert.deepEqual(stepsOf([d("500", "5", "10", "20"), d("", "", "", ""), d("1000", "7", "0", "25")], "parcel"),
     { steps: [{ from: 500, inside: 5, branch: 10, home: 20 }, { from: 1000, inside: 7, branch: 0, home: 25 }], wrong: null });
   for (const bad of [[d("5", "1", "", "1")], [d("", "1", "1", "1")], [d("5", "1", "1", "1"), d("5", "2", "2", "2")], [d("5", "1", "1", "1"), d("", "2", "2", "2")], [d("1", "101", "0", "0")], [d("1.5", "1", "1", "1")]]) assert.ok(stepsOf(bad, "percent").wrong);
-  assert.deepEqual(ownOf(d("", "0", "0", "2"), "parcel"), { own: { unit: "parcel", from: null, inside: 0, branch: 0, home: 2 }, wrong: null });
-  assert.equal(ownOf(d("0", "1", "1", "1"), "parcel").own, null);
-  assert.equal(ownOf(d("", "", "", ""), "parcel").own, null);
   const others = [{ vendor: "Old Mint", parcels: 90 }, { vendor: "Mint Leaf", parcels: 40 }, { vendor: "Kite", parcels: 5 }];
   assert.deepEqual([matches(others, " MINT ").map((o) => o.vendor), matches(others, "")], [["Mint Leaf", "Old Mint"], []]);
   assert.equal(rateWords("percent", { inside: 2.5, branch: 2.5, home: 2.5 }), "2.5% of charges");
-  assert.equal(ownWords({ unit: "parcel", from: 300, inside: 5, branch: 10, home: 20 }), "Inside valley Rs 5, NCM branch Rs 10, NCM home Rs 20, from 300 parcels a month");
+  assert.deepEqual(stepWords({ unit: "parcel", steps: [{ from: 300, inside: 5, branch: 10, home: 20 }] }), ["From 300 parcels a month: Inside valley Rs 5, NCM branch Rs 10, NCM home Rs 20"]);
   const rupees = (n) => `Rs ${n}`;
   const r = { unit: "parcel", active: true, ready: true, next: null, reading: { of: 1100, read: 340 }, split: { inside: { parcels: 1100, charges: 99000, rate: 10, rebate: 11000 }, branch: { parcels: 0, charges: 0, rate: 5, rebate: 0 }, home: { parcels: 1, charges: 220, rate: 20, rebate: 20 } } };
   assert.deepEqual(sumsOf(r, rupees), ["Inside valley: 1,100 parcels at Rs 10 is Rs 11000", "NCM home: 1 parcel at Rs 20 is Rs 20"]);
