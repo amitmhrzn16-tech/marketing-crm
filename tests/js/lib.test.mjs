@@ -1,5 +1,5 @@
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
-import { aboutOf, ownOf, rateWords, stepsOf, sumWords } from "../../src/lib/rebates.js";
+import { aboutOf, matches, ownOf, ownWords, rateWords, rowWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -151,13 +151,21 @@ test("how long ago and how much less is said in words", () => {
 });
 
 test("rebate amounts are checked before they go to accounting, and the sum can be followed", () => {
-  assert.deepEqual(stepsOf([{ from: "1000", rate: "10" }, { from: "", rate: "" }, { from: "1", rate: "0" }], "parcel"), { steps: [{ from: 1, rate: 0 }, { from: 1000, rate: 10 }], wrong: null });
-  for (const bad of [[{ from: "5", rate: "" }], [{ from: "5", rate: "1" }, { from: "5", rate: "2" }], [{ from: "1", rate: "101" }], [{ from: "1.5", rate: "1" }]]) assert.ok(stepsOf(bad, "percent").wrong);
-  assert.deepEqual(ownOf("0", "parcel"), { unit: "parcel", rate: 0 });
-  assert.equal(ownOf("", "parcel"), null);
-  assert.equal(rateWords({ unit: "percent", rate: 2.5 }), "2.5% of charges");
+  const d = (from, inside, branch, home) => ({ from, inside, branch, home });
+  assert.deepEqual(stepsOf([d("500", "5", "10", "20"), d("", "", "", ""), d("1000", "7", "0", "25")], "parcel"),
+    { steps: [{ from: 500, inside: 5, branch: 10, home: 20 }, { from: 1000, inside: 7, branch: 0, home: 25 }], wrong: null });
+  for (const bad of [[d("5", "1", "", "1")], [d("", "1", "1", "1")], [d("5", "1", "1", "1"), d("5", "2", "2", "2")], [d("5", "1", "1", "1"), d("", "2", "2", "2")], [d("1", "101", "0", "0")], [d("1.5", "1", "1", "1")]]) assert.ok(stepsOf(bad, "percent").wrong);
+  assert.deepEqual(ownOf(d("", "0", "0", "2"), "parcel"), { own: { unit: "parcel", from: null, inside: 0, branch: 0, home: 2 }, wrong: null });
+  assert.equal(ownOf(d("0", "1", "1", "1"), "parcel").own, null);
+  assert.equal(ownOf(d("", "", "", ""), "parcel").own, null);
+  const others = [{ vendor: "Old Mint", parcels: 90 }, { vendor: "Mint Leaf", parcels: 40 }, { vendor: "Kite", parcels: 5 }];
+  assert.deepEqual([matches(others, " MINT ").map((o) => o.vendor), matches(others, "")], [["Mint Leaf", "Old Mint"], []]);
+  assert.equal(rateWords("percent", { inside: 2.5, branch: 2.5, home: 2.5 }), "2.5% of charges");
+  assert.equal(ownWords({ unit: "parcel", from: 300, inside: 5, branch: 10, home: 20 }), "Inside valley Rs 5, NCM branch Rs 10, NCM home Rs 20, from 300 parcels a month");
   const rupees = (n) => `Rs ${n}`;
-  assert.equal(sumWords({ unit: "parcel", parcels: 1100, rate: 10, rebate: 11000, capped: false }, rupees), "1,100 parcels at Rs 10 is Rs 11000");
-  assert.equal(sumWords({ rate: 0, rebate: 0, next: null }, rupees), "No rebate is set for it");
+  const r = { unit: "parcel", active: true, ready: true, next: null, reading: { of: 1100, read: 340 }, split: { inside: { parcels: 1100, charges: 99000, rate: 10, rebate: 11000 }, branch: { parcels: 0, charges: 0, rate: 5, rebate: 0 }, home: { parcels: 1, charges: 220, rate: 20, rebate: 20 } } };
+  assert.deepEqual(sumsOf(r, rupees), ["Inside valley: 1,100 parcels at Rs 10 is Rs 11000", "NCM home: 1 parcel at Rs 20 is Rs 20"]);
+  assert.equal(rowWords({ ...r, ready: false }), "Reading its parcels, 340 of 1,100 so far");
+  assert.equal(rowWords({ ...r, active: false, next: { from: 500, more: 40, inside: 1, branch: 1, home: 1 } }), "40 more parcels to activate the rebate");
   assert.match(aboutOf({ problem: "Accounting could not be reached.", old_since: "2026-12-20T10:00:00+05:45" })[1], /once accounting answers/);
 });

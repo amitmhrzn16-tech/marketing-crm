@@ -164,6 +164,7 @@ Route::middleware('auth:sanctum')->group(function () {
         // Vendors' monthly rebates. Kept in accounting; set here or there, and the same in both.
         Route::get   ('/admin/rebates',            [RebateController::class, 'index']);
         Route::put   ('/admin/rebates/amounts',    [RebateController::class, 'amounts'])->middleware('throttle:30,1');
+        Route::put   ('/admin/rebates/vendors',    [RebateController::class, 'vendors'])->middleware('throttle:60,1');
         Route::put   ('/admin/rebates/vendor',     [RebateController::class, 'vendor'])->middleware('throttle:60,1');
 
         Route::get   ('/admin/slack',              [SlackController::class, 'index']);
