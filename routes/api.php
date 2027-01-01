@@ -17,6 +17,7 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DutyController;
 use App\Http\Controllers\FieldReportController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\VendorActivityController;
 use App\Http\Controllers\VendorCareController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\VendorKycController;
@@ -32,6 +33,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\PackrsCashoutWebhookController;
 use App\Http\Controllers\ParcelController;
+use App\Http\Controllers\RebateController;
 use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
@@ -157,6 +159,14 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get   ('/admin/vendor-care',        [VendorCareController::class, 'current']);
         Route::patch ('/admin/vendor-care',        [VendorCareController::class, 'update']);
 
+        Route::patch ('/admin/vendor-activity',    [VendorActivityController::class, 'update']);
+
+        // Vendors' monthly rebates. Kept in accounting; set here or there, and the same in both.
+        Route::get   ('/admin/rebates',            [RebateController::class, 'index']);
+        Route::put   ('/admin/rebates/amounts',    [RebateController::class, 'amounts'])->middleware('throttle:30,1');
+        Route::put   ('/admin/rebates/vendors',    [RebateController::class, 'vendors'])->middleware('throttle:60,1');
+        Route::put   ('/admin/rebates/vendor',     [RebateController::class, 'vendor'])->middleware('throttle:60,1');
+
         Route::get   ('/admin/slack',              [SlackController::class, 'index']);
         Route::patch ('/admin/slack/{channel}',    [SlackController::class, 'update']);
         Route::post  ('/admin/slack/{channel}/test', [SlackController::class, 'test']);
@@ -239,6 +249,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get   ('/vendor-care',                 [VendorCareController::class, 'index']);
             Route::get   ('/vendor-care/{client}',        [VendorCareController::class, 'show']);
             Route::post  ('/vendor-care/settle',          [VendorCareController::class, 'settle']);
+
+            // Vendors that stopped sending, and those that send less than before.
+            Route::get   ('/vendor-activity',             [VendorActivityController::class, 'index']);
+            Route::get   ('/vendor-activity/summary',     [VendorActivityController::class, 'short']);
+            Route::get   ('/vendor-activity/download',    [VendorActivityController::class, 'download']);
 
             Route::get   ('/clients',          [ClientController::class, 'index']);
             Route::post  ('/clients',          [ClientController::class, 'store']);

@@ -21,6 +21,7 @@ class ReadVendorCare extends Command
         // The groups' problems come with the figures.
         if ($care->figures_on || $care->chats_on) {
             $reader->figures($care);
+            $reader->activity($care->refresh());
         }
         if ($care->chats_on) {
             $reader->chats($care);

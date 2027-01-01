@@ -1,3 +1,5 @@
+import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
+import { aboutOf, matches, rateWords, rowWords, stepWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -138,4 +140,29 @@ test("the server's own timer runs every check of ours that is due each minute, a
     const file = name.slice(4).split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
     assert.match(read(`app/Console/Commands/${file}.php`), /implements Isolatable/, `${name} refuses --isolated`);
   }
+});
+
+test("how long ago and how much less is said in words", () => {
+  assert.deepEqual([ago(1), ago(45), ago(200), ago(750)], ["1 day", "45 days", "6 months", "2 years"]);
+  assert.deepEqual([changeWords(-62), changeWords(15), changeWords(0), changeWords(null)], ["62% fewer", "15% more", "the same", ""]);
+  assert.match(lineOf({ group: "stopped", days: 200, last_parcel_on: "2026-06-03", ever: 1 }), /3 Jun 2026, 6 months ago\. 1 parcel in all/);
+  assert.match(togetherWords({ month: 4000, before: 5000, change: -20 }), /4,000 parcels in the last 30 days, 20% fewer than the 30 before/);
+  assert.match(activityReading({ on: true, problem: "Accounting could not be reached.", read_at: "2026-12-20T10:00:00+05:45" }, true)[1], /reached\. These are the parcels as of 20 Dec/);
+});
+
+test("rebate amounts are checked before they go to accounting, and the sum can be followed", () => {
+  const d = (from, inside, branch, home) => ({ from, inside, branch, home });
+  assert.deepEqual(stepsOf([d("500", "5", "10", "20"), d("", "", "", ""), d("1000", "7", "0", "25")], "parcel"),
+    { steps: [{ from: 500, inside: 5, branch: 10, home: 20 }, { from: 1000, inside: 7, branch: 0, home: 25 }], wrong: null });
+  for (const bad of [[d("5", "1", "", "1")], [d("", "1", "1", "1")], [d("5", "1", "1", "1"), d("5", "2", "2", "2")], [d("5", "1", "1", "1"), d("", "2", "2", "2")], [d("1", "101", "0", "0")], [d("1.5", "1", "1", "1")]]) assert.ok(stepsOf(bad, "percent").wrong);
+  const others = [{ vendor: "Old Mint", parcels: 90 }, { vendor: "Mint Leaf", parcels: 40 }, { vendor: "Kite", parcels: 5 }];
+  assert.deepEqual([matches(others, " MINT ").map((o) => o.vendor), matches(others, "")], [["Mint Leaf", "Old Mint"], []]);
+  assert.equal(rateWords("percent", { inside: 2.5, branch: 2.5, home: 2.5 }), "2.5% of charges");
+  assert.deepEqual(stepWords({ unit: "parcel", steps: [{ from: 300, inside: 5, branch: 10, home: 20 }] }), ["From 300 parcels a month: Inside valley Rs 5, NCM branch Rs 10, NCM home Rs 20"]);
+  const rupees = (n) => `Rs ${n}`;
+  const r = { unit: "parcel", active: true, ready: true, next: null, reading: { of: 1100, read: 340 }, split: { inside: { parcels: 1100, charges: 99000, rate: 10, rebate: 11000 }, branch: { parcels: 0, charges: 0, rate: 5, rebate: 0 }, home: { parcels: 1, charges: 220, rate: 20, rebate: 20 } } };
+  assert.deepEqual(sumsOf(r, rupees), ["Inside valley: 1,100 parcels at Rs 10 is Rs 11000", "NCM home: 1 parcel at Rs 20 is Rs 20"]);
+  assert.equal(rowWords({ ...r, ready: false }), "Reading its parcels, 340 of 1,100 so far");
+  assert.equal(rowWords({ ...r, active: false, next: { from: 500, more: 40, inside: 1, branch: 1, home: 1 } }), "40 more parcels to activate the rebate");
+  assert.match(aboutOf({ problem: "Accounting could not be reached.", old_since: "2026-12-20T10:00:00+05:45" })[1], /once accounting answers/);
 });
