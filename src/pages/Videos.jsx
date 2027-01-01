@@ -4,6 +4,7 @@ import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext.jsx";
 import Copy from "../components/Copy.jsx";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
+import VideoCheck from "../components/VideoCheck.jsx";
 import VideoStyle, { Choice } from "../components/VideoStyle.jsx";
 import { CaptionHelp, Captions, Covers } from "../components/VideoExtras.jsx";
 import VideoPost, { Posts } from "../components/VideoPost.jsx";
@@ -172,6 +173,8 @@ function One({ v, places, me, can, admin, busy, run }) {
       {v.wish && v.state !== "approved" && v.state !== "ready" && <p className="mt-2 whitespace-pre-wrap break-words text-sm"><span className="font-semibold">To change: </span>{v.wish}</p>}
       {v.state === "approved" && v.checker && <p className="soft mt-2 text-sm">Approved by {v.checker}, {when(v.checked_at)}{scoreOf(v.score) !== null && `, ${scoreOf(v.score)} out of 10`}</p>}
 
+      {v.review && v.watch && (v.state === "ready" || v.state === "approved") && <VideoCheck r={v.review} />}
+
       <Posts v={v} admin={admin} busy={busy} run={run} />
 
       <div className="mt-3 flex flex-wrap gap-2.5">
@@ -231,7 +234,7 @@ function Review({ v, me, admin, busy, run }) {
       <div className="min-w-0 space-y-6">
         {open && (
           <section>
-            <h5 className="font-semibold">How good is it?</h5>
+            <h5 className="font-semibold">Your own points</h5>
             <div className="mt-2 space-y-2">
               {Object.entries(SCORES).map(([k, w]) => (
                 <div key={k} role="group" aria-label={w} className="flex flex-wrap items-center gap-x-4 gap-y-1.5">

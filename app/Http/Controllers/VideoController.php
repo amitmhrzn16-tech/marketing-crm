@@ -260,7 +260,7 @@ class VideoController extends Controller
         $last = fn (string $kind) => $v->tasks->firstWhere('kind', $kind);
         $signed = fn (string $name, array $with = []) => URL::temporarySignedRoute($name, now()->addHours(2), ['video' => $v->id] + $with, absolute: false);
 
-        return $v->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'state', 'percent', 'word', 'wish', 'score', 'tries', 'settings', 'file', 'cover', 'size_bytes', 'made_at', 'checked_at', 'created_at']) + [
+        return $v->only(['id', 'title', 'kind', 'look', 'voice', 'language', 'seconds', 'idea', 'state', 'percent', 'word', 'wish', 'score', 'review', 'tries', 'settings', 'file', 'cover', 'size_bytes', 'made_at', 'checked_at', 'created_at']) + [
             'notes' => $v->notes->map(fn (VideoNote $n) => $n->only(['id', 'user_id', 'round', 'at_seconds', 'about', 'body']) + ['writer' => $n->writer?->name])->all(),
             'asker' => $v->asker?->name, 'checker' => $v->checker?->name,
             'watch' => $v->path ? $signed('videos.watch') : null,

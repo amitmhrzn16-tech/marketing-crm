@@ -126,6 +126,26 @@ class VideosTest extends TestCase
         $this->maker($new, 'next')->assertUnauthorized();
     }
 
+    public function test_the_studios_own_check_is_kept_with_its_points_and_goes_with_the_next_version(): void
+    {
+        $id = $this->ask()->json('id');
+        $key = $this->key();
+        $this->maker($key, 'next')->assertJsonPath('video.id', $id);
+        $file = $this->mp4();
+        $this->piece($key, $id, 0, $file)->assertOk();
+        $check = ['score' => 8.2, 'parts' => ['hook' => 8, 'pictures' => 8.5], 'good' => ['The box is easy to follow.'], 'left' => [], 'fixed' => ['The box was cut off.'], 'rounds' => 2];
+        $this->maker($key, "{$id}/done", ['sha256' => hash('sha256', $file), 'review' => ['score' => 11] + $check])->assertStatus(422);
+        $this->maker($key, "{$id}/done", ['sha256' => hash('sha256', $file), 'review' => ['parts' => ['x' => 1]] + $check])->assertStatus(422);
+        $this->maker($key, "{$id}/done", ['sha256' => hash('sha256', $file), 'review' => $check])->assertOk();
+        $this->assertSame(8.2, Video::find($id)->review['score']);
+        $this->assertSame(['The box was cut off.'], Video::find($id)->review['fixed']);
+
+        Video::whereKey($id)->update(['state' => 'making']);
+        $this->piece($key, $id, 0, $file)->assertOk();
+        $this->maker($key, "{$id}/done", ['sha256' => hash('sha256', $file)])->assertOk();
+        $this->assertNull(Video::find($id)->review);
+    }
+
     public function test_a_damaged_file_or_one_that_is_no_video_is_refused(): void
     {
         $id = $this->ask()->json('id');

@@ -117,7 +117,16 @@ class VideoMakerController extends Controller
     public function done(Request $request, Video $video): JsonResponse
     {
         $this->mustBeMaking($video);
-        $sum = $request->validate(['sha256' => ['required', 'regex:/^[a-f0-9]{64}$/'], 'word' => ['nullable', 'string', 'max:300']]);
+        $sum = $request->validate([
+            'sha256' => ['required', 'regex:/^[a-f0-9]{64}$/'], 'word' => ['nullable', 'string', 'max:300'],
+            'review' => ['nullable', 'array:score,parts,good,left,fixed,rounds,at'],
+            'review.score' => ['required_with:review', 'numeric', 'between:0,10'],
+            'review.parts' => ['required_with:review', 'array:'.implode(',', Video::REVIEWED)], 'review.parts.*' => ['numeric', 'between:0,10'],
+            'review.good' => ['array', 'max:6'], 'review.good.*' => ['string', 'max:300'],
+            'review.left' => ['array', 'max:6'], 'review.left.*' => ['string', 'max:300'],
+            'review.fixed' => ['array', 'max:6'], 'review.fixed.*' => ['string', 'max:300'],
+            'review.rounds' => ['integer', 'between:1,9'], 'review.at' => ['date'],
+        ]);
         $disk = Storage::disk(Video::DISK);
         $part = $video->partPath();
         abort_unless($disk->exists($part), 422, 'No file was sent.');
@@ -128,7 +137,7 @@ class VideoMakerController extends Controller
         $old = $video->path;
         $path = "videos/{$video->id}-".Str::random(20).'.mp4';
         $disk->move($part, $path);
-        $video->update(['state' => 'ready', 'percent' => 100, 'word' => $sum['word'] ?? null, 'path' => $path, 'size_bytes' => $disk->size($path), 'made_at' => now(), 'heard_at' => now(), 'score' => null, 'checked_by' => null, 'checked_at' => null]);
+        $video->update(['state' => 'ready', 'percent' => 100, 'word' => $sum['word'] ?? null, 'path' => $path, 'size_bytes' => $disk->size($path), 'made_at' => now(), 'heard_at' => now(), 'score' => null, 'review' => $sum['review'] ?? null, 'checked_by' => null, 'checked_at' => null]);
         if ($old) {
             $disk->delete($old);
         }

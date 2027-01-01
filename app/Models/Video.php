@@ -47,6 +47,9 @@ class Video extends Model
     /** What a check looks at, each from one to five. */
     public const SCORES = ['start', 'voice', 'pictures', 'story'];
 
+    /** What the studio computer gives points for when it checks its own video, each from zero to ten. */
+    public const REVIEWED = ['hook', 'pictures', 'story', 'voice', 'brand'];
+
     /** A studio computer that says nothing for this long has lost the job. */
     public const QUIET_MINUTES = 90;
 
@@ -56,7 +59,7 @@ class Video extends Model
 
     protected $hidden = ['path'];
 
-    protected $casts = ['seconds' => 'integer', 'score' => 'array', 'settings' => 'array', 'file' => 'array', 'covers' => 'array', 'heard_at' => 'datetime', 'made_at' => 'datetime', 'checked_at' => 'datetime'];
+    protected $casts = ['seconds' => 'integer', 'score' => 'array', 'review' => 'array', 'settings' => 'array', 'file' => 'array', 'covers' => 'array', 'heard_at' => 'datetime', 'made_at' => 'datetime', 'checked_at' => 'datetime'];
 
     /** What somebody may choose. A redesign has more than a film that is drawn from nothing. */
     public static function settingRules(string $kind): array
