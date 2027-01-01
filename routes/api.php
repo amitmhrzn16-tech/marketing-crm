@@ -184,6 +184,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/leads',                  [LeadController::class, 'store']);
             Route::post  ('/leads/import',           [LeadController::class, 'import']);
             Route::get   ('/leads/import/sample',    [LeadController::class, 'importSample']);
+            Route::get   ('/leads/found/check',      [\App\Http\Controllers\FoundLeadsController::class, 'show']);
+            Route::post  ('/leads/found/check',      [\App\Http\Controllers\FoundLeadsController::class, 'fix']);
             Route::get   ('/leads/{lead}',           [LeadController::class, 'show']);
             Route::patch ('/leads/{lead}',           [LeadController::class, 'update']);
             Route::post  ('/leads/{lead}/parcels/sync', [LeadController::class, 'syncParcels']);

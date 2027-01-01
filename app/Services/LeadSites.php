@@ -52,7 +52,8 @@ final class LeadSites
     {
         $name = trim((string) $lead->name);
 
-        return $name !== '' && $name !== 'Unknown' && ! self::plain($name) && ! ($lead->source === 'website' && $name === $lead->source_handle);
+        // Only the website reader takes a page's title for a name: elsewhere "Buy Bags In Nepal" is a real shop.
+        return $name !== '' && $name !== 'Unknown' && ! ($lead->source === 'website' && ($name === $lead->source_handle || self::plain($name)));
     }
 
     private static function plain(string $name): bool

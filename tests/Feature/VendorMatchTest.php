@@ -84,4 +84,31 @@ class VendorMatchTest extends TestCase
         $this->artisan('crm:read-shop-sites');
         $this->assertSame(['Mint & Leaf', 'two.example'], Lead::orderBy('id')->pluck('name')->all());
     }
+
+    public function test_leads_brought_in_before_are_put_right_without_a_message(): void
+    {
+        $shop = fn (array $x) => Lead::withoutEvents(fn () => Lead::create($x + ['scrape_keyword' => 'x', 'raw_scraped_payload' => ['evidence_url' => 'https://x.example']]));
+        $vendor = $shop(['name' => 'Lantern Girls', 'source' => 'instagram', 'source_handle' => 'paper.lantern']);
+        $shop(['name' => 'Blue Kite']);
+        $worked = $shop(['name' => 'In Talks', 'phone' => '9800000041', 'status' => 'contacted']);
+        $own = Lead::withoutEvents(fn () => Lead::create(['name' => 'Typed In', 'phone' => '9800000042']));
+        $shop(['name' => 'One', 'bio_link' => 'https://kite.example']);
+        $shop(['name' => 'Buy Bags In Nepal', 'source' => 'instagram', 'source_handle' => 'bags']);
+        $shop(['name' => 'Home', 'source' => 'website', 'source_handle' => 'kite.example', 'bio_link' => 'https://www.kite.example/shop']);
+        $told = 0;
+        Lead::updated(function () use (&$told) {
+            $told++;
+        });
+
+        $r = $this->getJson('/api/leads/found/check')->assertOk()->assertJsonPath('no_importer', 6);
+        $this->assertSame([['Lantern Girls'], ['Blue Kite'], ['Home'], ['Home']], array_map(fn ($k) => array_column($r->json($k), 'name'), ['vendors', 'maybe', 'twins', 'unnamed']));
+        $this->assertSame('new', $vendor->refresh()->status->value);
+
+        $this->postJson('/api/leads/found/check', ['what' => 'vendors', 'ids' => Lead::pluck('id')->all()])->assertOk()->assertJson(['done' => 1, 'vendors' => []]);
+        $this->assertSame(['dormant', 'contacted', 'new'], [$vendor->refresh()->status->value, $worked->refresh()->status->value, $own->refresh()->status->value]);
+        $this->assertDatabaseHas('lead_activities', ['lead_id' => $vendor->id, 'user_id' => $this->user->id, 'type' => 'status_changed']);
+        $this->postJson('/api/leads/found/check', ['what' => 'importer'])->assertJson(['done' => 6, 'no_importer' => 0]);
+        $this->assertNull($own->refresh()->created_by);
+        $this->assertSame([0, 7], [$told, Lead::count()]);
+    }
 }

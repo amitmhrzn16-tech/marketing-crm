@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { fmtNpr } from "../lib/money";
 import ImportLeadsDialog from "./ImportLeadsDialog.jsx";
+import FoundLeadsCheck from "./FoundLeadsCheck.jsx";
 
 const PER_PAGE = 20;
 
@@ -33,6 +34,7 @@ export default function LeadList() {
   const [loading, setLoading] = useState(true);
   const [error, setError]     = useState("");
   const [showImport, setShowImport] = useState(false);
+  const [showCheck, setShowCheck] = useState(false);
 
   // Reset to page 1 when filters change
   useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q, sort, vendors]);
@@ -93,8 +95,17 @@ export default function LeadList() {
           >
             Import CSV/XLSX
           </button>
+          <button
+            onClick={() => setShowCheck((x) => !x)}
+            aria-expanded={showCheck}
+            className="rounded-md border border-brand-300 bg-white px-3 py-1.5 text-sm font-medium text-brand-700 hover:bg-brand-50 dark:border-brand-700/50 dark:bg-slate-900 dark:text-brand-300 dark:hover:bg-brand-950/40"
+          >
+            Check found leads
+          </button>
         </div>
       </div>
+
+      {showCheck && <FoundLeadsCheck onClose={() => setShowCheck(false)} onFixed={load} />}
 
       {showImport && (
         <ImportLeadsDialog
