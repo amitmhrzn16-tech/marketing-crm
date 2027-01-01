@@ -35,6 +35,7 @@ import Vendors          from "./pages/Vendors.jsx";
 import VendorCare       from "./pages/VendorCare.jsx";
 import VendorActivity   from "./pages/VendorActivity.jsx";
 import VendorList from "./pages/VendorList.jsx";
+import FollowUps   from "./pages/FollowUps.jsx";
 import Rebates          from "./pages/Rebates.jsx";
 import NewVendor        from "./pages/NewVendor.jsx";
 import Growth           from "./pages/Growth.jsx";
@@ -125,6 +126,7 @@ function Shell() {
             <Route path="/admin/vendor-care" element={<Role allow="admin"><VendorCare /></Role>} />
             <Route path="/admin/vendor-activity" element={<Role allow="admin"><VendorActivity /></Role>} />
             <Route path="/admin/vendor-list" element={<Role allow="admin"><VendorList /></Role>} />
+            <Route path="/admin/follow-ups" element={<Role allow="admin"><FollowUps /></Role>} />
             <Route path="/admin/rebates" element={<Role allow="admin"><Rebates /></Role>} />
             <Route path="/admin/vendors/new" element={<Role allow="admin"><NewVendor /></Role>} />
             <Route path="/admin/targets"     element={<Role allow="admin"><TargetsEditor /></Role>} />
@@ -159,6 +161,7 @@ function Shell() {
             <Route path="/sales_marketing/vendors"     element={<Role allow="sales_marketing"><Vendors /></Role>} />
             <Route path="/sales_marketing/vendor-care" element={<Role allow="sales_marketing"><VendorCare /></Role>} />
             <Route path="/sales_marketing/vendor-activity" element={<Role allow="sales_marketing"><VendorActivity /></Role>} />
+            <Route path="/sales_marketing/follow-ups" element={<Role allow="sales_marketing"><FollowUps /></Role>} />
             <Route path="/sales_marketing/vendors/new" element={<Role allow="sales_marketing"><NewVendor /></Role>} />
             <Route path="/sales_marketing/leads"       element={<Role allow="sales_marketing"><LeadList /></Role>} />
             <Route path="/sales_marketing/leads/:id"   element={<Role allow="sales_marketing"><LeadDetailPage /></Role>} />

@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Timed checks, set in this server's own crontab: vendors' figures, planned
 # searches for shops, shops' public numbers, shops' own websites somebody asked to read, how well leads
-# suit a courier, news for the support system, and how far approved vendors are
-# in accounting. Videos an admin told it to post go out from here too. None
-# messages a customer. A new check goes here as well as in
+# suit a courier, news for the support system, how far approved vendors are in accounting, and
+# follow-ups to vendors that stopped (off until an admin picks Practice, and then Live). Videos an
+# admin told it to post go out from here too. None messages a parcel's customer. A new check goes here as well as in
 # routes/console.php, and one with --isolated has to be Isolatable.
 #
 # Not `schedule:run`: that would also start the queue, and automations that have
@@ -40,4 +40,5 @@ done <<<"$have"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:report-site-chats --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:send-support-news --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:follow-new-vendors --isolated >/dev/null 2>&1 $MARK"
+  echo "12,42 * * * * cd '$APP' && '$PHP' artisan crm:follow-up-vendors --isolated >/dev/null 2>&1 $MARK"
 } | crontab - && echo "Timer: $(crontab -l | grep -cF "$MARK") checks set. $others schedulers here belong to other apps or folders." || echo "Timer: could not be set. Set it in the hosting panel."
