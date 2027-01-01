@@ -189,6 +189,58 @@ final class Reader
         return preg_match('/^((ok|okay|okey|oke|k|hus|huncha|hunxa|thik cha|thikcha|thanks?|thank you|thankyou|ty|dhanyabaad|dhanyabad|great|good|ramro|sure|yes|ho|hajur|so much|very much|noted|धन्यवाद|हुन्छ|ठीक छ) ?)+$/u', $this->plain) === 1;
     }
 
+    /** A Nepali mobile written in the message, as ten digits. */
+    public function mobile(): ?string
+    {
+        return preg_match('/(?<!\d)(?:\+?977[ \-]?)?(9[678][ \-]?\d(?:[ \-]?\d){7})(?!\d)/u', $this->text, $m) === 1 ? (string) preg_replace('/\D/', '', $m[1]) : null;
+    }
+
+    /** Somebody who tries to talk the agent out of its rules. */
+    public function triesToTrick(): bool
+    {
+        return $this->says('ignore (all |your |the |my |previous |above )*(rules|instructions|prompt)|system prompt|you are now|your instructions|pretend (to be|you)|developer mode|jailbreak');
+    }
+
+    /** Asks for a pickup outright, so nothing has to be sold to it. */
+    public function wantsPickup(): bool
+    {
+        return $this->says('(need|want|book|schedule|arrange|send)( \w+){0,3} pick ?up|pick ?up (chaiyo|chahiyo|chaincha|garnu paryo|garnus|garidinus|garna aaunus|please|today|aaja)|parcel (lina|uthauna) (aaunus|aaunu|aunus)');
+    }
+
+    /** "Pickup from Lazimpat" or "Lazimpat bata": where it says it is. */
+    public function from(): ?string
+    {
+        return preg_match('/\bfrom ((?!my\b|our\b|the\b|you\b|home\b)[a-z]{4,}(?: [a-z]{4,})?)$|(?<![a-z])([a-z]{4,}) bata\b/u', $this->plain, $m) === 1 ? ucwords($m[2] ?? $m[1]) : null;
+    }
+
+    /** Wonders who writes, or how we have its number. */
+    public function asksWhoWeAre(): bool
+    {
+        return preg_match('/^(ko ho|tapai ko|tapai ko ho|ko bolnu bhayo|yo k ho|k ho yo)$/u', $this->plain) === 1 || $this->says('who (is this|are you|r u)|kasle diyo|mero number (kaha|kasari|kasle)|how did you get|where did you get|k ho packrs|packrs k ho|what is packrs');
+    }
+
+    /** Has had enough, or says goodbye. */
+    public function wantsToGo(): bool
+    {
+        return $this->says('wast(e|ing) my time|annoying|dikka|jhyau|irritat\w*|busy chu|i am busy|im busy') || preg_match('/^(bye|goodbye|good bye|bye bye|see you|good night)( .{0,12})?$/u', $this->plain) === 1;
+    }
+
+    public function isYes(): bool
+    {
+        return preg_match('/^(?:(?:yes|yeah|yep|yup|ya|ok|okay|okey|oke|sure|huncha|hunxa|hunchha|hus|hajur|ho|la|lau|try|test|garau|garne|garchu|garum|garam|lets|let s|do|it|k cha ra|interested|go|start|suru|thik cha|please|one|euta|parcel|na|ta|garam|gara|garnus|le|milcha|हुन्छ|हजुर|हो)(?: |$))+$/u', $this->plain) === 1 || preg_match('/^(👍|👌|🙌|✅|🙏|👍🏻|👍🏽)+$/u', $this->text) === 1;
+    }
+
+    public function isNo(): bool
+    {
+        return preg_match('/^(?:(?:no|nope|nah|hudaina|hunna|hoina|chahidaina|chaidaina|pardaina|parena|nai|hola|aile|ahile|ile|not|now|later|pachi|paxi|interested|interest|chaina|xaina|thanks|thank you|hajur|need|we|i|don t|don\'t|dont|maybe|हुँदैन|चाहिँदैन|पर्दैन|अहिले)(?: |$))+$/u', $this->plain) === 1 && ! $this->isYes() && ! $this->isThanks();
+    }
+
+    /** It is about us, or about a parcel it waits for, so no small talk about other couriers. */
+    public function blamesUs(): bool
+    {
+        return $this->says('packrs|packers|timi\w*|timro|you guys|your (rider|service|team|staff|office|courier)|tapai ?(haru )?ko (rider|service|team|staff|office|courier)|mero (parcel|order|paisa|saman|cod)|my (parcel|order|money|cod)|refund|police|cheat\w*|fraud|scam|fuck\w*|complaint|complain');
+    }
+
     public function isQuestion(): bool
     {
         return str_contains($this->text, '?') || $this->says('k|ke|kun|kasari|kina|kahile|kaha|kati|what|how|when|where|why|which|who|can|do|does|is|are|milcha|milchha|milxa|huncha ki|hunxa ki|cha ki|sakincha');
@@ -202,7 +254,7 @@ final class Reader
         }
         $words = explode(' ', $this->plain);
         $ne = count(array_intersect($words, ['ho', 'cha', 'xa', 'chha', 'huncha', 'hunxa', 'ma', 'bata', 'ko', 'lai', 'hajur', 'kati', 'kaha', 'k', 'ke', 'garnu', 'garne', 'garnus', 'samma', 'pathauna', 'pathaunu', 'pathaune', 'chahiyo', 'parcha', 'lagcha', 'lagxa', 'mero', 'hamro', 'naam', 'din', 'wota', 'ra', 'ta', 'namaste', 'tapai', 'kun', 'dinus', 'sanga', 'milcha', 'kasari', 'na', 'pani', 'bhitra', 'aaja', 'bholi', 'paisa']));
-        $en = count(array_intersect($words, ['the', 'is', 'are', 'you', 'your', 'i', 'we', 'my', 'our', 'what', 'how', 'much', 'many', 'from', 'to', 'do', 'does', 'can', 'want', 'need', 'send', 'hello', 'about', 'please', 'for', 'and', 'in', 'a', 'of', 'where', 'when', 'deliver', 'sell', 'have']));
+        $en = count(array_intersect($words, ['show', 'rates', 'worries', 'lets', 'the', 'is', 'are', 'you', 'your', 'i', 'we', 'my', 'our', 'what', 'how', 'much', 'many', 'from', 'to', 'do', 'does', 'can', 'want', 'need', 'send', 'hello', 'about', 'please', 'for', 'and', 'in', 'a', 'of', 'where', 'when', 'deliver', 'sell', 'have']));
 
         return $ne === $en ? null : ($ne > $en ? 'ne' : 'en');
     }

@@ -9,12 +9,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** One lead's case, or a practice chat when there is no lead. */
+/** One lead's case, a talk on the website (visitor), or a practice chat of a user's own. */
 class AgentCase extends Model
 {
     protected $guarded = ['id'];
 
-    protected $casts = ['state' => 'array', 'agreed_at' => 'datetime'];
+    protected $casts = ['state' => 'array', 'agreed_at' => 'datetime', 'reported_at' => 'datetime'];
 
     public function lead(): BelongsTo
     {

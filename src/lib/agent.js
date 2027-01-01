@@ -8,15 +8,16 @@ export const MODES = [
 ];
 
 export const STAGES = {
-  asking: ["run", "Getting to know the shop"],
+  asking: ["run", "Talking"],
   ready: ["ok", "Ready for a pickup"],
   person: ["warn", "For a person"],
+  later: ["", "Not now"],
   stopped: ["bad", "STOP"],
 };
 
-const KNOWN = [["shop", "Shop"], ["pickup", "Pickup place"], ["per_day", "Parcels a day"], ["goods", "Sells"], ["prices", "Prices given"]];
+const KNOWN = [["phone", "Mobile"], ["shop", "Shop"], ["problem", "Problem"], ["pickup", "Pickup place"], ["per_day", "Parcels a day"], ["goods", "Sells"], ["goes", "Sends"], ["prices", "Prices given"], ["said", "Also wrote"]];
 
-/** What the agent has noted so far, in the order it asks. */
+/** What the agent has noted so far, the most useful first. */
 export const knownOf = (known) => KNOWN.filter(([k]) => known?.[k]).map(([k, name]) => [name, known[k]]);
 
 /** The result of the made-up chats in one sentence. */

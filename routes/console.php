@@ -31,6 +31,9 @@ Schedule::command('crm:search-leads')->everyMinute()->withoutOverlapping(10)->ru
 // Shops' own websites that somebody asked to read, on Lead search. No cost, and nobody is messaged.
 Schedule::command('crm:read-shop-sites')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
+// Talks on the website chat that went quiet: the team gets a report in Slack. Nobody else is sent anything.
+Schedule::command('crm:report-site-chats')->everyMinute()->withoutOverlapping(10);
+
 // How well new and changed leads suit a courier. Nothing is sent and nothing is paid.
 Schedule::command('crm:score-leads')->everyMinute()->withoutOverlapping(10)->runInBackground();
 

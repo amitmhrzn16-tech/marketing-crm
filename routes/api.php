@@ -37,6 +37,7 @@ use App\Http\Controllers\RebateController;
 use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
+use App\Http\Controllers\SiteChatController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\LeadAgentController;
@@ -67,6 +68,7 @@ Route::post('/webhooks/leads/tiktok', [LeadWebhookController::class, 'tiktok']);
 Route::post('/webhooks/leads/google', [LeadWebhookController::class, 'google']);
 // The Packrs website's pickup requests. Signed with WEBSITE_LEADS_SECRET; sends nobody anything.
 Route::post('/webhooks/leads/website', WebsiteLeadController::class)->middleware('throttle:300,1');
+Route::post('/webhooks/leads/chat', SiteChatController::class)->middleware('throttle:600,1');
 
 // Inbound COD cashout sync from packrs-accounting — authenticated by a
 // shared Bearer secret (PACKRS_WEBHOOK_SECRET), idempotent batch upsert.
@@ -175,6 +177,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get   ('/admin/agents/lead',                 [LeadAgentController::class, 'index']);
         Route::put   ('/admin/agents/lead',                 [LeadAgentController::class, 'save']);
         Route::patch ('/admin/agents/lead',                 [LeadAgentController::class, 'mode']);
+        Route::patch ('/admin/agents/lead/site-chat',       [LeadAgentController::class, 'siteChat']);
+        Route::post  ('/admin/agents/lead/opener',         [LeadAgentController::class, 'opener'])->middleware('throttle:60,1');
         Route::post  ('/admin/agents/lead/practice',        [LeadAgentController::class, 'practise'])->middleware('throttle:60,1');
         Route::delete('/admin/agents/lead/practice/{case}', [LeadAgentController::class, 'clear']);
         Route::post  ('/admin/agents/lead/examples',        [LeadAgentController::class, 'examples'])->middleware('throttle:20,1');

@@ -5,70 +5,154 @@ declare(strict_types=1);
 namespace App\Services\LeadAgent;
 
 /**
- * Writes the next answer in a lead's chat, from the SOP page and the price list. It has no
- * way to send anything: it takes words and gives words back.
+ * Writes the next answer in a shop's chat. It helps first and asks little: one tap for the
+ * problem, one parcel to test, and only then where to pick it up. It has no way to send
+ * anything: it takes words and gives words back.
  *
- * `state`: known (the answers so far), asked (the open question), stage, lang, replies,
- * missed (in a row), to and kg (of the last price), greeted, why.
+ * `state`: place (whatsapp, or site for the chat on the website, where a mobile is needed),
+ * known (what the shop told), asked (the open question), taps (the buttons under it), about
+ * (the problem's key), wants (it said yes), tries (how often a parcel was offered), cold (we
+ * wrote first), stage, why, flags (what the team should see), lang, replies, missed, to, kg, greeted.
  */
 final class LeadAgent
 {
-    public const START = ['known' => [], 'asked' => null, 'stage' => 'asking', 'lang' => null, 'replies' => 0, 'missed' => 0, 'to' => [], 'kg' => null, 'greeted' => false, 'why' => null];
+    public const START = ['place' => 'whatsapp', 'known' => [], 'asked' => null, 'taps' => [], 'about' => null, 'wants' => false, 'tries' => 0, 'cold' => false, 'stage' => 'asking', 'why' => null,
+        'flags' => [], 'lang' => null, 'replies' => 0, 'missed' => 0, 'to' => [], 'kg' => null, 'greeted' => false];
 
     /** More kilos than this and a person gives the price. */
     private const MOST_KG = 30;
+
+    /** A parcel is offered this often in one chat, and never twice in a row. */
+    private const MOST_TRIES = 2;
 
     private array $state = self::START;
 
     private array $numbers = [];
 
+    private array $taps = [];
+
+    /** @var list<string> the questions this message answered */
+    private array $took = [];
+
     public function __construct(private readonly array $sop, private readonly RateBook $rates) {}
 
-    /** @return array{state:array, reply:?string, why:?string} `why` is set when nothing is written or a person has to answer */
+    /** @return array{state:array, reply:?string, taps:list<string>, why:?string} `why` is set when nothing is written or a person has to answer */
     public function answer(array $state, string $text): array
     {
         $this->state = $state + self::START;
-        $this->numbers = [];
+        $this->numbers = $this->taps = $this->took = [];
         if ($this->state['stage'] === 'stopped') {
             return $this->silent('Said STOP');
         }
+        $r = new Reader($this->tapped($text));
+        $hadPhone = isset($this->state['known']['phone']);
+        if (! $hadPhone && $r->mobile() !== null) {
+            $this->state['known']['phone'] = $r->mobile();
+            $this->took[] = 'phone';
+        }
+        if ($r->triesToTrick()) {
+            $this->flag('Tried to change its rules');
+        }
+        if ($r->isStop()) {
+            $this->state['lang'] = $r->language() ?? $this->state['lang'];
+
+            return $this->stop();
+        }
         if ($this->state['stage'] === 'person') {
+            if ($this->state['place'] === 'site' && ! $hadPhone && $r->mobile() !== null) {
+                return $this->write([$this->line('got_phone')], $this->state['why']);
+            }
+            $r->forPerson([]) !== null && $this->flag((string) $r->forPerson([]));
+
             return $this->silent('A person answers this chat');
         }
-        $r = new Reader($text);
         $this->state['lang'] = $r->language() ?? $this->state['lang'];
-        if ($r->isStop()) {
-            $this->state['stage'] = 'stopped';
-
-            return $this->write([$this->line('stop')], 'Said STOP');
-        }
         if ($this->state['replies'] >= $this->sop['most_replies']) {
             return $this->person('The chat got long');
         }
         if ($r->asksIfAi()) {
             return $this->write([$this->line('ai'), $this->open()]);
         }
+
+        if ($r->wantsToGo()) {
+            return $this->later();
+        }
+        if ($r->asksWhoWeAre()) {
+            return $this->write([$this->line('who'), $this->state['cold'] ? $this->line('whence') : '', $this->open()]);
+        }
+
+        // What bothers it about delivery today is why it may like us. It is no complaint about us.
+        $problem = $this->problemIn($r);
         $fact = $this->fact($r);
         $asksNumber = $fact !== null && preg_match('/\d{7}/', $fact['en']) === 1;
         $why = $r->forPerson($this->sop['hand_over']);
+        if ($problem !== null && ! $r->blamesUs() && $r->kilos() === null
+            && ($this->state['asked'] === 'problem' || $problem['key'] === 'courier' && in_array($why, [null, 'A complaint'], true))) {
+            return $this->pain($problem, $r);
+        }
+        // "New Baneshwor, near the bank" is where it is, and nothing about money.
+        if ($why === 'Money or an account' && $this->state['asked'] === 'pickup' && ! $r->has('paisa,money,payment,refund,cod,account,khata,esewa,khalti,fonepay')) {
+            $why = null;
+        }
+        // The same words about our own riders are a complaint.
+        if ($why === null && $r->blamesUs() && $r->has(implode(',', array_map($this->wordsOf(...), ['late', 'silent', 'damage', 'return'])))) {
+            $why = 'A complaint';
+        }
+        if ($why === 'Asks about a parcel on its way' && $this->state['place'] === 'site') {
+            $this->state['known']['customer'] = 'Waits for a parcel';
+
+            return $this->write([$this->line('track'), $this->personLine()]);
+        }
         if ($why !== null && ! ($asksNumber && $why === 'Asks for a person') && ! ($why === 'Money or an account' && $fact !== null && $r->asksWhenCodIsPaid())) {
             return $this->person($why);
         }
 
+        if ($this->state['asked'] === 'site_ask' && ($goes = $this->goes($r)) !== null) {
+            return $goes;
+        }
         $places = $this->rates->find($r->text);
         if ($fact === null && $r->asksHowLong()) {
             return $this->person('How long delivery takes');
         }
         $towns = array_filter($places, fn ($p) => $p['kind'] !== 'valley') !== [];
+        $asked = $this->state['asked'];
         $asksPrice = $fact === null && ($r->asksPrice()
-            || $this->state['asked'] === 'to' && ($places !== [] || $r->kilos() !== null || $r->number() !== null)
+            || $asked === 'to' && ($places !== [] || $r->kilos() !== null || $r->number() !== null)
             // No word of a price, but there is nothing else it can mean.
             || $places !== [] && $r->kilos() !== null
             || $towns && $r->asksIfItGoesThere() && ! $r->tellsWhereItIs()
-            || $towns && in_array($this->state['asked'], [null, 'to'], true) && $this->state['greeted'] && str_word_count($r->plain) <= 4);
+            || $r->kilos() !== null && $this->state['to'] !== [] && str_word_count($r->plain) <= 3
+            || $asked === 'try' && $places !== [] && str_word_count($r->plain) <= 2
+            || $towns && in_array($asked, [null, 'to', 'try', 'site_ask'], true) && $this->state['greeted'] && str_word_count($r->plain) <= 4);
         $this->learn($r, $asksPrice);
+        if (! $asksPrice && ! $this->state['wants'] && $this->state['stage'] !== 'ready' && $r->wantsPickup()) {
+            $this->state['wants'] = true;
+            $this->state['stage'] = 'asking';
+            // "Pickup from Lazimpat, please" says where too.
+            if ($r->from() !== null && array_filter($places, fn ($p) => $p['kind'] !== 'valley') === []) {
+                $this->state['known']['pickup'] ??= $r->from();
+            }
+
+            return $this->write([$this->open()]);
+        }
         if ($asksPrice) {
             return $this->price($r, $places);
+        }
+        if ($asked === 'try' || $this->state['stage'] === 'later' && $r->isYes() || $this->state['cold'] && $this->state['replies'] === 0) {
+            if ($r->isYes()) {
+                $this->state['wants'] = true;
+                $this->state['stage'] = 'asking';
+
+                return $this->write([$this->open()]);
+            }
+            if ($r->isNo()) {
+                // The first message said that a no is the end of it.
+                if ($this->state['cold'] && $this->state['replies'] === 0) {
+                    return $this->stop('Said no to the first message');
+                }
+
+                return $this->later();
+            }
         }
         if ($fact !== null) {
             $phone = $this->sop['person']['phone'];
@@ -77,19 +161,25 @@ final class LeadAgent
 
             return $this->write([...($own ?: [$fact[$this->lang()]]), $this->open()], known: [$fact['en'], $fact['ne']]);
         }
-        if ($r->isGreeting() || $r->plain === '' && $r->text !== '') {
+        if ($asked === 'phone' && ! isset($this->state['known']['phone'])) {
+            return $this->phone();
+        }
+        if ($this->took !== [] && in_array($asked, [null, 'problem', 'try', 'site_ask'], true)) {
+            return $this->write([$this->line('noted'), $this->open()]);
+        }
+        if ($this->took !== [] || $r->isGreeting() || $r->isThanks() || $r->isYes() || $r->isNo() || $r->plain === '' || preg_match('/^\d$/', $r->plain) === 1) {
             return $this->write([$this->open()]);
         }
-        if ($this->state['asked'] === 'to') {
+        if ($asked === 'to') {
             return $this->missed($this->line('no_place'), 'A place the price list does not have');
         }
-        if ($this->took !== []) {
-            return $this->write([$this->open()]);
+        // It told something the agent has no words for: that is kept for the team, and the talk goes on.
+        if (in_array($asked, ['problem', 'try'], true) && ! $r->isQuestion()) {
+            $this->state['known']['said'] = mb_substr(implode(' / ', array_filter([$this->state['known']['said'] ?? null, $r->text])), 0, 250);
+
+            return $asked === 'problem' ? $this->write([$this->line('noted'), $this->open()]) : $this->missed($this->line('noted'), 'Wrote things it has no answer for');
         }
-        if ($r->isThanks()) {
-            return $this->write([$this->open()]);
-        }
-        // The first thing a lead writes may be anything: it gets the greeting and the first question.
+        // The first thing a shop writes may be anything: it gets a hello and the tap.
         if (! $this->state['greeted'] && ! str_contains($r->text, '?')) {
             return $this->write([$this->open()]);
         }
@@ -100,18 +190,80 @@ final class LeadAgent
     /** What it would write first to somebody who asked for a pickup on the website. */
     public function first(array $known, ?string $lang = null): array
     {
-        $this->state = ['known' => array_filter($known, fn ($v) => filled($v)), 'lang' => $lang] + self::START;
-        $this->numbers = [];
+        $this->state = ['known' => array_filter($known, fn ($v) => filled($v)), 'lang' => $lang, 'wants' => true] + self::START;
+        $this->numbers = $this->took = [];
 
-        return $this->write([$this->line('site'), $this->open()]);
+        return $this->write([$this->line('site'), $this->ask('site_ask')]);
     }
 
-    /** @var list<string> the questions this message answered */
-    private array $took = [];
+    /** "1" is the first button, for who types instead of tapping. */
+    private function tapped(string $text): string
+    {
+        $i = trim($text);
+
+        return in_array($i, ['1', '2', '3'], true) ? $this->state['taps'][(int) $i - 1] ?? $text : $text;
+    }
+
+    private function problemIn(Reader $r): ?array
+    {
+        $courier = null;
+        foreach ($this->sop['problems'] as $p) {
+            $words = implode(',', array_filter([$p['words'] ?? '', $p['tap']['en'] ?? '', $p['tap']['ne'] ?? '']));
+            if ($words !== '' && $r->has($words)) {
+                if ($p['key'] !== 'courier') {
+                    $first ??= $p;
+                } else {
+                    $courier = $p;
+                }
+            }
+        }
+
+        // "Pathao, but it comes late": the courier says whose problem it is.
+        return $this->state['asked'] === 'problem' ? $first ?? $courier : $courier;
+    }
+
+    private function pain(array $p, Reader $r): array
+    {
+        $this->state['about'] = $p['key'];
+        $this->state['known']['problem'] = $p['name'];
+        if ($p['key'] === 'courier' || $r->has($this->wordsOf('courier'))) {
+            $this->flag('Uses another courier');
+        }
+        $this->state['asked'] = null;
+
+        return $this->write([$this->fill($p['answer'][$this->lang()]), $this->open()], known: [$p['answer']['en'], $p['answer']['ne']]);
+    }
+
+    private function wordsOf(string $key): string
+    {
+        foreach ($this->sop['problems'] as $p) {
+            if ($p['key'] === $key) {
+                return (string) $p['words'];
+            }
+        }
+
+        return '';
+    }
+
+    /** Inside the valley, outside, or both. */
+    private function goes(Reader $r): ?array
+    {
+        $in = $r->has('bhitra,vitra,inside,duitai,both');
+        $out = $r->has('bahira,outside,duitai,both');
+        if (! $in && ! $out) {
+            return null;
+        }
+        $this->state['known']['goes'] = $in && $out ? 'Inside and outside the valley' : ($in ? 'Inside the valley' : 'Outside the valley');
+        if ($in && ! $out) {
+            return $this->write([$this->priceLine(['valley', 'VALLEY'], null), $this->open(true)]);
+        }
+        $this->state['asked'] = 'to';
+
+        return $this->write([$this->fill($this->line('rates'))]);
+    }
 
     private function learn(Reader $r, bool $asksPrice): void
     {
-        $this->took = [];
         $keep = function (string $key, ?string $value) {
             if (filled($value) && ! isset($this->state['known'][$key])) {
                 $this->state['known'][$key] = mb_substr(trim((string) $value), 0, 120);
@@ -122,11 +274,15 @@ final class LeadAgent
         if (! $asksPrice || preg_match('/(din|day|daily|dinko)/u', $r->plain)) {
             $keep('per_day', $r->parcelsADay());
         }
+        if ((int) preg_replace('/^\D*(\d+).*$/s', '$1', $this->state['known']['per_day'] ?? '0') >= 20) {
+            $this->flag('Sends many parcels');
+        }
         $asked = $this->state['asked'];
-        if ($asked === null || $asked === 'to' || $asksPrice || $r->isGreeting() || isset($this->state['known'][$asked]) || $r->plain === '' || str_contains($r->text, '?')) {
+        // "Yes, yes" to "Where?" is no place.
+        if ($asked === 'pickup' && ($r->isYes() || $r->isNo())) {
             return;
         }
-        if ($r->isThanks()) {
+        if (! in_array($asked, ['shop', 'pickup', 'per_day', 'goods'], true) || $asksPrice || $r->isGreeting() || isset($this->state['known'][$asked]) || $r->plain === '' || str_contains($r->text, '?') || $r->isThanks()) {
             return;
         }
         if ($asked === 'per_day') {
@@ -141,9 +297,11 @@ final class LeadAgent
         if ($asked === 'shop' && $r->isAWish()) {
             return;
         }
-        // A bare question word is no answer. "Hamro shop ko naam" was read above already.
-        if ($this->took === [] && ! ($r->isQuestion() && $r->language() !== null && preg_match('/^(k|ke|kun|kasari|kina|kahile|what|how|when|why|which|who|can|do|does)\b/u', $r->plain))) {
-            $keep($asked, $r->text);
+        // "Kalanki, 9800000011": the number was taken already.
+        $left = trim((string) preg_replace('/(?:\+?977[ \-]?)?9[678]\d(?:[ \-]?\d){7}/u', '', $r->text), " ,.;:\n-");
+        // A bare question word is no answer.
+        if (($this->took === [] || $asked === 'pickup') && $left !== '' && ! ($r->isQuestion() && $r->language() !== null && preg_match('/^(k|ke|kun|kasari|kina|kahile|what|how|when|why|which|who|can|do|does)\b/u', $r->plain))) {
+            $keep($asked, $left);
         }
     }
 
@@ -193,7 +351,7 @@ final class LeadAgent
             }
             $this->state['asked'] = 'to';
 
-            return $this->write([$this->line('ask_to')]);
+            return $this->write([$this->fill($this->line('rates'))]);
         }
         foreach ($places as [$kind, $name]) {
             if ($kind === 'unsure') {
@@ -211,9 +369,11 @@ final class LeadAgent
         $this->state['to'] = $places;
         $this->state['kg'] = $kg;
         $this->state['known']['prices'] = implode(', ', array_unique([...array_filter(explode(', ', $this->state['known']['prices'] ?? '')), ...array_map(fn ($p) => $p[0] === 'valley' ? 'Inside the valley' : mb_convert_case($p[1], MB_CASE_TITLE), $places)]));
-        $this->state['asked'] = null;
+        if (in_array($this->state['asked'], ['to', 'problem', 'site_ask'], true)) {
+            $this->state['asked'] = null;
+        }
 
-        return $this->write([...$lines, $this->open()]);
+        return $this->write([...$lines, $this->open(true)]);
     }
 
     private function priceLine(array $place, ?float $kg): string
@@ -236,6 +396,14 @@ final class LeadAgent
         return $en ? "{$name}, {$size}: Rs {$p['branch']} to the branch, Rs {$p['home']} to the door." : "{$name}, {$size}: branch samma Rs {$p['branch']}, ghar samma Rs {$p['home']}.";
     }
 
+    /** {rs}, {kg} and {places}, from the price list. */
+    private function fill(string $text): string
+    {
+        array_push($this->numbers, $rs = $this->rates->valley(null), $kg = (int) $this->rates->valleyUpTo(), $places = $this->rates->count());
+
+        return strtr($text, ['{rs}' => (string) $rs, '{kg}' => (string) $kg, '{places}' => $places === 0 ? ($this->lang() === 'en' ? 'many' : 'dherai') : (string) $places]);
+    }
+
     private function fact(Reader $r): ?array
     {
         foreach ($this->sop['facts'] as $f) {
@@ -247,29 +415,86 @@ final class LeadAgent
         return null;
     }
 
-    /** The next open question, or the last word when all are answered. */
-    private function open(): string
+    /** The one thing to ask next, or nothing. `$anew`: what was open is settled, so a parcel may be offered. */
+    private function open(bool $anew = false): string
     {
-        foreach ($this->sop['steps'] as $s) {
-            if (($s['on'] ?? true) && ! isset($this->state['known'][$s['key']])) {
-                $this->state['asked'] = $s['key'];
-
-                return $s[$this->lang()];
-            }
-        }
-        if (! isset($this->state['known']['prices'])) {
-            $this->state['asked'] = 'to';
-
-            return $this->line('ask_to');
-        }
-        $this->state['asked'] = null;
-        if ($this->state['stage'] === 'ready') {
+        $s = &$this->state;
+        if ($s['stage'] === 'ready' || $s['stage'] === 'later') {
             return '';
         }
-        $this->state['stage'] = 'ready';
-        $this->state['why'] = 'Ready for a pickup';
+        if ($s['wants']) {
+            return $this->pickup();
+        }
+        if ($s['asked'] === 'try') {
+            // It was asked already: the buttons stay, the question isn't repeated.
+            $this->taps = Sop::TAPS['try'][$this->lang()];
 
-        return $this->line('ready');
+            return '';
+        }
+        // The same question twice is a form again, so the second time it goes on.
+        if (! $anew && $s['asked'] !== 'problem' && $s['about'] === null && ! isset($s['known']['problem']) && ! isset($s['known']['said']) && ! isset($s['known']['prices']) && ! isset($s['known']['customer']) && ! $s['cold']) {
+            return $this->ask('problem');
+        }
+        if ($s['tries'] >= self::MOST_TRIES) {
+            $s['asked'] = null;
+
+            return '';
+        }
+        $s['tries']++;
+
+        return $this->ask('try');
+    }
+
+    /** It said yes: only what the rider needs, one at a time. */
+    private function pickup(): string
+    {
+        foreach ($this->sop['steps'] as $q) {
+            if (($q['on'] ?? true) && ! isset($this->state['known'][$q['key']])) {
+                $this->state['asked'] = $q['key'];
+
+                return $q[$this->lang()];
+            }
+        }
+        if ($this->state['place'] === 'site' && ! isset($this->state['known']['phone'])) {
+            return $this->ask('phone');
+        }
+        $this->state['asked'] = null;
+        $this->state['stage'] = 'ready';
+
+        return $this->line($this->state['place'] === 'site' ? 'ready_call' : 'ready');
+    }
+
+    /** On the website nobody can write back, so without a number the talk ends with ours. */
+    private function phone(): array
+    {
+        if ($this->state['missed'] === 0) {
+            $done = $this->write([$this->line('phone')]);
+            $done['state']['missed'] = 1;
+
+            return $done;
+        }
+        $this->state['asked'] = null;
+        $this->state['stage'] = 'ready';
+
+        return $this->write([$this->line('ready_no_phone'), $this->personLine()], 'Said yes but left no number');
+    }
+
+    private function ask(string $what): string
+    {
+        $this->state['asked'] = $what;
+        $this->taps = $what === 'problem'
+            ? array_slice(array_values(array_filter(array_map(fn ($p) => $p['tap'][$this->lang()] ?? '', $this->sop['problems']))), 0, 3)
+            : (Sop::TAPS[$what][$this->lang()] ?? []);
+
+        return $this->line($what);
+    }
+
+    private function later(): array
+    {
+        $this->state['stage'] = 'later';
+        $this->state['asked'] = null;
+
+        return $this->write([$this->line('later')], 'Not now');
     }
 
     private function missed(string $line, string $why, ?string $asked = null): array
@@ -290,8 +515,24 @@ final class LeadAgent
     private function person(string $why): array
     {
         $this->state['stage'] = 'person';
+        $this->state['asked'] = null;
+        $this->flag($why);
+        $site = $this->state['place'] === 'site';
 
-        return $this->write([$this->line('person'), $this->personLine()], $why);
+        return $this->write([$this->line($site ? 'person_call' : 'person'), $site && ! isset($this->state['known']['phone']) ? $this->line('phone') : '', $this->personLine()], $why);
+    }
+
+    private function stop(string $why = 'Said STOP'): array
+    {
+        $this->state['stage'] = 'stopped';
+        $this->state['asked'] = null;
+
+        return $this->write([$this->line('stop')], $why);
+    }
+
+    private function flag(string $what): void
+    {
+        $this->state['flags'] = array_values(array_unique([...$this->state['flags'], $what]));
     }
 
     private function personLine(): string
@@ -313,7 +554,7 @@ final class LeadAgent
 
     private function silent(string $why): array
     {
-        return ['state' => $this->state, 'reply' => null, 'why' => $why];
+        return ['state' => $this->state, 'reply' => null, 'taps' => [], 'why' => $why];
     }
 
     /** @param list<string> $lines @param list<string> $known texts of the page that may carry numbers */
@@ -326,20 +567,24 @@ final class LeadAgent
         $this->state['greeted'] = true;
         $reply = implode("\n", $lines);
         if ($reply === '') {
-            return $this->silent('Nothing to add');
+            $this->state['taps'] = $this->taps;
+
+            return ['taps' => $this->taps] + $this->silent('Nothing to add');
         }
         $texts = [$this->sop['greeting'], ...array_column($this->sop['steps'], $this->lang()), ...$known, $this->sop['person']['phone'], $this->sop['person']['name']];
         $wrong = self::check($reply, $this->numbers, array_merge(...array_map(fn ($t) => (array) $t, $texts)));
         if ($wrong !== null) {
             $this->state['stage'] = 'person';
+            $this->flag($wrong);
 
             return $this->silent($wrong);
         }
         $this->state['replies']++;
         $this->state['missed'] = 0;
+        $this->state['taps'] = $this->taps;
         $this->state['why'] = $why ?? ($this->state['stage'] === 'ready' ? 'Ready for a pickup' : null);
 
-        return ['state' => $this->state, 'reply' => $reply, 'why' => $this->state['why']];
+        return ['state' => $this->state, 'reply' => $reply, 'taps' => $this->taps, 'why' => $this->state['why']];
     }
 
     /** The last look at every answer: each number in it has to come from the price list or the page. */

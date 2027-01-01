@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Models\AgentCase;
 use App\Models\Client;
 use App\Models\ContentSchedule;
 use App\Models\Lead;
@@ -36,6 +37,7 @@ final class SlackNotifier
             'lead.created',
             'lead.webhook_received',
             'client.created',
+            'chat.finished',
         ],
     ];
 
@@ -50,6 +52,7 @@ final class SlackNotifier
         'lead.created'           => 'New lead added',
         'lead.webhook_received'  => 'Lead from ad webhook',
         'client.created'         => 'New client added',
+        'chat.finished'          => 'Talk on the website chat',
     ];
 
     /**
@@ -157,6 +160,24 @@ final class SlackNotifier
         $this->dispatchEvent($event, $lead->name ?: 'Unknown lead', trim($body), $fields, ["Lead #{$lead->id}"]);
     }
 
+    /**
+     * A finished talk on the website: who, what it wanted, what to watch out for, and the talk itself.
+     * What a visitor typed is shown as it is and tags nobody.
+     */
+    public function notifyChat(array $report, AgentCase $case): void
+    {
+        $safe = fn (string $x) => str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $x);
+        $lines = array_filter([
+            "*{$report['heat']}*",
+            ...array_map(fn ($f) => ":rotating_light: *Serious:* {$safe($f)}", $report['serious']),
+            ...array_map(fn ($f) => ":warning: {$safe($f)}", $report['flags']),
+            ...array_map(fn ($f) => ":star: {$safe($f)}", $report['good']),
+            '', $safe($report['summary']), "*Next:* {$report['next']}", '', '*The talk*', '```'.str_replace('```', "'''", $safe($this->truncate($report['talk'], 2000))).'```',
+        ], fn ($x) => $x !== null);
+        $this->dispatchEvent('chat.finished', $safe($report['title']), implode("\n", $lines), array_map(fn ($f) => ['label' => $f[0], 'value' => $safe($f[1])], $report['facts']),
+            array_filter(["Chat #{$case->id}", $case->page ? 'Started on '.$safe($case->page) : null]));
+    }
+
     public function notifyClient(string $event, Client $client): void
     {
         $fields = [
@@ -220,6 +241,7 @@ final class SlackNotifier
             str_ends_with($event, '.verified')         => '✔️',
             str_ends_with($event, '.published')        => '🚀',
             str_ends_with($event, '.webhook_received') => '📥',
+            $event === 'chat.finished'                 => '💬',
             default                                    => '🔔',
         };
         $label = self::EVENT_LABELS[$event] ?? ucwords(str_replace(['.', '_'], [' · ', ' '], $event));

@@ -20,8 +20,8 @@ final class Examples
         $prices = $wrongPrices = 0;
         foreach (self::all() as $x) {
             $agent = new LeadAgent($sop, $rates);
-            $state = LeadAgent::START;
-            $talk = [];
+            $state = ['place' => $x['place'] ?? 'whatsapp'] + (isset($x['after']) ? Opener::state($x['after'], 'Made-up shop') : LeadAgent::START);
+            $talk = isset($x['after']) ? [['way' => 'note', 'text' => 'After our first message to it']] : [];
             foreach ($x['says'] as $say) {
                 $a = $agent->answer($state, $say);
                 $state = $a['state'];

@@ -5,10 +5,10 @@ import { MODES, STAGES, knownOf, resultWords, same } from "../lib/agent.js";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 
 const when = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
-const PARTS = [["try", "Try it"], ["sop", "SOP page"], ["leads", "Website leads"], ["changes", "Changes"]];
+const PARTS = [["try", "Try it"], ["first", "First message"], ["site", "Website chat"], ["sop", "SOP page"], ["leads", "Website leads"], ["changes", "Changes"]];
 const picked = (on) => (on ? "!border-brand-600 !bg-sun-pale dark:!border-brand-300 dark:!bg-slate-800" : "");
 
-/** The Lead agent: its switch, a chat to try it in, its SOP page, and the cases of website leads. It sends nothing. */
+/** The Lead agent: its switches, a chat to try it in, first messages, the website chat, its SOP page and the website leads. */
 export default function LeadAgent() {
   const [b, setB] = useState(null);
   const [trouble, setTrouble] = useState("");
@@ -28,7 +28,7 @@ export default function LeadAgent() {
   const mode = MODES.find((x) => x.key === b.mode);
 
   return (
-    <Page about="It answers new shops: it asks four questions and gives the price. This is a test version, so it sends nobody anything.">
+    <Page about="It finds out what bothers a shop about delivery, answers that, and offers to test one parcel. This is a test version, so it sends nobody anything.">
       <Trouble>{trouble}</Trouble>
       <p role="status" className={saved ? "mb-4 rounded-lg bg-emerald-100 px-4 py-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "sr-only"}>{saved}</p>
 
@@ -46,7 +46,9 @@ export default function LeadAgent() {
         {PARTS.map(([k, name]) => <button key={k} type="button" aria-pressed={part === k} onClick={() => setPart(k)} className={`btn ${picked(part === k)}`}>{name}{k === "leads" && b.cases.length > 0 ? ` (${b.cases.length})` : ""}</button>)}
       </div>
 
-      {part === "try" && <Try b={b} onTrouble={setTrouble} />}
+      {part === "try" && <div className="grid items-start gap-x-5 lg:grid-cols-[3fr_2fr]"><Try key="whatsapp" b={b} place="whatsapp" onTrouble={setTrouble} /><MadeUp b={b} onTrouble={setTrouble} /></div>}
+      {part === "first" && <First b={b} onTrouble={setTrouble} />}
+      {part === "site" && <SiteChat b={b} busy={busy} onTrouble={setTrouble} onLoad={load} onSwitch={(on) => run(() => api.patch("/admin/agents/lead/site-chat", { on }), on ? "The website chat is on." : "The website chat is off.")} />}
       {/* The page stays while another part is open, so nothing typed is lost. */}
       <div hidden={part !== "sop"}><Sop key={b.version} b={b} busy={busy} onSave={(sop) => run(() => api.put("/admin/agents/lead", { version: b.version, sop }), "Saved. The agent works with this page from now on.")} /></div>
       {part === "leads" && <Leads b={b} busy={busy} onStop={(c, on) => run(() => api.put(`/admin/agents/cases/${c.id}/stop`, { on }), on ? `STOP is marked for ${c.lead.name}.` : `STOP is taken off for ${c.lead.name}.`)} />}
@@ -71,43 +73,130 @@ function Talk({ messages, empty }) {
   );
 }
 
-function Try({ b, onTrouble }) {
-  const [chat, setChat] = useState(b.practice[0] ?? null);
+/** A chat in which you are the shop. `start` is one that began with our first message. */
+function Try({ b, place, start = null, title = "Write as a shop would", onTrouble, onChat }) {
+  const [chat, setChat] = useState(start ?? b.practice.find((x) => x.place === place) ?? null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const end = useRef(null);
   const count = chat?.messages.length ?? 0;
   useEffect(() => { if (end.current) end.current.scrollTop = end.current.scrollHeight; }, [count]);
+  useEffect(() => { onChat?.(chat); }, [chat]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const send = async (e) => {
-    e.preventDefault();
-    if (!text.trim()) return;
+  const say = async (words) => {
+    if (!words.trim()) return;
     setBusy(true);
-    try { setChat(await api.post("/admin/agents/lead/practice", { chat_id: chat?.id ?? null, text })); setText(""); onTrouble(""); } catch (x) { onTrouble(wordsOf(x)); } finally { setBusy(false); }
+    try { setChat(await api.post("/admin/agents/lead/practice", { chat_id: chat?.id ?? null, place, text: words })); setText(""); onTrouble(""); } catch (x) { onTrouble(wordsOf(x)); } finally { setBusy(false); }
   };
   const known = knownOf(chat?.known);
 
   return (
-    <div className="grid items-start gap-x-5 lg:grid-cols-[3fr_2fr]">
-      <Panel title="Write as a shop would" aside={chat ? <State tone={STAGES[chat.stage][0]}>{STAGES[chat.stage][1]}</State> : ""}>
-        <div ref={end} tabIndex={0} role="log" aria-label="The chat" className="h-[22rem] overflow-y-auto px-4 py-4 sm:px-5">
-          <Talk messages={chat?.messages ?? []} empty={'Start with "Namaste" or "Pokhara samma kati parcha?". The agent answers below.'} />
+    <Panel title={title} aside={chat ? <State tone={STAGES[chat.stage][0]}>{STAGES[chat.stage][1]}</State> : ""}>
+      <div ref={end} tabIndex={0} role="log" aria-label="The chat" className="h-[22rem] overflow-y-auto px-4 py-4 sm:px-5">
+        <Talk messages={chat?.messages ?? []} empty={'Start with "Namaste" or "Pokhara samma kati parcha?". The agent answers below.'} />
+        {chat?.taps?.length > 0 && <div role="group" aria-label="Answer with one tap" className="mt-3 flex flex-wrap gap-2">{chat.taps.map((t) => <button key={t} type="button" disabled={busy} onClick={() => say(t)} className="btn !rounded-full">{t}</button>)}</div>}
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); say(text); }} className="flex gap-2 border-t border-slate-200 p-3 dark:border-slate-800 sm:px-5">
+        <input aria-label="Your message as the shop" value={text} maxLength={500} onChange={(e) => setText(e.target.value)} placeholder="Message" className="field !mt-0 min-w-0 flex-1" />
+        <button className="btn-main" disabled={busy || !text.trim()}>{busy ? "Writing" : "Send"}</button>
+      </form>
+      <div className="border-t border-slate-200 px-4 py-3.5 text-[15px] dark:border-slate-800 sm:px-5">
+        {chat?.why && <p className={noteCls(chat.stage === "person" ? "warn" : "")}>{chat.why}.</p>}
+        {known.length > 0 && <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">{known.map(([name, value]) => <div key={name} className="contents"><dt className="soft">{name}</dt><dd className="min-w-0 break-words">{value}</dd></div>)}</dl>}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="soft">Use made-up names only.</p>
+          {!start && <button type="button" className="btn-quiet" disabled={busy || !chat} onClick={() => setChat(null)}>Start a new chat</button>}
         </div>
-        <form onSubmit={send} className="flex gap-2 border-t border-slate-200 p-3 dark:border-slate-800 sm:px-5">
-          <input aria-label="Your message as the shop" value={text} maxLength={1000} onChange={(e) => setText(e.target.value)} placeholder="Message" className="field !mt-0 min-w-0 flex-1" />
-          <button className="btn-main" disabled={busy || !text.trim()}>{busy ? "Writing" : "Send"}</button>
-        </form>
-        <div className="border-t border-slate-200 px-4 py-3.5 text-[15px] dark:border-slate-800 sm:px-5">
-          {chat?.why && <p className={noteCls(chat.stage === "person" ? "warn" : "")}>{chat.why}.</p>}
-          {known.length > 0 && <dl className="mt-1 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">{known.map(([name, value]) => <div key={name} className="contents"><dt className="soft">{name}</dt><dd className="min-w-0 break-words">{value}</dd></div>)}</dl>}
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="soft">Use made-up names only.</p>
-            <button type="button" className="btn-quiet" disabled={busy || !chat} onClick={() => setChat(null)}>Start a new chat</button>
-          </div>
-        </div>
+      </div>
+    </Panel>
+  );
+}
+
+const SITES = { instagram: "Instagram", tiktok: "TikTok", facebook: "Facebook" };
+
+/** The first message to a shop that never wrote to us, made from what its own page shows. A person sends it. */
+function First({ b, onTrouble }) {
+  const [at, setAt] = useState(0);
+  const [lang, setLang] = useState("ne");
+  const [chat, setChat] = useState(null);
+  const [copied, setCopied] = useState(false);
+  const shop = b.shops[at];
+  const pick = (i, l) => { setAt(i); setLang(l); setChat(null); setCopied(false); };
+  const copy = () => navigator.clipboard.writeText(shop.opener[lang]).then(() => setCopied(true)).catch(() => onTrouble("The browser didn't let it copy. Select the message and copy it."));
+  const reply = async () => {
+    try { setChat(await api.post("/admin/agents/lead/opener", { shop: shop.name, site: shop.site, problems: shop.problems, asks: shop.asks, lang })); onTrouble(""); } catch (x) { onTrouble(wordsOf(x)); }
+  };
+
+  return (
+    <div className="grid items-start gap-x-5 lg:grid-cols-[2fr_3fr]">
+      <Panel title="Made-up shops" aside="What their pages show">
+        <ul>
+          {b.shops.map((x, i) => (
+            <li key={x.name} className="border-t border-slate-200 first:border-t-0 dark:border-slate-800">
+              <button type="button" aria-pressed={at === i} onClick={() => pick(i, lang)} className={`block min-h-[44px] w-full px-4 py-3 text-left hover:bg-slate-50 dark:hover:bg-slate-800 sm:px-5 ${at === i ? "bg-sun-pale dark:bg-slate-800" : ""}`}>
+                <span className="font-semibold">{x.name}</span> <span className="soft text-sm">{SITES[x.site]}</span><span className="soft block text-[15px]">{x.seen}.</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </Panel>
-      <MadeUp b={b} onTrouble={onTrouble} />
+      <div>
+        <Panel title={`First message to ${shop.name}`}>
+          <div className="space-y-4 px-4 py-4 sm:px-5">
+            <div role="group" aria-label="Language" className="flex gap-2">{[["ne", "Nepali"], ["en", "English"]].map(([k, name]) => <button key={k} type="button" aria-pressed={lang === k} onClick={() => pick(at, k)} className={`btn ${picked(lang === k)}`}>{name}</button>)}</div>
+            <p className={`w-fit max-w-[95%] whitespace-pre-line break-words rounded-2xl px-3.5 py-2.5 ${SIDE.out}`}>{shop.opener[lang]}</p>
+            <div className="flex flex-wrap gap-2"><button type="button" className="btn" onClick={copy}>{copied ? "Copied" : "Copy the message"}</button>{!chat && <button type="button" className="btn-main" onClick={reply}>Reply as this shop</button>}</div>
+            <p className="soft text-pretty">These shops never wrote to you, so a person sends the message by hand. It says only what the shop's page shows, and a “no” ends it.</p>
+          </div>
+        </Panel>
+        {chat && <Try key={chat.id} b={b} place="whatsapp" start={chat} title={`You are ${shop.name}`} onTrouble={onTrouble} />}
+      </div>
     </div>
+  );
+}
+
+/** What the team reads in Slack when a talk on the website ends. */
+function Report({ r }) {
+  return (
+    <div className="space-y-2.5 break-words px-4 py-4 sm:px-5">
+      <p><span className="font-semibold">{r.title}</span><span className="block">{r.heat}</span></p>
+      {r.serious.map((x) => <p key={x} className={noteCls("bad")}>Serious: {x}</p>)}
+      {r.flags.map((x) => <p key={x} className={noteCls("warn")}>{x}</p>)}
+      {r.good.map((x) => <p key={x} className={noteCls("ok")}>{x}</p>)}
+      <p>{r.summary}</p>
+      <p><span className="font-semibold">Next:</span> {r.next}</p>
+      {r.facts.length > 0 && <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">{r.facts.map(([name, value]) => <div key={name} className="contents"><dt className="soft">{name}</dt><dd className="min-w-0">{value}</dd></div>)}</dl>}
+      <details><summary className="cursor-pointer py-1 font-medium">The talk</summary><p className="whitespace-pre-line text-[15px]">{r.talk}</p></details>
+      {!r.lead && <p className="soft">Somebody who only looks for a parcel isn't reported.</p>}
+    </div>
+  );
+}
+
+function SiteChat({ b, busy, onTrouble, onLoad, onSwitch }) {
+  const [chat, setChat] = useState(null);
+  const [open, setOpen] = useState(null);
+  return (
+    <>
+      <section aria-label="The website chat's switch" className="panel mb-5 flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-5">
+        <p className="max-w-prose text-pretty">{b.site_chat ? "On. Visitors of the website get answers there." : "Off. Visitors of the website don't see the chat."}<span className="soft block">A talk that is quiet for 10 minutes goes to Slack as a report, a complaint after 2.</span></p>
+        <button type="button" className="btn" disabled={busy} onClick={() => onSwitch(!b.site_chat)}>{b.site_chat ? "Switch it off" : "Switch it on"}</button>
+      </section>
+      <div className="grid items-start gap-x-5 lg:grid-cols-[3fr_2fr]">
+        <Try key="site" b={b} place="site" title="Write as a visitor would" onTrouble={onTrouble} onChat={setChat} />
+        <Panel title="What Slack would get">{chat?.report ? <Report r={chat.report} /> : <Empty>Write in the chat, and the report builds up here.</Empty>}</Panel>
+      </div>
+      <Panel title="Talks on the website" aside={<button type="button" className="btn-quiet" onClick={onLoad}>Show new talks</button>}>
+        {b.talks.length === 0 && <Empty>Nobody has written there yet.</Empty>}
+        {b.talks.map((c) => (
+          <div key={c.id} className="border-t border-slate-200 first:border-t-0 dark:border-slate-800">
+            <button type="button" aria-expanded={open === c.id} onClick={() => setOpen(open === c.id ? null : c.id)} className="flex min-h-[44px] w-full items-center justify-between gap-3 px-4 py-2 text-left hover:bg-slate-50 dark:hover:bg-slate-800 sm:px-5">
+              <span className="min-w-0 break-words">{c.report.title}<span className="soft block text-sm">{when(c.updated_at)}</span></span><State tone={c.report.serious.length ? "bad" : c.report.heat === "Hot" ? "ok" : ""}>{c.report.heat}</State>
+            </button>
+            {open === c.id && <Report r={c.report} />}
+          </div>
+        ))}
+      </Panel>
+    </>
   );
 }
 
@@ -124,7 +213,7 @@ function MadeUp({ b, onTrouble }) {
   return (
     <Panel title="Made-up chats">
       <div className="space-y-3 px-4 py-4 sm:px-5">
-        <p className="soft text-pretty">60 chats with prices, complaints, STOP and tricks. Run them after each change to the SOP page.</p>
+        <p className="soft text-pretty">{b.chat_count} chats with prices, complaints, STOP, taps and tricks. Run them after each change to the SOP page.</p>
         <button type="button" className="btn-main" disabled={busy} onClick={go}>{busy ? "Running" : r ? "Run them again" : "Run the made-up chats"}</button>
         <p className={b.rates.problem ? noteCls("warn") : "soft"}>{b.rates.problem ?? `Prices of ${b.rates.places.toLocaleString("en-IN")} places, ${b.rates.at ? `read from the website ${when(b.rates.at)}` : "from the website's list"}.`}</p>
         {r && <p role="status" className={`font-semibold ${noteCls(r.right === r.chats ? "ok" : "bad")}`}>{resultWords(r)}</p>}
@@ -150,10 +239,10 @@ function Field({ label, about, ...p }) {
   return <div className="min-w-0"><label htmlFor={id} className="font-medium">{label}</label>{about && <p id={`${id}-about`} className="soft text-pretty text-[15px]">{about}</p>}<input id={id} aria-describedby={about ? `${id}-about` : undefined} {...p} onChange={(e) => p.onChange(e.target.value)} className={`field ${p.className ?? ""}`} /></div>;
 }
 
-const Both = ({ of, value, can, onChange }) => (
+const Both = ({ of, value, can, max = 300, onChange }) => (
   <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-    <Field label={`${of}, in English`} value={value.en} maxLength={300} disabled={!can} onChange={(en) => onChange({ ...value, en })} />
-    <Field label={`${of}, in Nepali`} value={value.ne} maxLength={300} disabled={!can} onChange={(ne) => onChange({ ...value, ne })} />
+    <Field label={`${of}, in English`} value={value.en} maxLength={max} disabled={!can} onChange={(en) => onChange({ ...value, en })} />
+    <Field label={`${of}, in Nepali`} value={value.ne} maxLength={max} disabled={!can} onChange={(ne) => onChange({ ...value, ne })} />
   </div>
 );
 
@@ -172,8 +261,25 @@ function Sop({ b, busy, onSave }) {
 
   return (
     <form onSubmit={(e) => { e.preventDefault(); onSave(d); }}>
-      <Part title="Steps" about="It greets, asks these one at a time, and gives the price. Nepali is written in English letters, as shops write it.">
+      <Part title="Greeting" about="Nepali is written in English letters, as shops write it.">
         <Both of="Greeting" value={d.greeting} can={can} onChange={(greeting) => put({ greeting })} />
+      </Part>
+
+      <Part title="What bothers shops" about="A shop says what bothers it, and the agent answers that. The first three with a button show as buttons. {rs}, {kg}, {places} and {site} are filled in by themselves.">
+        {d.problems.map((p, i) => (
+          <details key={p.key} className="border-t border-slate-200 pt-3 first:border-t-0 first:pt-0 dark:border-slate-800">
+            <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">{p.name}</summary>
+            <div className="space-y-4 pb-2 pt-1">
+              {p.hook.ne !== "" && <Both of="First message" value={p.hook} can={can} onChange={(hook) => line("problems", i, { hook })} />}
+              <Both of="Answer" value={p.answer} can={can} onChange={(answer) => line("problems", i, { answer })} />
+              {p.words !== "" && <Field label="Words a shop writes" value={p.words} maxLength={300} disabled={!can} onChange={(words) => line("problems", i, { words })} />}
+              {p.tap.ne !== "" && <Both of="Button" max={20} value={p.tap} can={can} onChange={(tap) => line("problems", i, { tap })} />}
+            </div>
+          </details>
+        ))}
+      </Part>
+
+      <Part title="Questions" about="Asked only after the shop says yes to a parcel. The pickup place is enough, and each one more makes it a form.">
         {d.steps.map((s, i) => (
           <fieldset key={s.key} className="border-t border-slate-200 pt-4 dark:border-slate-800">
             <legend className="sr-only">{QUESTIONS[s.key]}</legend>

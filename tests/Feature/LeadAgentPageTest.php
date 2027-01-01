@@ -121,9 +121,9 @@ class LeadAgentPageTest extends TestCase
         $this->book()->assertOk();
         $out = AgentCase::sole()->messages->where('way', 'out');
         $this->assertCount(1, $out);
-        // The form told it all four answers, so it goes on to the price.
-        $this->assertStringContainsString('Website ma pickup request', $out->first()->text);
-        $this->assertStringContainsString('Kun thau samma', $out->first()->text);
+        // The form told it the rest, so it asks only where the parcels go.
+        $this->assertStringContainsString('pickup request paiyo', $out->first()->text);
+        $this->assertStringContainsString('parcel kata jancha?', $out->first()->text);
         $this->book(['id' => 9])->assertOk();
         $this->assertSame(1, AgentCase::sole()->messages()->where('way', 'out')->count());
     }
@@ -170,12 +170,12 @@ class LeadAgentPageTest extends TestCase
     {
         $u = $this->as(UserRole::Admin);
         $sop = Sop::first();
-        $sop['steps'][0]['ne'] = 'Pasal ko naam k ho hajur?';
+        $sop['problems'][0]['tap']['ne'] = 'Ali dhilo cha';
         $sop['person'] = ['name' => 'Sample Person', 'phone' => '9800000011'];
         $this->putJson('/api/admin/agents/lead', ['version' => 1, 'sop' => $sop])->assertOk()->assertJson(['version' => 2])->assertJsonPath('changes.0.by', $u->name)->assertJsonCount(2, 'changes');
         $this->assertEquals($sop, Agent::lead()->sop);
         $this->putJson('/api/admin/agents/lead', ['version' => 1, 'sop' => Sop::first()])->assertConflict();
-        $this->postJson('/api/admin/agents/lead/practice', ['text' => 'Namaste'])->assertOk()->assertSee('Pasal ko naam k ho hajur?');
+        $this->postJson('/api/admin/agents/lead/practice', ['text' => 'Namaste'])->assertOk()->assertSee('Ali dhilo cha');
     }
 
     public function test_a_promise_cannot_be_saved_on_the_page(): void
@@ -197,7 +197,7 @@ class LeadAgentPageTest extends TestCase
         $this->as(UserRole::Admin);
         $chat = $this->postJson('/api/admin/agents/lead/practice', ['text' => 'Dharan samma kati parcha?'])->assertOk()->assertJson(['known' => ['prices' => 'Dharan']]);
         $this->assertStringContainsString('Rs 170', $chat->json('messages.1.text'));
-        $this->postJson('/api/admin/agents/lead/practice', ['chat_id' => $chat->json('id'), 'text' => 'Everest Gifts'])->assertOk()->assertJson(['known' => ['shop' => 'Everest Gifts']])->assertJsonCount(4, 'messages');
+        $this->postJson('/api/admin/agents/lead/practice', ['chat_id' => $chat->json('id'), 'text' => 'our shop is Everest Gifts'])->assertOk()->assertJson(['known' => ['shop' => 'Everest Gifts']])->assertJsonCount(4, 'messages');
         $this->assertSame(0, Lead::count());
         $this->as(UserRole::Admin);
         $this->postJson('/api/admin/agents/lead/practice', ['chat_id' => $chat->json('id'), 'text' => 'hi'])->assertNotFound();
@@ -218,7 +218,7 @@ class LeadAgentPageTest extends TestCase
         $this->as(UserRole::Admin);
         $r = $this->postJson('/api/admin/agents/lead/examples')->assertOk();
         $this->assertSame([], array_values(array_map(fn ($x) => [$x['name'], $x['wrong']], array_filter($r->json('rows'), fn ($x) => $x['wrong'] !== []))));
-        $this->assertSame([60, 60, 0], [$r->json('chats'), $r->json('right'), $r->json('wrong_prices')]);
+        $this->assertSame([87, 87, 0], [$r->json('chats'), $r->json('right'), $r->json('wrong_prices')]);
     }
 
     public function test_without_the_websites_list_it_gives_no_price_outside_the_valley(): void

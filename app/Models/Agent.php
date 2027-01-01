@@ -11,12 +11,12 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /** An agent's switch and its SOP page. */
 class Agent extends Model
 {
-    /** The two there are. A test phone and live sending are not built. */
+    /** For WhatsApp, the two there are. A test phone and live sending are not built. */
     public const MODES = ['off', 'practice'];
 
     protected $guarded = ['id'];
 
-    protected $casts = ['sop' => 'array', 'version' => 'integer'];
+    protected $casts = ['sop' => 'array', 'version' => 'integer', 'site_chat' => 'boolean'];
 
     public static function lead(): self
     {
