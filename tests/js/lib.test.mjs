@@ -1,3 +1,5 @@
+import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
+import { aboutOf, ownOf, rateWords, stepsOf, sumWords } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -138,4 +140,24 @@ test("the server's own timer runs every check of ours that is due each minute, a
     const file = name.slice(4).split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
     assert.match(read(`app/Console/Commands/${file}.php`), /implements Isolatable/, `${name} refuses --isolated`);
   }
+});
+
+test("how long ago and how much less is said in words", () => {
+  assert.deepEqual([ago(1), ago(45), ago(200), ago(750)], ["1 day", "45 days", "6 months", "2 years"]);
+  assert.deepEqual([changeWords(-62), changeWords(15), changeWords(0), changeWords(null)], ["62% fewer", "15% more", "the same", ""]);
+  assert.match(lineOf({ group: "stopped", days: 200, last_parcel_on: "2026-06-03", ever: 1 }), /3 Jun 2026, 6 months ago\. 1 parcel in all/);
+  assert.match(togetherWords({ month: 4000, before: 5000, change: -20 }), /4,000 parcels in the last 30 days, 20% fewer than the 30 before/);
+  assert.match(activityReading({ on: true, problem: "Accounting could not be reached.", read_at: "2026-12-20T10:00:00+05:45" }, true)[1], /reached\. These are the parcels as of 20 Dec/);
+});
+
+test("rebate amounts are checked before they go to accounting, and the sum can be followed", () => {
+  assert.deepEqual(stepsOf([{ from: "1000", rate: "10" }, { from: "", rate: "" }, { from: "1", rate: "0" }], "parcel"), { steps: [{ from: 1, rate: 0 }, { from: 1000, rate: 10 }], wrong: null });
+  for (const bad of [[{ from: "5", rate: "" }], [{ from: "5", rate: "1" }, { from: "5", rate: "2" }], [{ from: "1", rate: "101" }], [{ from: "1.5", rate: "1" }]]) assert.ok(stepsOf(bad, "percent").wrong);
+  assert.deepEqual(ownOf("0", "parcel"), { unit: "parcel", rate: 0 });
+  assert.equal(ownOf("", "parcel"), null);
+  assert.equal(rateWords({ unit: "percent", rate: 2.5 }), "2.5% of charges");
+  const rupees = (n) => `Rs ${n}`;
+  assert.equal(sumWords({ unit: "parcel", parcels: 1100, rate: 10, rebate: 11000, capped: false }, rupees), "1,100 parcels at Rs 10 is Rs 11000");
+  assert.equal(sumWords({ rate: 0, rebate: 0, next: null }, rupees), "No rebate is set for it");
+  assert.match(aboutOf({ problem: "Accounting could not be reached.", old_since: "2026-12-20T10:00:00+05:45" })[1], /once accounting answers/);
 });

@@ -73,11 +73,11 @@ class VendorCareTest extends TestCase
         VendorCare::row()->update(['figures_on' => true]);
         $this->getJson('/api/vendor-care')->assertOk();
         $this->getJson('/api/admin/vendor-care')->assertOk();
-        Http::assertSentCount(1);
+        Http::assertSentCount(2); // the figures, and when each vendor last sent
         $this->assertSame(3, VendorFigure::count());
         $this->travel(11)->minutes();
         $this->getJson('/api/vendor-care')->assertOk();
-        Http::assertSentCount(2);
+        Http::assertSentCount(4);
     }
 
     public function test_without_a_key_of_its_own_it_uses_the_secret_of_the_cash_outs_and_only_at_accountings_address(): void

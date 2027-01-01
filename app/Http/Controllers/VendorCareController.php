@@ -15,7 +15,6 @@ use App\Support\ProblemWords;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Collection;
 
 /** Every vendor's parcels, COD and the problems it mentioned. COD is for admins, unless they open it to sales. */
@@ -26,13 +25,11 @@ class VendorCareController extends Controller
     /** A vendor that sent nothing for this long has gone quiet. */
     private const QUIET_DAYS = 14;
 
-    private const ASK_AGAIN_MINUTES = 10;
-
     /** GET /vendor-care */
     public function index(Request $request): JsonResponse
     {
         $care = VendorCare::row();
-        $this->ask($care);
+        app(VendorCareReader::class)->askSoon($care);
         $rows = $this->rows($this->seesCod($request, $care));
         $quiet = now()->subDays(self::QUIET_DAYS)->toDateString();
         $is = [
@@ -104,23 +101,10 @@ class VendorCareController extends Controller
         // The first ask tells accounting to start reading, so it goes at once.
         if (($care->figures_on && ! $before['figures_on']) || ($care->chats_on && ! $before['chats_on'])) {
             $reader->figures($care);
+            $reader->activity($care->refresh());
         }
 
         return response()->json($this->state($care->refresh()));
-    }
-
-    /** Whoever opens the page has it asked for again, once their own answer is out: no waiting for the hourly check. */
-    private function ask(VendorCare $care): void
-    {
-        if (($care->figures_on || $care->chats_on) && Cache::add('vendor-care-asked', true, now()->addMinutes(self::ASK_AGAIN_MINUTES))) {
-            $done = false; // the app may outlive one answer
-            app()->terminating(function () use (&$done) {
-                if (! $done) {
-                    $done = true;
-                    app(VendorCareReader::class)->figures(VendorCare::row());
-                }
-            });
-        }
     }
 
     private function seesCod(Request $request, VendorCare $care): bool
@@ -204,7 +188,7 @@ class VendorCareController extends Controller
     public function current(): JsonResponse
     {
         $care = VendorCare::row();
-        $this->ask($care);
+        app(VendorCareReader::class)->askSoon($care);
 
         return response()->json($this->state($care));
     }

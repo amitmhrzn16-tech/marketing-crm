@@ -6,12 +6,14 @@ namespace App\Services;
 
 use App\Models\Client;
 use App\Models\Message;
+use App\Models\VendorActivity;
 use App\Models\VendorCare;
 use App\Models\VendorFigure;
 use App\Models\VendorProblem;
 use App\Support\PhoneNormalizer;
 use App\Support\ProblemWords;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
@@ -26,6 +28,8 @@ class VendorCareReader
     /** Conversations asked of WhatChimp in one run. The longest unread go first. */
     private const CHATS_A_RUN = 40;
 
+    private const ASK_AGAIN_MINUTES = 10;
+
     /** Older messages than this are history, not a problem to settle. */
     public const DAYS_BACK = 30;
 
@@ -34,20 +38,92 @@ class VendorCareReader
     /**
      * Where to ask, and with which key. Accounting's own key and address if the
      * server has them. If not, the secret accounting already sends its cash-outs
-     * with, and only to accounting's own address.
+     * with, and only to accounting's own address. Its other answers for
+     * marketing stand beside the figures.
      *
      * @return ?array{string, string}
      */
-    public static function link(): ?array
+    public static function link(string $what = 'vendor-figures'): ?array
     {
         $get = fn (string $key) => trim((string) config("services.{$key}"));
+        $beside = fn (string $url) => str_ends_with($url, '/vendor-figures') ? substr($url, 0, -strlen('vendor-figures')).$what : ($what === 'vendor-figures' ? $url : '');
         $vendors = rtrim($get('accounting.vendors_url'), '/');
-        $url = rtrim($get('accounting.figures_url'), '/') ?: (str_ends_with($vendors, '/vendors') ? substr($vendors, 0, -strlen('/vendors')).'/vendor-figures' : '');
+        $url = $beside(rtrim($get('accounting.figures_url'), '/') ?: (str_ends_with($vendors, '/vendors') ? substr($vendors, 0, -strlen('/vendors')).'/vendor-figures' : ''));
         if ($url !== '' && $get('accounting.api_token') !== '') {
             return [$url, $get('accounting.api_token')];
         }
+        $url = $beside(rtrim($get('packrs.figures_url'), '/'));
 
-        return $get('packrs.webhook_secret') !== '' && $get('packrs.figures_url') !== '' ? [$get('packrs.figures_url'), $get('packrs.webhook_secret')] : null;
+        return $get('packrs.webhook_secret') !== '' && $url !== '' ? [$url, $get('packrs.webhook_secret')] : null;
+    }
+
+    /** Whoever opens a page has it asked for again, once their own answer is out: no waiting for the timed check. */
+    public function askSoon(VendorCare $care): void
+    {
+        if (($care->figures_on || $care->chats_on) && Cache::add('vendor-care-asked', true, now()->addMinutes(self::ASK_AGAIN_MINUTES))) {
+            $done = false; // the app may outlive one answer
+            app()->terminating(function () use (&$done) {
+                if (! $done) {
+                    $done = true;
+                    $this->figures(VendorCare::row());
+                    $this->activity(VendorCare::row());
+                }
+            });
+        }
+    }
+
+    /** When every vendor last sent a parcel. What was read before stays when this fails. */
+    public function activity(VendorCare $care): void
+    {
+        if (! $care->figures_on) {
+            return;
+        }
+        try {
+            [$url, $key] = self::link('vendor-activity') ?? throw new RuntimeException("Accounting's address or key is not set on the server.");
+            try {
+                $answer = Http::timeout(30)->acceptJson()->withToken($key)->get($url);
+            } catch (\Throwable) {
+                throw new RuntimeException('Accounting could not be reached.');
+            }
+            if (! $answer->successful() || ! is_array($answer->json('vendors'))) {
+                throw new RuntimeException(match ($answer->status()) {
+                    401, 403 => 'Accounting refused the key.',
+                    404 => "Accounting doesn't say yet when vendors last sent a parcel.",
+                    default => "Accounting answered with an error ({$answer->status()}).",
+                });
+            }
+            if ($answer->json('read_at') === null || $answer->json('vendors') === []) {
+                $care->update(['activity_problem' => $answer->json('problem') ?: 'Accounting is reading the DMS for the first time. The vendors show within the hour.']);
+
+                return;
+            }
+            $this->keepActivity($answer->json('vendors'));
+            $care->update(['activity_to' => $answer->json('to'), 'activity_problem' => $answer->json('problem'),
+                'activity_read_at' => Carbon::parse($answer->json('live_at') ?? $answer->json('read_at'))->setTimezone(config('app.timezone'))]);
+        } catch (RuntimeException $e) {
+            $care->update(['activity_problem' => $e->getMessage()]);
+        }
+    }
+
+    private function keepActivity(array $vendors): void
+    {
+        $find = VendorFigure::finder();
+        $rows = [];
+        foreach ($vendors as $v) {
+            $key = VendorFigure::key((string) ($v['name'] ?? ''));
+            if ($key !== '' && ! isset($rows[$key])) {
+                $count = fn (string $k) => max(0, (int) ($v[$k] ?? 0));
+                $rows[$key] = ['name_key' => $key, 'name' => mb_substr((string) $v['name'], 0, 255), 'phone' => PhoneNormalizer::canonical($v['phone'] ?? null), 'client_id' => $find((string) $v['name'], $v['phone'] ?? null),
+                    'last_parcel_on' => $v['last_parcel_on'] ?? null, 'week' => $count('week'), 'month' => $count('month'), 'before' => $count('before'), 'ever' => $count('ever'),
+                    'charges_ever' => (float) ($v['charges_ever'] ?? 0), 'created_at' => now(), 'updated_at' => now()];
+            }
+        }
+        DB::transaction(function () use ($rows) {
+            foreach (array_chunk(array_values($rows), 200) as $some) {
+                VendorActivity::upsert($some, ['name_key'], ['name', 'phone', 'client_id', 'last_parcel_on', 'week', 'month', 'before', 'ever', 'charges_ever', 'updated_at']);
+            }
+            VendorActivity::query()->pluck('name_key', 'id')->reject(fn ($key) => isset($rows[$key]))->keys()->chunk(200)->each(fn ($ids) => VendorActivity::whereKey($ids)->delete());
+        });
     }
 
     public function figures(VendorCare $care): void
