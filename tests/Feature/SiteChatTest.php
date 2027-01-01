@@ -90,7 +90,7 @@ class SiteChatTest extends TestCase
 
     public function test_a_talk_ends_as_a_lead_and_one_report(): void
     {
-        $this->assertSame(['Dhilo pugcha', 'Charge mahango', 'COD ko tension'], $this->say('Namaste')->assertOk()->json('taps'));
+        $this->assertSame(['Mero pasal cha', 'Rate herna', 'Joke sunau na'], $this->say('Namaste')->assertOk()->json('taps'));
         $this->say('Dhilo pugcha')->assertOk();
         $this->say('Huncha, try garau')->assertOk();
         $this->say('Kalanki')->assertOk();

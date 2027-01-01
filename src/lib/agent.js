@@ -15,7 +15,7 @@ export const STAGES = {
   stopped: ["bad", "STOP"],
 };
 
-const KNOWN = [["phone", "Mobile"], ["shop", "Shop"], ["problem", "Problem"], ["pickup", "Pickup place"], ["per_day", "Parcels a day"], ["goods", "Sells"], ["goes", "Sends"], ["prices", "Prices given"], ["said", "Also wrote"]];
+const KNOWN = [["phone", "Mobile"], ["shop", "Shop"], ["problem", "Problem"], ["pickup", "Pickup place"], ["per_day", "Parcels a day"], ["goods", "Sells"], ["how", "Who delivers now"], ["goes", "Sends"], ["prices", "Prices given"], ["said", "Also wrote"]];
 
 /** What the agent has noted so far, the most useful first. */
 export const knownOf = (known) => KNOWN.filter(([k]) => known?.[k]).map(([k, name]) => [name, known[k]]);

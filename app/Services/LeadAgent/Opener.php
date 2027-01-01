@@ -6,13 +6,18 @@ namespace App\Services\LeadAgent;
 
 /**
  * The first message to a shop that never wrote to us: a cheeky line about its own delivery
- * problem, what Packrs does about it, and one easy question. A person sends it by hand.
+ * problem and one easy question. What Packrs does about it comes once the shop answers.
+ * A person sends it by hand.
  *
  * The problems and asks are counts by kind, as marketing finds them in the shop's own posts
  * and comments. With neither, it says nothing about the shop's delivery.
  */
 final class Opener
 {
+    /** The easy question after the line about its page. */
+    private const ASK = ['late' => 'cold_problem', 'charge' => 'cold_problem', 'silent' => 'cold_problem', 'damage' => 'cold_problem', 'return' => 'cold_problem',
+        'slow' => 'cold_page', 'notice' => 'cold_page', 'area' => 'cold_page', 'advance' => 'cold_page', 'cod' => 'cold_ask', 'cost' => 'cold_ask', 'time' => 'cold_ask', 'where_to' => 'cold_ask'];
+
     private const SITES = ['instagram' => 'Instagram', 'tiktok' => 'TikTok', 'facebook' => 'Facebook'];
 
     /**
@@ -23,6 +28,7 @@ final class Opener
     public static function for(array $sop, RateBook $rates, string $shop, array $problems, array $asks, ?string $site = null): array
     {
         $by = array_column($sop['problems'], null, 'key');
+        $talk = array_column($sop['talk'], null, 'key');
         arsort($problems);
         arsort($asks);
         $about = 'none';
@@ -40,7 +46,7 @@ final class Opener
                 '{places}' => $rates->count() === 0 ? ($lang === 'en' ? 'many' : 'dherai') : (string) $rates->count()];
             $out[$lang] = implode("\n", array_filter([
                 trim("{$hi} {$shop}").'! '.strtr($by[$about]['hook'][$lang] ?? '', $fill),
-                strtr($by[$about]['answer'][$lang] ?? '', $fill),
+                $talk[self::ASK[$about] ?? 'cold_none'][$lang],
                 Sop::LINES['hook_end'][$lang],
             ]));
         }
@@ -51,6 +57,6 @@ final class Opener
     /** The chat as it stands once that message is out. */
     public static function state(string $about, string $shop, string $lang = 'ne'): array
     {
-        return ['cold' => true, 'about' => $about, 'asked' => 'try', 'tries' => 1, 'lang' => $lang, 'known' => array_filter(['shop' => $shop])] + LeadAgent::START;
+        return ['cold' => true, 'about' => $about, 'asked' => 'cold', 'did' => ['hello', 'goods', 'how'], 'lang' => $lang, 'known' => array_filter(['shop' => $shop])] + LeadAgent::START;
     }
 }

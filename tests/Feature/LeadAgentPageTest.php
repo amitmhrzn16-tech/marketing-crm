@@ -170,12 +170,12 @@ class LeadAgentPageTest extends TestCase
     {
         $u = $this->as(UserRole::Admin);
         $sop = Sop::first();
-        $sop['problems'][0]['tap']['ne'] = 'Ali dhilo cha';
+        $sop['talk'][0]['ne'] = 'Chiya khanu bhayo? 😄';
         $sop['person'] = ['name' => 'Sample Person', 'phone' => '9800000011'];
         $this->putJson('/api/admin/agents/lead', ['version' => 1, 'sop' => $sop])->assertOk()->assertJson(['version' => 2])->assertJsonPath('changes.0.by', $u->name)->assertJsonCount(2, 'changes');
         $this->assertEquals($sop, Agent::lead()->sop);
         $this->putJson('/api/admin/agents/lead', ['version' => 1, 'sop' => Sop::first()])->assertConflict();
-        $this->postJson('/api/admin/agents/lead/practice', ['text' => 'Namaste'])->assertOk()->assertSee('Ali dhilo cha');
+        $this->postJson('/api/admin/agents/lead/practice', ['text' => 'Namaste'])->assertOk()->assertSee('Chiya khanu bhayo?');
     }
 
     public function test_a_promise_cannot_be_saved_on_the_page(): void
@@ -218,7 +218,7 @@ class LeadAgentPageTest extends TestCase
         $this->as(UserRole::Admin);
         $r = $this->postJson('/api/admin/agents/lead/examples')->assertOk();
         $this->assertSame([], array_values(array_map(fn ($x) => [$x['name'], $x['wrong']], array_filter($r->json('rows'), fn ($x) => $x['wrong'] !== []))));
-        $this->assertSame([87, 87, 0], [$r->json('chats'), $r->json('right'), $r->json('wrong_prices')]);
+        $this->assertSame([94, 94, 0], [$r->json('chats'), $r->json('right'), $r->json('wrong_prices')]);
     }
 
     public function test_without_the_websites_list_it_gives_no_price_outside_the_valley(): void

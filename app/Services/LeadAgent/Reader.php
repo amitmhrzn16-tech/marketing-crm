@@ -216,13 +216,29 @@ final class Reader
     /** Wonders who writes, or how we have its number. */
     public function asksWhoWeAre(): bool
     {
-        return preg_match('/^(ko ho|tapai ko|tapai ko ho|ko bolnu bhayo|yo k ho|k ho yo)$/u', $this->plain) === 1 || $this->says('who (is this|are you|r u)|kasle diyo|mero number (kaha|kasari|kasle)|how did you get|where did you get|k ho packrs|packrs k ho|what is packrs');
+        return preg_match('/^(ko ho|tapai ko|tapai ko ho|ko bolnu bhayo|yo k ho|k ho yo)$/u', $this->plain) === 1 || $this->says('who (is this|are you|r u)|kasle diyo|mero number (kaha|kasari|kasle)|how did you get|where did you get|k ho packrs|what do you (guys )?do|(timi|tapai) ?haru le k garnu|k garnu huncha (timi|tapai)|k garchau|packrs k ho|what is packrs');
+    }
+
+    public function asksWhyWeAsk(): bool
+    {
+        return $this->says('why (do you|are you|you) ask\w*|why ask|why do you (want|need) to know|kina sodh\w*|kina chahiyo');
+    }
+
+    public function asksHowItIs(): bool
+    {
+        return preg_match('/^((hi|hello|hey|namaste|hajur|dai|didi|sir) )*(k cha|k xa|k cha khabar|ke cha|kasto cha|sanchai|how are you|how r u|hows it going|what s up|whats up|sup)( (dai|didi|hajur|sir|khabar|hola|ta|ni))*$/u', $this->plain) === 1;
+    }
+
+    /** Only laughs or hums. That says nothing about its shop. */
+    public function onlyLaughs(): bool
+    {
+        return preg_match('/^((ha|haha|hahaha|he|hehe|hehehe|hi hi|lol|lmao|hmm+|hm|umm+|aha|oh|ohh|wow|nice|ramro) ?)+$/u', $this->plain) === 1;
     }
 
     /** Has had enough, or says goodbye. */
     public function wantsToGo(): bool
     {
-        return $this->says('wast(e|ing) my time|annoying|dikka|jhyau|irritat\w*|busy chu|i am busy|im busy') || preg_match('/^(bye|goodbye|good bye|bye bye|see you|good night)( .{0,12})?$/u', $this->plain) === 1;
+        return $this->says('wast(e|ing) my time|annoying|k matlab|none of your business|mind your own|dikka|jhyau|irritat\w*|busy chu|i am busy|im busy') || preg_match('/^(bye|goodbye|good bye|bye bye|see you|good night)( .{0,12})?$/u', $this->plain) === 1;
     }
 
     public function isYes(): bool

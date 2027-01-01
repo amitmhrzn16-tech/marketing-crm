@@ -60,9 +60,10 @@ class LeadAgentController extends Controller
             'sop.problems.*.key' => ['required', 'distinct', Rule::in(array_column(Sop::first()['problems'], 'key'))],
             'sop.problems.*.name' => ['required', 'string', 'max:60'],
             'sop.problems.*.words' => ['nullable', 'string', 'max:300'],
-            // WhatsApp cuts a button after 20 letters.
-            'sop.problems.*.tap.en' => ['nullable', 'string', 'max:20'],
-            'sop.problems.*.tap.ne' => ['nullable', 'string', 'max:20'],
+            'sop.talk' => ['required', 'array', 'size:'.count(Sop::first()['talk'])],
+            'sop.talk.*.key' => ['required', 'distinct', Rule::in(array_column(Sop::first()['talk'], 'key'))],
+            'sop.talk.*.name' => ['required', 'string', 'max:60'],
+            'sop.talk.*.words' => ['nullable', 'string', 'max:300'],
             'sop.problems.*.hook.en' => ['nullable', 'string', 'max:300'],
             'sop.problems.*.hook.ne' => ['nullable', 'string', 'max:300'],
             'sop.steps' => ['required', 'array', 'size:4'],
@@ -84,18 +85,20 @@ class LeadAgentController extends Controller
             'sop.hours.from' => ['required', 'date_format:H:i'],
             'sop.hours.to' => ['required', 'date_format:H:i', 'different:sop.hours.from'],
             'sop.most_replies' => ['required', 'integer', 'min:3', 'max:60'],
-        ] + $pair('sop.greeting') + $pair('sop.steps.*') + $pair('sop.facts.*') + $pair('sop.problems.*.answer'), ['sop.person.phone.regex' => "The person's phone is digits only, like 98XXXXXXXX."]);
+        ] + $pair('sop.greeting') + $pair('sop.steps.*') + $pair('sop.facts.*') + $pair('sop.problems.*.answer') + $pair('sop.talk.*'), ['sop.person.phone.regex' => "The person's phone is digits only, like 98XXXXXXXX."]);
         $sop = $d['sop'];
         $sop['person'] = ['name' => (string) ($sop['person']['name'] ?? ''), 'phone' => (string) ($sop['person']['phone'] ?? '')];
         $texts = [$sop['greeting'], ...$sop['steps'], ...$sop['facts']];
         foreach ($sop['problems'] as &$p) {
             $p['words'] = (string) ($p['words'] ?? '');
-            foreach (['tap', 'hook'] as $key) {
-                $p[$key] = ['en' => (string) ($p[$key]['en'] ?? ''), 'ne' => (string) ($p[$key]['ne'] ?? '')];
-            }
-            array_push($texts, $p['tap'], $p['hook'], $p['answer']);
+            $p['hook'] = ['en' => (string) ($p['hook']['en'] ?? ''), 'ne' => (string) ($p['hook']['ne'] ?? '')];
+            array_push($texts, $p['hook'], $p['answer']);
         }
-        unset($p);
+        foreach ($sop['talk'] as &$t) {
+            $t['words'] = (string) ($t['words'] ?? '');
+            $texts[] = $t;
+        }
+        unset($p, $t);
         foreach ($texts as $x) {
             foreach (['en', 'ne'] as $lang) {
                 if (($wrong = Sop::wrong($x[$lang])) !== null) {

@@ -28,7 +28,7 @@ export default function LeadAgent() {
   const mode = MODES.find((x) => x.key === b.mode);
 
   return (
-    <Page about="It finds out what bothers a shop about delivery, answers that, and offers to test one parcel. This is a test version, so it sends nobody anything.">
+    <Page about="It jokes a little, gets to know the shop, answers what bothers it, and offers to test one parcel. This is a test version, so it sends nobody anything.">
       <Trouble>{trouble}</Trouble>
       <p role="status" className={saved ? "mb-4 rounded-lg bg-emerald-100 px-4 py-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "sr-only"}>{saved}</p>
 
@@ -239,10 +239,10 @@ function Field({ label, about, ...p }) {
   return <div className="min-w-0"><label htmlFor={id} className="font-medium">{label}</label>{about && <p id={`${id}-about`} className="soft text-pretty text-[15px]">{about}</p>}<input id={id} aria-describedby={about ? `${id}-about` : undefined} {...p} onChange={(e) => p.onChange(e.target.value)} className={`field ${p.className ?? ""}`} /></div>;
 }
 
-const Both = ({ of, value, can, max = 300, onChange }) => (
+const Both = ({ of, value, can, onChange }) => (
   <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2">
-    <Field label={`${of}, in English`} value={value.en} maxLength={max} disabled={!can} onChange={(en) => onChange({ ...value, en })} />
-    <Field label={`${of}, in Nepali`} value={value.ne} maxLength={max} disabled={!can} onChange={(ne) => onChange({ ...value, ne })} />
+    <Field label={`${of}, in English`} value={value.en} maxLength={300} disabled={!can} onChange={(en) => onChange({ ...value, en })} />
+    <Field label={`${of}, in Nepali`} value={value.ne} maxLength={300} disabled={!can} onChange={(ne) => onChange({ ...value, ne })} />
   </div>
 );
 
@@ -265,7 +265,19 @@ function Sop({ b, busy, onSave }) {
         <Both of="Greeting" value={d.greeting} can={can} onChange={(greeting) => put({ greeting })} />
       </Part>
 
-      <Part title="What bothers shops" about="A shop says what bothers it, and the agent answers that. The first three with a button show as buttons. {rs}, {kg}, {places} and {site} are filled in by themselves.">
+      <Part title="Small talk" about="Who only says hello gets a joke and an easy question, never a guess about a problem. Who asks something gets the answer at once.">
+        {d.talk.map((t, i) => (
+          <details key={t.key} className="border-t border-slate-200 pt-3 first:border-t-0 first:pt-0 dark:border-slate-800">
+            <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">{t.name}</summary>
+            <div className="space-y-4 pb-2 pt-1">
+              <Both of="It writes" value={t} can={can} onChange={(x) => line("talk", i, x)} />
+              {t.words !== "" && <Field label="Words a shop writes" value={t.words} maxLength={300} disabled={!can} onChange={(words) => line("talk", i, { words })} />}
+            </div>
+          </details>
+        ))}
+      </Part>
+
+      <Part title="What bothers shops" about="Once a shop names a problem, the agent answers that one. {rs}, {kg}, {places} and {site} are filled in by themselves.">
         {d.problems.map((p, i) => (
           <details key={p.key} className="border-t border-slate-200 pt-3 first:border-t-0 first:pt-0 dark:border-slate-800">
             <summary className="min-h-[44px] cursor-pointer py-2 font-semibold">{p.name}</summary>
@@ -273,7 +285,6 @@ function Sop({ b, busy, onSave }) {
               {p.hook.ne !== "" && <Both of="First message" value={p.hook} can={can} onChange={(hook) => line("problems", i, { hook })} />}
               <Both of="Answer" value={p.answer} can={can} onChange={(answer) => line("problems", i, { answer })} />
               {p.words !== "" && <Field label="Words a shop writes" value={p.words} maxLength={300} disabled={!can} onChange={(words) => line("problems", i, { words })} />}
-              {p.tap.ne !== "" && <Both of="Button" max={20} value={p.tap} can={can} onChange={(tap) => line("problems", i, { tap })} />}
             </div>
           </details>
         ))}

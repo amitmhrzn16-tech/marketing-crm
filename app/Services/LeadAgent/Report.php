@@ -36,7 +36,7 @@ final class Report
             $serious !== [] => 'Look at this first',
             $wants => 'Hot',
             isset($k['customer']) => 'A customer, not a shop',
-            isset($k['prices']) || isset($k['problem']) || isset($k['said']) => 'Warm',
+            isset($k['prices']) || isset($k['problem']) || isset($k['how']) || isset($k['said']) => 'Warm',
             $s['stage'] === 'person' => 'Waits for a person',
             default => 'Cold',
         };
@@ -46,7 +46,7 @@ final class Report
             'title' => ($s['place'] === 'site' ? 'Website chat' : 'Chat').": {$who}", 'heat' => $heat,
             'serious' => $serious, 'flags' => array_values(array_diff($all, $serious, $good)), 'good' => $good,
             'facts' => array_values(array_filter(array_map(fn ($x) => isset($k[$x[0]]) ? [$x[1], (string) $k[$x[0]]] : null,
-                [['phone', 'Mobile'], ['shop', 'Shop'], ['pickup', 'Pickup place'], ['per_day', 'Parcels a day'], ['goods', 'Sells'], ['problem', 'Problem'], ['goes', 'Sends'], ['prices', 'Asked the price to'], ['said', 'Also wrote']]))),
+                [['phone', 'Mobile'], ['shop', 'Shop'], ['pickup', 'Pickup place'], ['per_day', 'Parcels a day'], ['goods', 'Sells'], ['how', 'Who delivers now'], ['problem', 'Problem'], ['goes', 'Sends'], ['prices', 'Asked the price to'], ['said', 'Also wrote']]))),
             'summary' => self::summary($s, $k, $wants), 'talk' => self::talk($messages),
             'next' => match (true) {
                 $s['stage'] === 'stopped' => "Don't write to this shop again.",
@@ -70,6 +70,9 @@ final class Report
         }
         if (isset($k['problem'])) {
             $lines[] = 'Its trouble with delivery: '.rtrim((string) $k['problem'], '.').'.';
+        }
+        if (isset($k['how']) && ! isset($k['problem'])) {
+            $lines[] = "Who delivers now: {$k['how']}.";
         }
         if (isset($k['prices'])) {
             $lines[] = "Got the price to {$k['prices']}.";
