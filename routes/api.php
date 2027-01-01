@@ -37,6 +37,7 @@ use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\StudioTaskController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\VideoMakerController;
 use App\Http\Middleware\EnsureRole;
@@ -79,6 +80,9 @@ Route::post('/mcp', ClaudeController::class)->middleware([KnowClaude::class, 'th
 // The studio computer takes video requests and sends the finished files. Its own key opens this and nothing else.
 Route::middleware([KnowVideoMaker::class, 'throttle:900,1'])->prefix('video-maker')->group(function () {
     Route::post('/next',             [VideoMakerController::class, 'next']);
+    Route::post('/tasks/next',          [StudioTaskController::class, 'next']);
+    Route::post('/tasks/{task}/done',   [StudioTaskController::class, 'done'])->whereNumber('task');
+    Route::post('/tasks/{task}/failed', [StudioTaskController::class, 'failed'])->whereNumber('task');
     Route::post('/{video}/progress', [VideoMakerController::class, 'progress'])->whereNumber('video');
     Route::post('/{video}/piece',    [VideoMakerController::class, 'piece'])->whereNumber('video');
     Route::post('/{video}/done',     [VideoMakerController::class, 'done'])->whereNumber('video');
@@ -336,6 +340,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/content/schedules/{schedule}/metrics/sync', [MetricsController::class, 'sync']);
 
             // Videos: asked for here, made by the studio computer.
+            Route::get   ('/studio-tasks',               [StudioTaskController::class, 'index']);
+            Route::post  ('/studio-tasks',               [StudioTaskController::class, 'store'])->middleware('throttle:20,1');
+            Route::post  ('/studio-tasks/{task}/again',  [StudioTaskController::class, 'again']);
+            Route::delete('/studio-tasks/{task}',        [StudioTaskController::class, 'destroy']);
             Route::get   ('/videos',                  [VideoController::class, 'index']);
             Route::post  ('/videos',                  [VideoController::class, 'store'])->middleware('throttle:30,1');
             Route::get   ('/videos/to-check',         [VideoController::class, 'toCheck']);

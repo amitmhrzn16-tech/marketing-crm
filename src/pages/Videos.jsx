@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext.jsx";
 import Copy from "../components/Copy.jsx";
@@ -15,7 +16,8 @@ export default function Videos() {
   const [trouble, setTrouble] = useState("");
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState("");
-  const [asking, setAsking] = useState(false);
+  const brought = useLocation().state?.ask; // an idea from the "Ideas and scripts" page
+  const [asking, setAsking] = useState(!!brought);
 
   const load = useCallback(() => api.get("/videos").then(setD).catch((e) => setTrouble(wordsOf(e))), []);
   useEffect(() => { load(); }, [load]);
@@ -34,7 +36,7 @@ export default function Videos() {
       action={!asking && <button type="button" className="btn-main w-full sm:w-auto" onClick={() => setAsking(true)}>Ask for a video</button>}>
       <Trouble>{trouble}</Trouble>
       {said && <p role="status" className="mb-4 rounded-lg bg-emerald-50 px-4 py-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200">{said}</p>}
-      {asking && <Ask can={d.maker.can} busy={busy} close={() => setAsking(false)} send={(v) => run("ask", () => api.post("/videos", v), "Your video is in the list.")} />}
+      {asking && <Ask start={brought} can={d.maker.can} busy={busy} close={() => setAsking(false)} send={(v) => run("ask", () => api.post("/videos", v), "Your video is in the list.")} />}
       <p className="mb-4"><State tone={tone}>{words}</State></p>
       <Panel title="Videos" aside={d.videos.some((v) => v.state === "ready") ? `${d.videos.filter((v) => v.state === "ready").length} to check` : ""}>
         {d.videos.length === 0 && <Empty>No video yet. Press &quot;Ask for a video&quot; and write your idea in a few lines.</Empty>}
@@ -45,8 +47,8 @@ export default function Videos() {
   );
 }
 
-function Ask({ can, busy, close, send }) {
-  const [v, setV] = useState(BLANK);
+function Ask({ start, can, busy, close, send }) {
+  const [v, setV] = useState({ ...BLANK, ...start });
   const alone = byItself(v, can);
   const on = (k) => (e) => setV({ ...v, [k]: k === "seconds" ? Number(e.target.value) : e.target.value });
   const pick = (k, label, all) => (
