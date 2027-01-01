@@ -72,7 +72,7 @@ export default function VendorActivity() {
             </div>
           )}
 
-          <Panel title={show ? GROUPS[show][2] : "All vendors"} aside={show === "stopped" ? "Biggest senders first" : "30 days before, then last 30"}>
+          <Panel title={show ? GROUPS[show][2] : "All vendors"} aside={show === "stopped" ? (order === "" ? "Biggest senders first" : ORDERS[order]) : "30 days before, then last 30"}>
             {r.data.length === 0 && <Empty>No vendor fits this.</Empty>}
             {r.data.map((v) => <TrendRow key={v.name} v={v} base={`/${user.role}`} money={rupees} />)}
           </Panel>

@@ -27,7 +27,7 @@ export function TrendRow({ v, base, money }) {
       <div className="min-w-0">
         {v.client_id ? <Link to={`${base}/clients/${v.client_id}`} className="block break-words font-semibold hover:underline">{v.name}</Link> : <span className="block break-words font-semibold">{v.name}</span>}
         <span className="soft block text-sm">{lineOf(v)}{money && v.charges_ever > 0 ? `, ${money(v.charges_ever)} in charges` : ""}</span>
-        {v.phone && <a href={`tel:${v.phone}`} className="tap text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">{v.phone}</a>}
+        {v.phone && <a href={`tel:${v.phone}`} className="inline-flex min-h-[44px] items-center text-sm font-medium text-brand-600 hover:underline dark:text-brand-300">{v.phone}</a>}
       </div>
       <div className="self-start text-right lg:order-last lg:self-center">
         <State tone={tone}>{words}</State>

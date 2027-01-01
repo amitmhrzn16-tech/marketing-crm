@@ -64,10 +64,10 @@ export default function Rebates() {
       {t && t.vendors > 0 && (
         <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-2.5">
           <input type="search" aria-label="Search vendors" placeholder="Shop" value={q} onChange={(e) => setQ(e.target.value)} className="field !mt-0 sm:!w-80" />
-          <label className="tap gap-2.5"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} className="h-5 w-5 accent-brand-600" /> Only with a rebate</label>
+          <label className="inline-flex min-h-[44px] items-center gap-2.5"><input type="checkbox" checked={only} onChange={(e) => setOnly(e.target.checked)} className="h-5 w-5 accent-brand-600" /> Only with a rebate</label>
         </div>
       )}
-      <Panel title={monthName(b.month)} aside={t ? `${t.approved + t.given} approved in accounting` : ""}>
+      <Panel title={monthName(b.month)} aside={b.rows ? `${b.rows.filter((r) => r.state !== "open").length} approved in accounting` : ""}>
         {rows.length === 0 && <Empty>{t?.vendors > 0 ? "No vendor fits this." : "No invoices read for this month."}</Empty>}
         {rows.map((r) => <Row key={r.key} r={r} open={open === r.key} onOpen={() => setOpen(open === r.key ? null : r.key)} can={can}
           onOwn={(own) => set("vendor", { vendor: r.vendor, unit: own?.unit ?? null, rate: own?.rate ?? null }, own ? `Saved: ${r.vendor} has its own amount, in accounting too.` : `Saved: ${r.vendor} follows the list again.`)} />)}
@@ -99,7 +99,7 @@ function Amounts({ book, can, onSave }) {
             <div key={i} className="grid grid-cols-[1fr_1fr_2.75rem] items-center gap-2">
               <input aria-labelledby="r-from" inputMode="numeric" value={d.from} disabled={!can} onChange={(e) => edit(i, { from: e.target.value })} className="field !mt-0 tabular-nums" />
               <input aria-labelledby="r-rate" inputMode="decimal" value={d.rate} disabled={!can} onChange={(e) => edit(i, { rate: e.target.value })} className="field !mt-0 tabular-nums" />
-              {draft.length > 1 && <button type="button" aria-label={`Take out line ${i + 1}`} disabled={!can} onClick={() => setDraft(draft.filter((_, n) => n !== i))} className="tap justify-center rounded-lg text-xl hover:bg-slate-100 dark:hover:bg-slate-800">×</button>}
+              {draft.length > 1 && <button type="button" aria-label={`Take out line ${i + 1}`} disabled={!can} onClick={() => setDraft(draft.filter((_, n) => n !== i))} className="inline-flex h-11 w-11 items-center justify-center rounded-lg text-xl hover:bg-slate-100 dark:hover:bg-slate-800">×</button>}
             </div>
           ))}
           {wrong && <p role="alert" className="text-rose-700 dark:text-rose-300">{wrong}</p>}
