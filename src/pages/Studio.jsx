@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { api } from "../lib/api";
 import { useAuth } from "../context/AuthContext.jsx";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
-import { HELP, taskStateOf, titleOf } from "../lib/studio.js";
+import { FILES, HELP, MOST_MB, fileTrouble, sendFile, taskStateOf, titleOf } from "../lib/studio.js";
 import { makerOf } from "../lib/videos.js";
 
 const when = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
@@ -38,7 +38,11 @@ export default function Studio() {
         <div role="group" aria-label="What do you need?" className="flex flex-wrap gap-2.5 border-b border-slate-200 p-4 dark:border-slate-800 sm:px-5">
           {Object.entries(HELP).map(([k, h]) => <button key={k} type="button" aria-pressed={kind === k} className={kind === k ? "btn-main" : "btn"} onClick={() => setKind(k)}>{h.name}</button>)}
         </div>
-        <Ask key={kind} kind={kind} busy={busy} send={(v) => run("ask", () => api.post("/studio-tasks", { kind, ...v }))} />
+        <Ask key={kind} kind={kind} busy={busy} send={(v) => run("ask", () => api.post("/studio-tasks", { kind, ...v }))}
+          upload={(file, tell) => run("ask", async () => {
+            const t = await api.post("/studio-tasks", { kind, file: { name: file.name.slice(-200), size: file.size } });
+            try { await sendFile(file, (at, piece) => api.post(`/studio-tasks/${t.id}/piece?at=${at}`, piece), tell); } catch (e) { await api.del(`/studio-tasks/${t.id}`).catch(() => {}); throw e; }
+          })} />
       </Panel>
       <Panel title="Your answers">
         {d.tasks.length === 0 && <Empty>Nothing yet. Choose what you need above and press the button.</Empty>}
@@ -49,17 +53,37 @@ export default function Studio() {
   );
 }
 
-function Ask({ kind, busy, send }) {
+function Ask({ kind, busy, send, upload }) {
   const h = HELP[kind];
   const [v, setV] = useState(h.blank);
+  const [own, setOwn] = useState(false); // a file from this computer or phone, in place of a link
+  const [file, setFile] = useState(null);
+  const [sent, setSent] = useState(0);
+  const wrong = file ? fileTrouble(file) : "";
+  const byFile = h.file && own;
+  useEffect(() => {
+    if (!byFile || busy !== "ask") return;
+    const stay = (e) => e.preventDefault(); // closing the page would stop the upload
+    window.addEventListener("beforeunload", stay);
+    return () => window.removeEventListener("beforeunload", stay);
+  }, [byFile, busy]);
   const on = (k) => (e) => setV({ ...v, [k]: e.target.value });
   const box = { required: !!h.text.must, maxLength: h.text.most, value: v[h.text.key], onChange: on(h.text.key), className: "field", placeholder: h.text.hint };
   return (
-    <form className="grid gap-4 p-4 sm:grid-cols-3 sm:p-5" onSubmit={async (e) => { e.preventDefault(); if (await send(v)) setV({ ...v, [h.text.key]: "" }); }}>
+    <form className="grid gap-4 p-4 sm:grid-cols-3 sm:p-5" onSubmit={async (e) => { e.preventDefault(); if (byFile) { setSent(0); if (await upload(file, setSent)) setFile(null); return; } if (await send(v)) setV({ ...v, [h.text.key]: "" }); }}>
       <p className="soft text-pretty sm:col-span-3">{h.about} It takes {h.takes} when the studio computer is free.</p>
       {Object.entries(h.pick).map(([k, p]) => <label key={k} className="font-semibold">{p.label}<select className="field" value={v[k]} onChange={on(k)}>{Object.entries(p.all).map(([x, w]) => <option key={x} value={x}>{w}</option>)}</select></label>)}
-      <label className="font-semibold sm:col-span-3">{h.text.label}{h.text.line ? <input type="url" {...box} /> : <textarea rows={3} {...box} />}</label>
-      <div className="sm:col-span-3"><button disabled={!!busy} className="btn-main">{busy === "ask" ? "Sending" : h.name}</button></div>
+      {h.file && <div role="group" aria-label="Where is the video?" className="flex flex-wrap gap-2.5 sm:col-span-3">{[[false, "Paste a link"], [true, "Upload a video"]].map(([x, w]) => <button key={w} type="button" disabled={!!busy} aria-pressed={own === x} className={`btn ${own === x ? "ring-2 ring-brand-600 dark:ring-brand-300" : ""}`} onClick={() => setOwn(x)}>{w}</button>)}</div>}
+      {byFile ? (
+        <div className="sm:col-span-3">
+          <label className="font-semibold">Video file<input key={file ? "has" : "none"} type="file" accept={`video/*,${FILES}`} disabled={!!busy} className="field" onChange={(e) => e.target.files[0] && setFile(e.target.files[0])} /></label>
+          {file && <p className="mt-2 break-words text-sm">{file.name}, {(file.size / 1_048_576).toFixed(1)} MB</p>}
+          {wrong && <p role="alert" className={`mt-1 text-sm ${noteCls("bad")}`}>{wrong}</p>}
+          <p className="soft mt-2 max-w-prose text-pretty text-sm">MP4, MOV, WebM or MKV, up to {MOST_MB} MB. The site deletes its copy after the study. The studio computer keeps one.</p>
+          {busy === "ask" && <div className="mt-3"><p role="status" className="text-sm">{sent < 100 ? `Uploading, ${sent}%. Keep this page open.` : "Uploaded."}</p><div aria-hidden="true" className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800"><div className="h-full rounded-full bg-brand-600 dark:bg-brand-300" style={{ width: `${sent}%` }} /></div></div>}
+        </div>
+      ) : <label className="font-semibold sm:col-span-3">{h.text.label}{h.text.line ? <input type="url" {...box} /> : <textarea rows={3} {...box} />}</label>}
+      <div className="sm:col-span-3"><button disabled={!!busy || (byFile && (!file || !!wrong))} className="btn-main">{busy === "ask" ? (byFile ? "Uploading" : "Sending") : h.name}</button></div>
     </form>
   );
 }

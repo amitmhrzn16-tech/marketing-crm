@@ -81,6 +81,7 @@ Route::post('/mcp', ClaudeController::class)->middleware([KnowClaude::class, 'th
 Route::middleware([KnowVideoMaker::class, 'throttle:900,1'])->prefix('video-maker')->group(function () {
     Route::post('/next',             [VideoMakerController::class, 'next']);
     Route::post('/tasks/next',          [StudioTaskController::class, 'next']);
+    Route::post('/tasks/{task}/file',   [StudioTaskController::class, 'file'])->whereNumber('task');
     Route::post('/tasks/{task}/done',   [StudioTaskController::class, 'done'])->whereNumber('task');
     Route::post('/tasks/{task}/failed', [StudioTaskController::class, 'failed'])->whereNumber('task');
     Route::post('/{video}/progress', [VideoMakerController::class, 'progress'])->whereNumber('video');
@@ -342,6 +343,7 @@ Route::middleware('auth:sanctum')->group(function () {
             // Videos: asked for here, made by the studio computer.
             Route::get   ('/studio-tasks',               [StudioTaskController::class, 'index']);
             Route::post  ('/studio-tasks',               [StudioTaskController::class, 'store'])->middleware('throttle:20,1');
+            Route::post  ('/studio-tasks/{task}/piece',  [StudioTaskController::class, 'piece'])->middleware('throttle:900,1');
             Route::post  ('/studio-tasks/{task}/again',  [StudioTaskController::class, 'again']);
             Route::delete('/studio-tasks/{task}',        [StudioTaskController::class, 'destroy']);
             Route::get   ('/videos',                  [VideoController::class, 'index']);

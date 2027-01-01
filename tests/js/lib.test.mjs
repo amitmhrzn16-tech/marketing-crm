@@ -1,3 +1,4 @@
+import { fileTrouble, sendFile } from "../../src/lib/studio.js";
 import { byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
@@ -156,4 +157,22 @@ test("videos: where one is, and whether the studio computer is on, is said in wo
   assert.equal(byItself({ kind: "story", look: "blox", voice: "people", language: "ne" }, can), true);
   assert.equal(byItself({ kind: "song", look: "blox", voice: "people", language: "ne" }, can), false);
   assert.equal(byItself({}, null), null);
+});
+
+test("upload: goes on where the site stopped, and a refused file ends it", async () => {
+  const file = new Blob(["x".repeat(2_000_000)]);
+  let have = 0, lost = true;
+  const seen = [];
+  await sendFile(file, async (at, piece) => {
+    if (at !== have) throw Object.assign(new Error(), { status: 409, body: { have } });
+    have += piece.size;
+    if (lost) { lost = false; throw new Error("the answer was lost"); }
+    return { have };
+  }, (p) => seen.push(p), async () => {});
+  assert.equal(have, 2_000_000);
+  assert.equal(seen.at(-1), 100);
+  await assert.rejects(sendFile(file, async () => { throw Object.assign(new Error(), { status: 422 }); }, () => {}, async () => {}));
+  assert.equal(fileTrouble({ name: "a.MP4", size: 5 }), "");
+  assert.match(fileTrouble({ name: "a.pdf", size: 5 }), /MP4/);
+  assert.match(fileTrouble({ name: "a.mov", size: 400 * 1_048_576 }), /300 MB/);
 });

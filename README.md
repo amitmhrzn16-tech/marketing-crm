@@ -27,7 +27,7 @@ only exist on `_runtime`.
 | Scraper | Apify-backed scraping for TikTok, Instagram, Facebook, Google Maps; live status (queued → running → done/failed) with elapsed time + records-fetched / leads-created counts |
 | Automations | Event → Condition → Action → Delay. Events for both leads (`lead.*`) and clients (`client.*`); actions: WhatsApp / email / SMS / assign / tag / webhook |
 | Content | Calendar, schedule approval workflow, daily todos, metric sync |
-| Ideas and scripts | The studio computer finds ideas, writes scripts and captions, and studies a video from a link |
+| Ideas and scripts | The studio computer finds ideas, writes scripts and captions, and studies a video from a link or an uploaded file |
 | Videos | Ask for a video, the studio computer makes it and sends it back, an admin approves it, then it goes on the content calendar |
 | Birthdays | Dashboard panel + notification bell for client birthdays today / next N days, one-click or bulk promotional SMS via aakashsms, optional daily auto-send |
 | Admin | Retention vs. revenue report, user reports, email templates, Slack notification routing |

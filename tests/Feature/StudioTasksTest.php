@@ -7,7 +7,9 @@ namespace Tests\Feature;
 use App\Enums\UserRole;
 use App\Models\StudioTask;
 use App\Models\User;
+use App\Models\Video;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
@@ -91,5 +93,50 @@ class StudioTasksTest extends TestCase
             $this->ask(['kind' => 'ideas', 'sort' => 'mix', 'where' => 'np'])->assertCreated();
         }
         $this->ask(['kind' => 'ideas', 'sort' => 'mix', 'where' => 'np'])->assertStatus(422);
+    }
+
+    private function piece(int $id, int $at, string $bytes)
+    {
+        return $this->call('POST', "/api/studio-tasks/{$id}/piece?at={$at}", [], [], [], ['CONTENT_TYPE' => 'application/octet-stream', 'HTTP_ACCEPT' => 'application/json'], $bytes);
+    }
+
+    public function test_an_uploaded_video_reaches_the_studio_and_is_deleted_after_the_study(): void
+    {
+        Storage::fake(Video::DISK);
+        $film = "\x00\x00\x00\x18ftypmp42\x00\x00\x00\x00mp42isom".str_repeat('x', 3000);
+        $id = $this->ask(['kind' => 'study', 'file' => ['name' => 'my reel.mp4', 'size' => strlen($film)]])->assertCreated()->assertJsonPath('state', 'uploading')->json('id');
+        $this->piece($id, 0, substr($film, 0, 1000))->assertOk();
+        $this->piece($id, 0, 'again')->assertStatus(409)->assertJsonPath('have', 1000);
+        $this->maker('next')->assertJsonPath('task', null);
+        $this->piece($id, 1000, substr($film, 1000).'more')->assertStatus(422);
+        $this->piece($id, 1000, substr($film, 1000))->assertOk()->assertJsonPath('have', strlen($film));
+        $this->piece($id, strlen($film), 'x')->assertStatus(409);
+        $this->maker("{$id}/file")->assertStatus(409);
+        $this->maker('next')->assertJsonPath('task.ask.file.name', 'my reel.mp4');
+        $this->maker("{$id}/file", [], 'wrong')->assertUnauthorized();
+        $this->assertSame($film, $this->maker("{$id}/file")->assertOk()->baseResponse->getFile()->getContent());
+        $this->maker("{$id}/done", ['parts' => [['title' => 'a', 'text' => 'b']]])->assertOk();
+        $this->assertSame([], Storage::disk(Video::DISK)->allFiles());
+    }
+
+    public function test_an_upload_must_be_a_video_of_a_fair_size_and_is_not_kept_for_ever(): void
+    {
+        Storage::fake(Video::DISK);
+        foreach ([['name' => 'a.php', 'size' => 10], ['name' => 'a.mp4', 'size' => StudioTask::MOST_BYTES + 1], ['name' => 'a.mp4', 'size' => 0]] as $bad) {
+            $this->ask(['kind' => 'study', 'file' => $bad])->assertStatus(422);
+        }
+        $this->ask(['kind' => 'study'])->assertStatus(422);
+        $this->ask(['kind' => 'study', 'link' => 'https://youtu.be/a', 'file' => ['name' => 'a.mp4', 'size' => 5]])->assertStatus(422);
+        $page = '<?php echo 1;';
+        $id = $this->ask(['kind' => 'study', 'file' => ['name' => 'a.mp4', 'size' => strlen($page)]])->json('id');
+        $this->piece($id, 0, $page)->assertStatus(422);
+        $this->assertDatabaseMissing('studio_tasks', ['id' => $id]);
+        $id = $this->ask(['kind' => 'study', 'file' => ['name' => 'a.mp4', 'size' => 50]])->json('id');
+        $this->piece($id, 0, 'half')->assertOk();
+        Sanctum::actingAs(User::factory()->create(['role' => UserRole::ContentCreator]));
+        $this->piece($id, 4, 'x')->assertForbidden();
+        $this->travel(StudioTask::KEEP_DAYS + 1)->days();
+        $this->maker('next')->assertJsonPath('task', null);
+        $this->assertSame([], Storage::disk(Video::DISK)->allFiles());
     }
 }

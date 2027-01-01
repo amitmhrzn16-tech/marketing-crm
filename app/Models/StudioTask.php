@@ -7,9 +7,10 @@ namespace App\Models;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
-/** Something the studio computer writes or looks into. waiting -> working -> done, or failed. */
+/** Something the studio computer writes or looks into. (uploading ->) waiting -> working -> done, or failed. */
 class StudioTask extends Model
 {
     public const KINDS = ['ideas', 'script', 'caption', 'study'];
@@ -20,9 +21,32 @@ class StudioTask extends Model
     /** Links are fetched on somebody's own computer, so only these sites are allowed. */
     public const SITES = ['youtube.com', 'youtu.be', 'instagram.com', 'tiktok.com', 'facebook.com', 'fb.watch'];
 
+    public const MOST_BYTES = 300 * 1024 * 1024;
+
+    public const FILES = ['mp4', 'mov', 'm4v', 'webm', 'mkv'];
+
+    /** An uploaded video that nobody finished or needs any more goes away by itself. */
+    public const KEEP_DAYS = 2;
+
     protected $guarded = ['id'];
 
     protected $casts = ['ask' => 'array', 'answer' => 'array', 'heard_at' => 'datetime'];
+
+    protected static function booted(): void
+    {
+        static::deleting(fn (self $task) => $task->dropFile());
+    }
+
+    /** Where an uploaded video waits until the studio computer has studied it. */
+    public function filePath(): string
+    {
+        return "studio-uploads/{$this->id}.video";
+    }
+
+    public function dropFile(): void
+    {
+        Storage::disk(Video::DISK)->delete($this->filePath());
+    }
 
     public function asker(): BelongsTo
     {
@@ -38,7 +62,10 @@ class StudioTask extends Model
             'ideas' => ['about' => ['nullable', 'string', 'max:400'], 'sort' => ['required', Rule::in(['mix', 'song', 'story', 'lesson'])], 'where' => ['required', Rule::in(['np', 'in', 'all'])]],
             'script' => ['about' => ['required', 'string', 'max:3000'], 'sort' => ['required', Rule::in(Video::KINDS)], 'language' => $language, 'seconds' => ['required', 'integer', Rule::in(Video::SECONDS)]],
             'caption' => ['about' => ['required', 'string', 'max:2000'], 'platform' => ['required', Rule::in(['tiktok', 'instagram', 'facebook', 'youtube'])], 'language' => $language],
-            'study' => ['link' => ['required', 'string', 'max:500', function (string $name, mixed $link, Closure $fail) {
+            'study' => ['file' => ['required_without:link', 'prohibits:link', 'array:name,size'],
+                'file.name' => ['required_with:file', 'string', 'max:200', 'regex:/\.('.implode('|', self::FILES).')$/i'],
+                'file.size' => ['required_with:file', 'integer', 'min:1', 'max:'.self::MOST_BYTES],
+                'link' => ['required_without:file', 'string', 'max:500', function (string $name, mixed $link, Closure $fail) {
                 if (! self::isKnownLink((string) $link)) {
                     $fail('Use a link from YouTube, Instagram, TikTok or Facebook. It starts with https.');
                 }
