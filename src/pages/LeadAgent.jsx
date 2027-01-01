@@ -126,7 +126,7 @@ function MadeUp({ b, onTrouble }) {
       <div className="space-y-3 px-4 py-4 sm:px-5">
         <p className="soft text-pretty">60 chats with prices, complaints, STOP and tricks. Run them after each change to the SOP page.</p>
         <button type="button" className="btn-main" disabled={busy} onClick={go}>{busy ? "Running" : r ? "Run them again" : "Run the made-up chats"}</button>
-        <p className={b.rates.problem ? noteCls("warn") : "soft"}>{b.rates.problem ?? `Prices of ${b.rates.places.toLocaleString("en-IN")} places, read from the website ${when(b.rates.at)}.`}</p>
+        <p className={b.rates.problem ? noteCls("warn") : "soft"}>{b.rates.problem ?? `Prices of ${b.rates.places.toLocaleString("en-IN")} places, ${b.rates.at ? `read from the website ${when(b.rates.at)}` : "from the website's list"}.`}</p>
         {r && <p role="status" className={`font-semibold ${noteCls(r.right === r.chats ? "ok" : "bad")}`}>{resultWords(r)}</p>}
       </div>
       {r && (

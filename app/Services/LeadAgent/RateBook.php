@@ -23,8 +23,11 @@ final class RateBook
     /** @param array<string, array{branch:float, home:float, kg:float}> $rates */
     public function __construct(private readonly array $rates, private readonly array $valley)
     {
-        if (isset($rates['ILAM BAZAR'])) {
-            $this->names['ILAM'] = 'ILAM BAZAR';
+        // The website gives Chitwan and Dang their branch's price as well.
+        foreach (['ILAM' => 'ILAM BAZAR', 'CHITWAN' => 'NARAYANGHAT', 'DANG' => 'GHORAHI'] as $as => $name) {
+            if (isset($rates[$name])) {
+                $this->names[$as] = $name;
+            }
         }
         foreach (array_keys($rates) as $name) {
             $this->names[$name] = $name;
