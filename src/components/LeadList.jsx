@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api } from "../lib/api";
 import { fmtNpr } from "../lib/money";
+import { useAuth } from "../context/AuthContext.jsx";
 import ImportLeadsDialog from "./ImportLeadsDialog.jsx";
 import FoundLeadsCheck from "./FoundLeadsCheck.jsx";
 
@@ -14,6 +15,7 @@ const SOURCES = [
   { value: "facebook",  label: "Facebook" },
   { value: "maps",      label: "Google Maps" },
   { value: "website",   label: "Website" },
+  { value: "import",    label: "Import" },
 ];
 
 const STATUSES = ["new", "contacted", "qualified", "converted", "lost", "dormant"];
@@ -35,9 +37,13 @@ export default function LeadList() {
   const [error, setError]     = useState("");
   const [showImport, setShowImport] = useState(false);
   const [showCheck, setShowCheck] = useState(false);
+  const admin = useAuth().user?.role === "admin";
+  const [picked, setPicked] = useState(() => new Set());
+  const [said, setSaid] = useState("");
+  const [busy, setBusy] = useState(false);
 
   // Reset to page 1 when filters change
-  useEffect(() => { setPage(1); }, [status, source, createdBy, dateFrom, dateTo, q, sort, vendors]);
+  useEffect(() => { setPage(1); setPicked(new Set()); }, [status, source, createdBy, dateFrom, dateTo, q, sort, vendors]);
 
   useEffect(() => {
     api.get("/users/assignees").then(setUsers).catch(() => setUsers([]));
@@ -49,20 +55,43 @@ export default function LeadList() {
     // eslint-disable-next-line
   }, [status, source, createdBy, dateFrom, dateTo, q, sort, vendors, page]);
 
+  function filters() {
+    const given = { status, source, created_by: createdBy, date_from: dateFrom, date_to: dateTo, q, vendors };
+    return new URLSearchParams(Object.entries(given).filter(([, v]) => v));
+  }
+
+  // A lead that became a vendor is kept.
+  const here = rows.filter((l) => l.status !== "converted").map((l) => l.id);
+  const allHere = here.length > 0 && here.every((id) => picked.has(id));
+  function pick(ids, on) {
+    setSaid("");
+    setPicked((was) => { const next = new Set(was); ids.forEach((id) => (on ? next.add(id) : next.delete(id))); return next; });
+  }
+
+  async function pickAll() {
+    setBusy(true); setError("");
+    try { setPicked(new Set((await api.get(`/leads/ids?${filters()}`)).ids)); } catch (e) { setError(e.message); } finally { setBusy(false); }
+  }
+
+  async function remove(ids, words) {
+    if (!window.confirm(`Delete ${words}? They leave the CRM for good, with their notes and history. A copy is kept on the server.`)) return;
+    setBusy(true); setError(""); setSaid("");
+    try {
+      const r = await api.post("/leads/delete", { ids, count: ids.length });
+      setSaid(`${r.deleted} deleted.`);
+      pick(ids, false);
+      setSaid(`${r.deleted} deleted.`);
+      if (page > 1 && ids.length >= rows.length) setPage(1); else await load();
+    } catch (e) { setError(e.message); } finally { setBusy(false); }
+  }
+
   async function load() {
     setLoading(true); setError("");
     try {
-      const params = new URLSearchParams();
+      const params = filters();
       params.set("per_page", String(PER_PAGE));
       params.set("page", String(page));
-      if (status)    params.set("status", status);
-      if (source)    params.set("source", source);
-      if (createdBy) params.set("created_by", createdBy);
-      if (dateFrom)  params.set("date_from", dateFrom);
-      if (dateTo)    params.set("date_to", dateTo);
-      if (q)         params.set("q", q);
-      if (sort)      params.set("sort", sort);
-      if (vendors)   params.set("vendors", vendors);
+      if (sort) params.set("sort", sort);
       const res = await api.get(`/leads?${params}`);
       setRows(res.data ?? []);
       setMeta({
@@ -199,6 +228,15 @@ export default function LeadList() {
         )}
       </div>
 
+      {admin && picked.size > 0 && (
+        <div className="sticky top-0 z-10 flex flex-wrap items-center gap-3 rounded-xl border border-brand-300 bg-white p-3 text-sm dark:border-brand-700 dark:bg-slate-900">
+          <strong>{picked.size} chosen</strong>
+          {picked.size < meta.total && <button type="button" disabled={busy} onClick={pickAll} className="text-brand-600 hover:underline dark:text-brand-400">Choose all that match</button>}
+          <button type="button" disabled={busy} onClick={() => setPicked(new Set())} className="text-brand-600 hover:underline dark:text-brand-400">Choose none</button>
+          <button type="button" disabled={busy} onClick={() => remove([...picked], `${picked.size} ${picked.size === 1 ? "lead" : "leads"}`)} className="ml-auto rounded-md bg-rose-700 px-3 py-1.5 font-medium text-white hover:bg-rose-800 disabled:opacity-60">{busy ? "Working" : `Delete ${picked.size}`}</button>
+        </div>
+      )}
+      {said    && <p role="status" className="text-sm text-emerald-700 dark:text-emerald-400">{said}</p>}
       {error   && <p className="text-sm text-rose-600 dark:text-rose-400">{error}</p>}
       {loading && <p className="text-sm text-slate-500 dark:text-slate-500">Loading…</p>}
 
@@ -207,6 +245,7 @@ export default function LeadList() {
         <table className="w-full text-sm">
           <thead className="bg-slate-50 text-xs uppercase text-slate-600 dark:bg-slate-950/60 dark:text-slate-400">
             <tr>
+              {admin && <Th><input type="checkbox" className="h-4 w-4" aria-label="Choose every lead on this page" checked={allHere} onChange={(e) => pick(here, e.target.checked)} /></Th>}
               <Th>Name</Th><Th>Fit</Th><Th>Status</Th><Th>Platform</Th><Th>Created by</Th><Th>Created</Th><Th>Parcels</Th><Th>Revenue</Th><Th>Margin</Th><Th></Th>
             </tr>
           </thead>
@@ -217,6 +256,7 @@ export default function LeadList() {
                 : "0.0";
               return (
                 <tr key={l.id} className="border-t border-slate-200 dark:border-slate-800/50">
+                  {admin && <Td>{l.status !== "converted" && <input type="checkbox" className="h-4 w-4" aria-label={`Choose ${l.name}`} checked={picked.has(l.id)} onChange={(e) => pick([l.id], e.target.checked)} />}</Td>}
                   <Td>
                     <div className="font-medium text-slate-900 dark:text-slate-100">{l.name}</div>
                     <div className="text-xs text-slate-500 dark:text-slate-500">{l.email ?? l.phone ?? "—"}</div>
@@ -236,12 +276,13 @@ export default function LeadList() {
                     <Link to={`../leads/${l.id}`} relative="path" className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">
                       Open →
                     </Link>
+                    {admin && l.status !== "converted" && <button type="button" disabled={busy} onClick={() => remove([l.id], `"${l.name}"`)} aria-label={`Delete ${l.name}`} className="ml-3 text-rose-700 hover:underline dark:text-rose-400">Delete</button>}
                   </Td>
                 </tr>
               );
             })}
             {rows.length === 0 && !loading && (
-              <tr><td colSpan={10} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
+              <tr><td colSpan={11} className="px-4 py-8 text-center text-sm text-slate-500 dark:text-slate-500">
                 {hasFilters ? "No leads match these filters." : "No leads yet."}
               </td></tr>
             )}

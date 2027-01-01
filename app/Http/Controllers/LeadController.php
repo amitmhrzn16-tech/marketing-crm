@@ -17,6 +17,7 @@ use App\Services\LogisticsService;
 use App\Services\NewVendors;
 use App\Services\SlackNotifier;
 use App\Services\WhatsAppService;
+use App\Services\LeadBin;
 use App\Services\LeadFit;
 use App\Services\ScraperService;
 use Illuminate\Http\JsonResponse;
@@ -29,14 +30,12 @@ use App\Support\VendorMatch;
 
 class LeadController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    /** The leads the filters on the page leave. */
+    private function chosen(Request $request, VendorMatch $vendors): \Illuminate\Database\Eloquent\Builder
     {
-        $perPage = max(1, min(1000, (int) $request->query('per_page', 25)));
-
-        $vendors = new VendorMatch;
         $known = $request->string('vendors')->toString();
 
-        $leads = Lead::query()
+        return Lead::query()
             ->when($known === 'hide', fn ($q) => $q->whereIntegerNotInRaw('id', $vendors->leadIds()))
             ->when($known === 'only', fn ($q) => $q->whereIntegerInRaw('id', $vendors->leadIds()))
             ->when($request->string('status')->toString(), fn ($q, $s) => $q->where('status', $s))
@@ -51,7 +50,34 @@ class LeadController extends Controller
                     ->orWhere('source_handle', 'like', "%{$s}%")
                     ->orWhere('city', 'like', "%{$s}%")
                     ->orWhere('country', 'like', "%{$s}%"))
-            )
+            );
+    }
+
+    /** GET /leads/ids: every lead the filters leave, to choose them all at once. */
+    public function ids(Request $request): JsonResponse
+    {
+        return response()->json(['ids' => $this->chosen($request, new VendorMatch)->where('status', '!=', LeadStatus::Converted->value)->orderBy('id')->limit(5000)->pluck('id')]);
+    }
+
+    /** POST /leads/delete: an admin only. `count` is what the person was shown. */
+    public function deleteMany(Request $request, LeadBin $bin): JsonResponse
+    {
+        $data = $request->validate(['ids' => 'required|array|min:1|max:5000', 'ids.*' => 'integer|distinct', 'count' => 'required|integer']);
+        abort_if(count($data['ids']) !== (int) $data['count'], 422, 'The number of leads changed. Nothing was deleted.');
+        try {
+            return response()->json(['deleted' => $bin->delete($data['ids'], $request->user()->id)]);
+        } catch (\RuntimeException $e) {
+            abort(409, $e->getMessage());
+        }
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $perPage = max(1, min(1000, (int) $request->query('per_page', 25)));
+
+        $vendors = new VendorMatch;
+
+        $leads = $this->chosen($request, $vendors)
             ->when($request->string('sort')->toString() === 'fit', fn ($q) => $q->orderByRaw('fit_score is null')->orderByDesc('fit_score'))
             ->with(['owner:id,name,avatar_url', 'creator:id,name,avatar_url'])
             ->latest()

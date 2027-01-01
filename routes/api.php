@@ -186,6 +186,8 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get   ('/leads/import/sample',    [LeadController::class, 'importSample']);
             Route::get   ('/leads/found/check',      [\App\Http\Controllers\FoundLeadsController::class, 'show']);
             Route::post  ('/leads/found/check',      [\App\Http\Controllers\FoundLeadsController::class, 'fix']);
+            Route::get   ('/leads/ids',              [LeadController::class, 'ids']);
+            Route::post  ('/leads/delete',           [LeadController::class, 'deleteMany'])->middleware(EnsureRole::class.':'.UserRole::Admin->value);
             Route::get   ('/leads/{lead}',           [LeadController::class, 'show']);
             Route::patch ('/leads/{lead}',           [LeadController::class, 'update']);
             Route::post  ('/leads/{lead}/parcels/sync', [LeadController::class, 'syncParcels']);
