@@ -29,7 +29,7 @@ class LeadSearchController extends Controller
             'key_set' => LeadSearchSetting::key() !== '',
             'on' => $s->on, 'month_limit_usd' => $s->month_limit_usd, 'spent_usd' => LeadSearches::spent(),
             'searches' => LeadSearch::query()->orderBy('id')->get()->map(fn (LeadSearch $x) => $x->only(['id', 'source', 'keyword', 'location', 'count', 'every', 'on', 'next_at', 'wants']) + ['most_usd' => LeadSearches::most($x->source, $x->count)]),
-            'runs' => ScrapeJob::query()->latest('id')->limit(20)->get(['job_id', 'source', 'keyword', 'location', 'status', 'started_at', 'finished_at', 'created_leads', 'duplicate_leads', 'skipped_leads', 'error', 'lead_search_id', 'spent_usd', 'max_usd', 'created_at']),
+            'runs' => ScrapeJob::query()->whereNull('kind')->latest('id')->limit(20)->get(['job_id', 'source', 'keyword', 'location', 'status', 'started_at', 'finished_at', 'created_leads', 'duplicate_leads', 'skipped_leads', 'error', 'lead_search_id', 'spent_usd', 'max_usd', 'created_at']),
             'most_usd' => collect(ScraperService::SOURCES)->mapWithKeys(fn ($x) => [$x => collect([10, 20, 50, 100])->mapWithKeys(fn ($n) => [$n => LeadSearches::most($x, $n)])]),
             'wants' => LeadSites::WANTS,
             'sites' => ['waiting' => Lead::query()->whereNotNull('site_asked_at')->whereNull('site_read_at')->count(), 'read' => Lead::query()->whereNotNull('site_read_at')->count(), 'unasked' => LeadSites::unasked()->count()],

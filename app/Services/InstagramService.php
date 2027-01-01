@@ -91,6 +91,33 @@ final class InstagramService
         }
     }
 
+    /**
+     * Another business account's public numbers and last posts, by Meta's own Business Discovery:
+     * free, and the way Meta allows. null when Meta has no such business or creator account.
+     *
+     * @throws MetaRefused when the token doesn't work, so that nobody asks for the rest
+     */
+    public function other(string $handle, int $posts = 12): ?array
+    {
+        $this->ensureConfigured();
+        if (! preg_match('/^[a-z0-9._]{1,30}$/i', $handle)) {
+            return null;
+        }
+        $version = (string) config('services.meta_ads.api_version', 'v26.0');
+        $r = Http::acceptJson()->timeout(20)->withToken($this->token)->get("https://graph.facebook.com/{$version}/{$this->igUserId}", [
+            'fields' => "business_discovery.username({$handle}){username,followers_count,media_count,media.limit({$posts}){permalink,timestamp,caption,like_count,comments_count,view_count}}",
+        ]);
+        // 190 and 10 and 200 are about the token; 4, 17 and 32 are about asking too often.
+        if (in_array((int) $r->json('error.code'), [190, 102, 10, 200, 4, 17, 32], true)) {
+            throw new MetaRefused(in_array((int) $r->json('error.code'), [4, 17, 32], true) ? 'Meta says to wait: too many questions this hour.' : 'Meta refused the Instagram token. Renew it on Connections.');
+        }
+        if ($r->serverError()) {
+            $r->throw();
+        }
+
+        return $r->successful() ? $r->json('business_discovery') : null;
+    }
+
     private function get(string $path, array $query): array
     {
         $query['access_token'] = $this->token;
