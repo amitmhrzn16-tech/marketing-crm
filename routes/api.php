@@ -37,6 +37,7 @@ use App\Http\Controllers\RebateController;
 use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
+use App\Http\Controllers\ShopScoreController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
 use App\Http\Middleware\EnsureRole;
@@ -155,6 +156,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post  ('/admin/lead-searches',            [LeadSearchController::class, 'store']);
         Route::patch ('/admin/lead-searches/{search}',   [LeadSearchController::class, 'update']);
         Route::delete('/admin/lead-searches/{search}',   [LeadSearchController::class, 'destroy']);
+
+        // Shops' public numbers and comments: the weekly switch, and the best ones to Slack.
+        Route::patch ('/admin/shop-scores',          [ShopScoreController::class, 'settings']);
+        Route::post  ('/admin/shop-scores/tell',     [ShopScoreController::class, 'tell'])->middleware('throttle:6,1');
 
         Route::get   ('/admin/vendor-care',        [VendorCareController::class, 'current']);
         Route::patch ('/admin/vendor-care',        [VendorCareController::class, 'update']);
@@ -302,6 +307,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/scrape/sites', [ScraperController::class, 'sites'])->middleware('throttle:20,1');
             Route::get   ('/scrape/jobs', [ScraperController::class, 'jobs']);
             Route::get   ('/lead-searches', [LeadSearchController::class, 'index']);
+            Route::get   ('/shop-scores',                  [ShopScoreController::class, 'index']);
+            Route::post  ('/shop-scores/read',             [ShopScoreController::class, 'read'])->middleware('throttle:20,1');
+            Route::post  ('/shop-scores/{lead}/written',   [ShopScoreController::class, 'written']);
 
             Route::get   ('/automations/options', [AutomationController::class, 'options']);
             Route::get   ('/automations',         [AutomationController::class, 'index']);

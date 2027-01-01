@@ -1,3 +1,4 @@
+import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
 import { aboutOf, matches, rateWords, rowWords, stepWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
@@ -165,4 +166,24 @@ test("rebate amounts are checked before they go to accounting, and the sum can b
   assert.equal(rowWords({ ...r, ready: false }), "Reading its parcels, 340 of 1,100 so far");
   assert.equal(rowWords({ ...r, active: false, next: { from: 500, more: 40, inside: 1, branch: 1, home: 1 } }), "40 more parcels to activate the rebate");
   assert.match(aboutOf({ problem: "Accounting could not be reached.", old_since: "2026-12-20T10:00:00+05:45" })[1], /once accounting answers/);
+});
+
+test("shop scores: numbers are short, a hidden one is not a zero, and the link carries the words", () => {
+  assert.deepEqual([short(950), short(9999), short(12400), short(120000), short(2_300_000), short(null)], ["950", "9,999", "12.4K", "120K", "2.3M", "not shown"]);
+  const now = Date.parse("2027-01-10T00:00:00Z");
+  assert.deepEqual([daysAgo("2027-01-09T23:00:00Z", now), daysAgo("2027-01-08T20:00:00Z", now), daysAgo("2026-12-01T00:00:00Z", now), daysAgo("2026-08-01T00:00:00Z", now)], ["today", "yesterday", "40 days ago", "5 months ago"]);
+  assert.equal(whatsapp("9800000021", "Namaste & hajur\n"), "https://wa.me/9779800000021?text=Namaste%20%26%20hajur%0A");
+  assert.equal(whatsapp(null, "x"), null);
+  const p = { trouble: null, followers: 800, usual_views: null, usual_likes: 40, react: 5.2, posts: 12, posts_30: 3, last_post_at: null, comments_read: null };
+  assert.equal(pageLines(p, now).find(([l]) => l === "People who react")[1], "5.2% of followers");
+  assert.deepEqual(pageLines({ ...p, trouble: "Gone." }, now), [["Not read", "Gone."]]);
+});
+
+test("shop scores: bars go from the most, and nothing is read before the key and the limit", () => {
+  assert.deepEqual(barsOf({ silent: { mentions: 2, shops: 1 }, late: { mentions: 9, shops: 4 } }, { late: "Late", silent: "Silent" }).map((b) => b[1]), ["Late", "Silent"]);
+  const r = { key_set: false, month_limit_usd: null, free: { instagram: true }, waiting: { instagram: { numbers: 4, comments: 0 }, tiktok: { numbers: 2, comments: 0 } } };
+  assert.equal(stopOf(r, "numbers", "instagram"), null);
+  assert.match(stopOf(r, "numbers", "tiktok"), /key/);
+  assert.match(stopOf({ ...r, key_set: true, month_limit_usd: 5 }, "comments", "tiktok"), /numbers first/);
+  assert.deepEqual(readOf({ status: "done", kind: "comments", created_leads: 45 }), ["ok", "45 comments"]);
 });

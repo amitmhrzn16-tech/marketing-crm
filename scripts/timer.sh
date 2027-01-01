@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Timed checks, set in this server's own crontab: vendors' figures, planned
-# searches for shops, shops' own websites somebody asked to read, how well leads
+# searches for shops, shops' public numbers, shops' own websites somebody asked to read, how well leads
 # suit a courier, news for the support system, and how far approved vendors are
 # in accounting. None messages a customer. A new check goes here as well as in
 # routes/console.php, and one with --isolated has to be Isolatable.
@@ -32,6 +32,7 @@ done <<<"$have"
   grep -vF "$MARK" <<<"$have" | sed '/^$/d'
   echo "5,35 * * * * cd '$APP' && '$PHP' artisan crm:read-vendor-care >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:search-leads --isolated >/dev/null 2>&1 $MARK"
+  echo "* * * * * cd '$APP' && '$PHP' artisan crm:read-shops --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:read-shop-sites --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:score-leads --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:send-support-news --isolated >/dev/null 2>&1 $MARK"

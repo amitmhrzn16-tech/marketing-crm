@@ -46,6 +46,7 @@ import AutomationBuilder from "./components/AutomationBuilder.jsx";
 import ContentCalendar   from "./components/ContentCalendar.jsx";
 import LeadList          from "./components/LeadList.jsx";
 import LeadSearch        from "./pages/LeadSearch.jsx";
+import ShopScores        from "./pages/ShopScores.jsx";
 import MediaVault        from "./components/MediaVault.jsx";
 import TargetsEditor     from "./components/TargetsEditor.jsx";
 import RetentionReport   from "./components/RetentionReport.jsx";
@@ -113,6 +114,7 @@ function Shell() {
             <Route path="/admin/ads"         element={<Role allow="admin"><Ads /></Role>} />
             <Route path="/admin/vendors"     element={<Role allow="admin"><Vendors /></Role>} />
             <Route path="/admin/lead-search" element={<Role allow="admin"><LeadSearch /></Role>} />
+            <Route path="/admin/shop-scores" element={<Role allow="admin"><ShopScores /></Role>} />
             <Route path="/admin/vendor-care" element={<Role allow="admin"><VendorCare /></Role>} />
             <Route path="/admin/vendor-activity" element={<Role allow="admin"><VendorActivity /></Role>} />
             <Route path="/admin/rebates" element={<Role allow="admin"><Rebates /></Role>} />
@@ -153,6 +155,7 @@ function Shell() {
             <Route path="/sales_marketing/leads"       element={<Role allow="sales_marketing"><LeadList /></Role>} />
             <Route path="/sales_marketing/leads/:id"   element={<Role allow="sales_marketing"><LeadDetailPage /></Role>} />
             <Route path="/sales_marketing/scraper"     element={<Role allow="sales_marketing"><LeadSearch /></Role>} />
+            <Route path="/sales_marketing/shop-scores" element={<Role allow="sales_marketing"><ShopScores /></Role>} />
             <Route path="/sales_marketing/automations" element={<Role allow="sales_marketing"><AutomationBuilder /></Role>} />
             <Route path="/sales_marketing/pipeline"    element={<Role allow="sales_marketing"><Pipeline /></Role>} />
             <Route path="/sales_marketing/messages"    element={<Role allow="sales_marketing"><MessagesPage /></Role>} />

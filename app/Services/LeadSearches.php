@@ -50,28 +50,42 @@ class LeadSearches
     /** @throws RuntimeException with the sentence to show */
     public function start(string $source, string $keyword, ?string $location, int $count, ?int $by = null, ?LeadSearch $search = null, array $wants = []): ScrapeJob
     {
+        $count = max(1, min(self::MOST, $count));
+
+        return $this->paid(['source' => $source, 'keyword' => $keyword, 'location' => $location, 'count' => $count, 'requested_by' => $by, 'lead_search_id' => $search?->id, 'wants' => $wants ?: null],
+            self::most($source, $count), fn (float $most) => $this->apify->start($source, $keyword, $count, $location, $most));
+    }
+
+    /**
+     * Anything that costs money at Apify goes through here: it reserves the most it may cost
+     * inside the month's limit, and only then starts.
+     *
+     * @param array<string,mixed> $row what the run is, for scrape_jobs
+     * @param \Closure(float): string $start gives Apify's run id
+     *
+     * @throws RuntimeException with the sentence to show
+     */
+    public function paid(array $row, float $most, \Closure $start): ScrapeJob
+    {
         if (LeadSearchSetting::key() === '') {
-            throw new RuntimeException("Apify's key is not set. An admin enters it on this page.");
+            throw new RuntimeException("Apify's key is not set. An admin enters it on Lead search.");
         }
         $limit = LeadSearchSetting::row()->month_limit_usd;
         if ($limit === null) {
             throw new RuntimeException('Set the most to spend in a month first.');
         }
-        $count = max(1, min(self::MOST, $count));
-        $most = self::most($source, $count);
 
         // One at a time, or two could both fit under the limit and not together.
-        $job = Cache::lock('lead-search', 30)->block(10, function () use ($source, $keyword, $location, $count, $by, $search, $wants, $most, $limit) {
+        $job = Cache::lock('lead-search', 30)->block(10, function () use ($row, $most, $limit) {
             if (round(self::spent() + $most, 4) > $limit) {
                 throw new RuntimeException(sprintf('This search could cost $%.2f, and only $%.2f of the month\'s $%.2f is left.', $most, max(0, $limit - self::spent()), $limit));
             }
 
-            return ScrapeJob::create(['job_id' => (string) Str::uuid(), 'source' => $source, 'keyword' => $keyword, 'location' => $location, 'count' => $count, 'requested_by' => $by,
-                'lead_search_id' => $search?->id, 'wants' => $wants ?: null, 'max_usd' => $most, 'status' => ScrapeJob::STATUS_RUNNING, 'started_at' => now()]);
+            return ScrapeJob::create(['job_id' => (string) Str::uuid(), 'max_usd' => $most, 'status' => ScrapeJob::STATUS_RUNNING, 'started_at' => now()] + $row);
         });
 
         try {
-            $job->update(['run_id' => $this->apify->start($source, $keyword, $count, $location, $most)]);
+            $job->update(['run_id' => $start($most)]);
         } catch (ApifyRefused $e) {
             $this->failed($job, $e->getMessage(), 0);
         } catch (\Throwable) {
@@ -101,7 +115,7 @@ class LeadSearches
     /** Take in what finished. */
     public function follow(): void
     {
-        foreach (ScrapeJob::query()->where('status', ScrapeJob::STATUS_RUNNING)->whereNotNull('max_usd')->get() as $job) {
+        foreach (ScrapeJob::query()->where('status', ScrapeJob::STATUS_RUNNING)->whereNull('kind')->whereNotNull('max_usd')->get() as $job) {
             Cache::lock("lead-search:{$job->id}", 280)->get(fn () => $this->look($job->refresh()));
         }
     }
