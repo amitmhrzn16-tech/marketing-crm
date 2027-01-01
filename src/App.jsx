@@ -46,6 +46,7 @@ import AutomationBuilder from "./components/AutomationBuilder.jsx";
 import ContentCalendar   from "./components/ContentCalendar.jsx";
 import LeadList          from "./components/LeadList.jsx";
 import LeadSearch        from "./pages/LeadSearch.jsx";
+import LeadAgent         from "./pages/LeadAgent.jsx";
 import MediaVault        from "./components/MediaVault.jsx";
 import TargetsEditor     from "./components/TargetsEditor.jsx";
 import RetentionReport   from "./components/RetentionReport.jsx";
@@ -113,6 +114,7 @@ function Shell() {
             <Route path="/admin/ads"         element={<Role allow="admin"><Ads /></Role>} />
             <Route path="/admin/vendors"     element={<Role allow="admin"><Vendors /></Role>} />
             <Route path="/admin/lead-search" element={<Role allow="admin"><LeadSearch /></Role>} />
+            <Route path="/admin/lead-agent"  element={<Role allow="admin"><LeadAgent /></Role>} />
             <Route path="/admin/vendor-care" element={<Role allow="admin"><VendorCare /></Role>} />
             <Route path="/admin/vendor-activity" element={<Role allow="admin"><VendorActivity /></Role>} />
             <Route path="/admin/rebates" element={<Role allow="admin"><Rebates /></Role>} />

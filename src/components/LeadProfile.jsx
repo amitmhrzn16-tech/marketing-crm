@@ -299,6 +299,7 @@ function describeLeadActivity(a) {
     case "assigned":            return `changed assignee (${f(a.from_value)} → ${f(a.to_value)})`;
     case "parcel_mode_changed": return `switched parcel mode to ${f(a.to_value)}`;
     case "comment_added":       return `commented: "${f(a.to_value)}"`;
+    case "pickup_asked":        return f(a.to_value);
     case "attachment_added":    return `uploaded "${f(a.to_value)}"`;
     default:                    return `updated ${a.field ?? "—"} (${f(a.from_value)} → ${f(a.to_value)})`;
   }

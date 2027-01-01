@@ -8,7 +8,7 @@ import ThemeToggle from "./ThemeToggle.jsx";
 
 /** Each group of the menu has its own colour. */
 const SKIES = {
-  today: "#d4ebfb", leads: "#d9f0cb", vendors: "#e0d6ff", posts: "#ffd9e3", messages: "#bfe9e3", field: "#cdeafb",
+  today: "#d4ebfb", leads: "#d9f0cb", vendors: "#e0d6ff", posts: "#ffd9e3", messages: "#bfe9e3", agents: "#ffdcb8", field: "#cdeafb",
   reports: "#ffe26b", connections: "#d3e2ff", todos: "#ddf3c0", newVendor: "#ddf3c0", lost: "#d6e6fa",
 };
 

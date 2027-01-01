@@ -15,6 +15,7 @@ export const MENU = {
     { key: "messages", label: "Messages", icon: "messages", tabs: [
       a("/inbox", "Omni inbox", "module_messages"), a("/whatsapp", "WhatsApp", "module_whatsapp"), a("/messages", "Messages log", "module_messages"),
       a("/email-designer", "Email designer"), a("/automations", "Automations")] },
+    { key: "agents", label: "Agents", icon: "agents", tabs: [a("/lead-agent", "Lead agent")] },
     { key: "field", label: "Field visits", icon: "field", tabs: [
       a("/map", "Live map"), a("/field", "Field work"), a("/field-reports", "Staff field reports"), a("/client-reports", "Client visit reports")] },
     { key: "reports", label: "Reports", icon: "reports", tabs: [

@@ -4,6 +4,7 @@ const PATHS = {
   vendors: "M4 9h16l-1-5H5zM5 9v11h14V9M10 20v-6h4v6",
   posts: "M4 6h16v14H4zM4 10h16M8 3v4M16 3v4",
   messages: "M4 5h16v11H9l-5 4z",
+  agents: "M5 9h14v10H5zM12 9V5M9 13v2M15 13v2M2 13v3M22 13v3",
   field: "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11zM12 12a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
   reports: "M5 20V10M12 20V4M19 20v-7",
   connections: "M9 15l6-6M8 8 5 11a4 4 0 0 0 6 6l1-1M16 16l3-3a4 4 0 0 0-6-6l-1 1",
