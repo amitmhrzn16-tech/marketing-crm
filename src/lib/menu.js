@@ -11,7 +11,7 @@ export const MENU = {
     { key: "today", label: "Today", icon: "today", tabs: [a("", "Today"), a("/overview", "Dashboard")] },
     { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Pipeline", "module_pipeline"), a("/leads", "Leads"), a("/lead-search", "Lead search")] },
     { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/vendor-care", "Parcels and COD"), a("/clients", "Clients")] },
-    { key: "posts", label: "Posts and ads", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar"), a("/ads", "Ads")] },
+    { key: "posts", label: "Posts and ads", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar"), a("/videos", "Videos"), a("/ads", "Ads")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
       a("/inbox", "Omni inbox", "module_messages"), a("/whatsapp", "WhatsApp", "module_whatsapp"), a("/messages", "Messages log", "module_messages"),
       a("/email-designer", "Email designer"), a("/automations", "Automations")] },
@@ -34,7 +34,7 @@ export const MENU = {
   ],
   content_creator: [
     { key: "today", label: "Dashboard", icon: "today", tabs: [c("", "Dashboard")] },
-    { key: "posts", label: "Content", icon: "posts", tabs: [c("/content", "Content"), c("/calendar", "Calendar"), c("/media", "Media vault")] },
+    { key: "posts", label: "Content", icon: "posts", tabs: [c("/content", "Content"), c("/calendar", "Calendar"), c("/videos", "Videos"), c("/media", "Media vault")] },
     { key: "todos", label: "Daily to-dos", icon: "todos", tabs: [c("/todos", "Daily to-dos")] },
     { key: "reports", label: "Expenses", icon: "reports", tabs: [c("/expenses", "Expenses")] },
     { key: "connections", label: "Settings", icon: "settings", tabs: [c("/settings", "Settings")] },

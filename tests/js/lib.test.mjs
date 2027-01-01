@@ -1,3 +1,4 @@
+import { makerOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -138,4 +139,14 @@ test("the server's own timer runs every check of ours that is due each minute, a
     const file = name.slice(4).split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
     assert.match(read(`app/Console/Commands/${file}.php`), /implements Isolatable/, `${name} refuses --isolated`);
   }
+});
+
+test("videos: where one is, and whether the studio computer is on, is said in words", () => {
+  assert.deepEqual(videoStateOf({ state: "making", percent: 40 }), ["run", "Being made, 40%"]);
+  assert.equal(videoStateOf({ state: "ready" })[0], "warn");
+  const now = Date.parse("2027-01-01T10:00:00Z");
+  assert.equal(makerOf({ set: false }, now)[0], "none");
+  assert.equal(makerOf({ set: true, seen_at: "2027-01-01T09:59:00Z" }, now)[0], "ok");
+  assert.match(makerOf({ set: true, seen_at: "2027-01-01T07:00:00Z" }, now)[1], /3 hours ago/);
+  assert.equal(sizeOf(10_485_760), "10.0 MB");
 });

@@ -57,6 +57,8 @@ async function download(path, filename) {
 }
 
 export const api = {
+  // A signed address from the server, for a <video> or a download link.
+  at: (signed) => BASE + signed.replace(/^\/api/, ""),
   get:   (p)    => request("GET",    p),
   post:  (p, b) => request("POST",   p, b),
   patch: (p, b) => request("PATCH",  p, b),
