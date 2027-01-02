@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api } from "../lib/api";
+import { slackState } from "../lib/slack";
 
 const CHANNEL_LABEL = {
   content:   "Content channel",
@@ -73,11 +74,11 @@ function ChannelCard({ initial, onSaved }) {
     try {
       await api.patch(`/admin/slack/${initial.channel}`, {
         enabled,
-        webhook_url: webhookUrl || null,
+        webhook_url: webhookUrl.trim() || null,
         events:      [...events],
       });
       setMsg("Saved.");
-      setTimeout(() => setMsg(""), 1500);
+      setTimeout(() => setMsg((m) => (m === "Saved." ? "" : m)), 1500);
       onSaved?.();
     } catch (e) {
       setErr(e.body?.errors ? Object.values(e.body.errors).flat().join(" ") : (e.body?.message ?? e.message));
@@ -94,6 +95,7 @@ function ChannelCard({ initial, onSaved }) {
     } finally { setBusy(false); }
   }
 
+  const address = slackState(initial, webhookUrl);
   const all   = initial.available_events ?? [];
   const allOn = all.length > 0 && all.every((e) => events.has(e.key));
 
@@ -130,9 +132,11 @@ function ChannelCard({ initial, onSaved }) {
         <label className="block">
           <span className="text-[11px] font-medium uppercase tracking-wide text-slate-600 dark:text-slate-400">Webhook URL</span>
           <input type="url" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)}
-            placeholder="https://hooks.slack.com/services/…"
+            aria-describedby={`slack-${initial.channel}`}
+            placeholder={initial.channel === "shops" ? "Empty: the marketing and sales channel" : "https://hooks.slack.com/services/…"}
             className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-xs font-mono text-slate-900 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-100" />
         </label>
+        <p id={`slack-${initial.channel}`} className={"mt-1 text-xs " + (address.warn ? "text-rose-600 dark:text-rose-400" : "text-slate-500")}>{address.note}</p>
       </div>
 
       <div className="mt-3">
@@ -164,8 +168,8 @@ function ChannelCard({ initial, onSaved }) {
       {err && <p className="mt-3 text-xs text-rose-600 dark:text-rose-400">{err}</p>}
 
       <div className="mt-4 flex items-center justify-end gap-2">
-        <button onClick={test} disabled={busy || !webhookUrl}
-          title={!webhookUrl ? "Set a webhook URL first" : "Send a test message to this channel"}
+        <button onClick={test} disabled={busy || !address.canTest}
+          title={address.canTest ? "Send a test message to this channel" : address.note}
           className="rounded-md bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-500 disabled:opacity-50">
           Send test
         </button>

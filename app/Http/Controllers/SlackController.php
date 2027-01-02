@@ -31,6 +31,8 @@ class SlackController extends Controller
                 'channel'          => $channel,
                 'enabled'          => (bool) ($cfg->enabled ?? false),
                 'webhook_url'      => $cfg->webhook_url ?? null,
+                // Where it posts: its own address, the marketing and sales one, or nowhere yet.
+                'uses'             => $cfg?->webhook_url ? 'own' : ($cfg?->address() ? 'marketing' : null),
                 'events'           => $cfg->events ?? [],
                 'available_events' => array_map(
                     fn ($e) => ['key' => $e, 'label' => SlackNotifier::EVENT_LABELS[$e] ?? $e],
@@ -46,12 +48,14 @@ class SlackController extends Controller
     {
         $this->ensureKnownChannel($channel);
 
+        // An address saved earlier stays as it is. A new one has to be Slack's own, not a channel's name or link.
+        $saved = SlackConfig::find($channel)?->webhook_url;
         $data = $request->validate([
             'enabled'     => 'sometimes|boolean',
-            'webhook_url' => 'sometimes|nullable|url|max:500',
+            'webhook_url' => ['sometimes', 'nullable', 'string', 'max:500', ...($saved !== null && $request->input('webhook_url') === $saved ? [] : ['url', 'starts_with:https://hooks.slack.com/'])],
             'events'      => 'sometimes|array',
             'events.*'    => 'string',
-        ]);
+        ], array_fill_keys(['webhook_url.url', 'webhook_url.starts_with'], "This needs the address Slack gives, starting with https://hooks.slack.com/. A channel's name or link doesn't work here.".($channel === 'shops' ? ' Leave it empty to use the marketing and sales channel.' : '')));
 
         // Filter events to those actually supported by this channel.
         if (isset($data['events'])) {
