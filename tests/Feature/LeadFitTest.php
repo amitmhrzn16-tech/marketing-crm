@@ -52,8 +52,8 @@ class LeadFitTest extends TestCase
             ."Paper Lantern,980-0000041,instagram,paperlantern,12000,yes,all over Nepal,clothing\n"
             ."No Phone Shop,,tiktok,nophone,,,,shoes\n"
             ."Vendor Already,9800000021,instagram,vendor,,,,shoes\n";
-        $this->upload($csv)->assertOk()->assertJson(['created' => 2, 'already' => 1, 'skipped' => 0]);
-        $this->upload($csv)->assertOk()->assertJson(['created' => 0, 'already' => 3]);
+        $this->upload($csv)->assertOk()->assertJson(['created' => 2, 'already' => 0, 'skipped' => 0, 'vendors' => [['name' => 'Vendor Already', 'vendor' => 'Vendor', 'by' => 'phone']]]);
+        $this->upload($csv)->assertOk()->assertJson(['created' => 0, 'already' => 2]);
 
         $this->assertSame(0, $told);
         $this->assertSame(['Paper Lantern' => 96, 'No Phone Shop' => 42], Lead::orderByDesc('fit_score')->pluck('fit_score', 'name')->all());

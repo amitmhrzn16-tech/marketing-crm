@@ -7,6 +7,7 @@ import ParcelSearch from "../components/ParcelSearch.jsx";
 import BirthdayPanel from "../components/BirthdayPanel.jsx";
 import { MyFieldPanel } from "../components/FieldAnalytics.jsx";
 import { Empty, Loading, Page, Panel, Trouble, wordsOf } from "../components/ui.jsx";
+import ActivityPanel from "../components/vendors/ActivityPanel.jsx";
 import VendorRow from "../components/vendors/VendorRow.jsx";
 
 /** The way from a lead to a shop that can send parcels, and what on it waits for somebody. */
@@ -79,6 +80,7 @@ export default function Today() {
           {kyc.total > 6 && <div className="panel-row"><Link className="btn-quiet" to={`${base}/vendors?show=kyc`}>See all {kyc.total}</Link></div>}
         </Panel>
       )}
+      <ActivityPanel />
       <div className="space-y-5">
         {user.role === "sales_marketing" && <MyFieldPanel />}
         <BirthdayPanel />

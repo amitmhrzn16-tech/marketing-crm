@@ -1,5 +1,9 @@
 import { fileTrouble, sendFile } from "../../src/lib/studio.js";
 import { captionHelp, byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
+import { MODES, knownOf, resultWords } from "../../src/lib/agent.js";
+import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
+import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
+import { aboutOf, matches, rateWords, rowWords, stepWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -16,9 +20,9 @@ test("every tab has a page, and every page that had a link still has one", () =>
   for (const page of pages.filter((p) => !p.includes(":") && !p.endsWith("/new") && p !== "/login")) assert.ok(tabs.includes(page), `${page} has no tab`);
 });
 
-test("the admin sees every page in the side menu, in eight groups", () => {
+test("the admin sees every page in the side menu, in nine groups", () => {
   const menu = menuFor({ role: "admin" });
-  assert.equal(menu.length, 8);
+  assert.equal(menu.length, 9);
   const names = menu.flatMap((x) => x.tabs.map((t) => t.label));
   for (const name of ["Dashboard", "Clients", "Leads", "Pipeline", "Omni inbox", "Messages log", "WhatsApp", "Automations", "Users", "Targets", "Email designer", "Live map",
     "Staff field reports", "Client visit reports", "Field work", "User reports", "Retention report", "Expenses", "Content review", "Content calendar", "Settings"]) assert.ok(names.includes(name), `${name} is missing`);
@@ -185,4 +189,56 @@ test("caption help: what is wrong is said, and a good caption passes", () => {
   assert.equal(bad("नमस्ते साथी, save this #a"), 1);
   assert.equal(bad(`${"x".repeat(130)} save #a`), 1);
   assert.equal(bad("Save this, see https://a.com #a"), 1);
+});
+
+test("how long ago and how much less is said in words", () => {
+  assert.deepEqual([ago(1), ago(45), ago(200), ago(750)], ["1 day", "45 days", "6 months", "2 years"]);
+  assert.deepEqual([changeWords(-62), changeWords(15), changeWords(0), changeWords(null)], ["62% fewer", "15% more", "the same", ""]);
+  assert.match(lineOf({ group: "stopped", days: 200, last_parcel_on: "2026-06-03", ever: 1 }), /3 Jun 2026, 6 months ago\. 1 parcel in all/);
+  assert.match(togetherWords({ month: 4000, before: 5000, change: -20 }), /4,000 parcels in the last 30 days, 20% fewer than the 30 before/);
+  assert.match(activityReading({ on: true, problem: "Accounting could not be reached.", read_at: "2026-12-20T10:00:00+05:45" }, true)[1], /reached\. These are the parcels as of 20 Dec/);
+});
+
+test("rebate amounts are checked before they go to accounting, and the sum can be followed", () => {
+  const d = (from, inside, branch, home) => ({ from, inside, branch, home });
+  assert.deepEqual(stepsOf([d("500", "5", "10", "20"), d("", "", "", ""), d("1000", "7", "0", "25")], "parcel"),
+    { steps: [{ from: 500, inside: 5, branch: 10, home: 20 }, { from: 1000, inside: 7, branch: 0, home: 25 }], wrong: null });
+  for (const bad of [[d("5", "1", "", "1")], [d("", "1", "1", "1")], [d("5", "1", "1", "1"), d("5", "2", "2", "2")], [d("5", "1", "1", "1"), d("", "2", "2", "2")], [d("1", "101", "0", "0")], [d("1.5", "1", "1", "1")]]) assert.ok(stepsOf(bad, "percent").wrong);
+  const others = [{ vendor: "Old Mint", parcels: 90 }, { vendor: "Mint Leaf", parcels: 40 }, { vendor: "Kite", parcels: 5 }];
+  assert.deepEqual([matches(others, " MINT ").map((o) => o.vendor), matches(others, "")], [["Mint Leaf", "Old Mint"], []]);
+  assert.equal(rateWords("percent", { inside: 2.5, branch: 2.5, home: 2.5 }), "2.5% of charges");
+  assert.deepEqual(stepWords({ unit: "parcel", steps: [{ from: 300, inside: 5, branch: 10, home: 20 }] }), ["From 300 parcels a month: Inside valley Rs 5, NCM branch Rs 10, NCM home Rs 20"]);
+  const rupees = (n) => `Rs ${n}`;
+  const r = { unit: "parcel", active: true, ready: true, next: null, reading: { of: 1100, read: 340 }, split: { inside: { parcels: 1100, charges: 99000, rate: 10, rebate: 11000 }, branch: { parcels: 0, charges: 0, rate: 5, rebate: 0 }, home: { parcels: 1, charges: 220, rate: 20, rebate: 20 } } };
+  assert.deepEqual(sumsOf(r, rupees), ["Inside valley: 1,100 parcels at Rs 10 is Rs 11000", "NCM home: 1 parcel at Rs 20 is Rs 20"]);
+  assert.equal(rowWords({ ...r, ready: false }), "Reading its parcels, 340 of 1,100 so far");
+  assert.equal(rowWords({ ...r, active: false, next: { from: 500, more: 40, inside: 1, branch: 1, home: 1 } }), "40 more parcels to activate the rebate");
+  assert.match(aboutOf({ problem: "Accounting could not be reached.", old_since: "2026-12-20T10:00:00+05:45" })[1], /once accounting answers/);
+});
+
+test("the Lead agent's page shows what it noted in the order it asks, and says a wrong price plainly", () => {
+  assert.deepEqual(knownOf({ goods: "tea", shop: "Sample Tea", other: "x" }), [["Shop", "Sample Tea"], ["Sells", "tea"]]);
+  assert.equal(resultWords({ chats: 60, right: 60, prices: 46, wrong_prices: 0 }), "60 of 60 chats went as they should, and all 46 prices match the price list.");
+  assert.equal(resultWords({ chats: 60, right: 59, prices: 46, wrong_prices: 1 }), "59 of 60 chats went as they should, and 1 chat has a price that isn't the list's.");
+  assert.deepEqual(MODES.map((x) => x.key), ["off", "practice", "test", "live"]);
+});
+
+test("shop scores: numbers are short, a hidden one is not a zero, and the link carries the words", () => {
+  assert.deepEqual([short(950), short(9999), short(12400), short(120000), short(2_300_000), short(null)], ["950", "9,999", "12.4K", "120K", "2.3M", "not shown"]);
+  const now = Date.parse("2027-01-10T00:00:00Z");
+  assert.deepEqual([daysAgo("2027-01-09T23:00:00Z", now), daysAgo("2027-01-08T20:00:00Z", now), daysAgo("2026-12-01T00:00:00Z", now), daysAgo("2026-08-01T00:00:00Z", now)], ["today", "yesterday", "40 days ago", "5 months ago"]);
+  assert.equal(whatsapp("9800000021", "Namaste & hajur\n"), "https://wa.me/9779800000021?text=Namaste%20%26%20hajur%0A");
+  assert.equal(whatsapp(null, "x"), null);
+  const p = { trouble: null, followers: 800, usual_views: null, usual_likes: 40, react: 5.2, posts: 12, posts_30: 3, last_post_at: null, comments_read: null };
+  assert.equal(pageLines(p, now).find(([l]) => l === "People who react")[1], "5.2% of followers");
+  assert.deepEqual(pageLines({ ...p, trouble: "Gone." }, now), [["Not read", "Gone."]]);
+});
+
+test("shop scores: bars go from the most, and nothing is read before the key and the limit", () => {
+  assert.deepEqual(barsOf({ silent: { mentions: 2, shops: 1 }, late: { mentions: 9, shops: 4 } }, { late: "Late", silent: "Silent" }).map((b) => b[1]), ["Late", "Silent"]);
+  const r = { key_set: false, month_limit_usd: null, free: { instagram: true }, waiting: { instagram: { numbers: 4, comments: 0 }, tiktok: { numbers: 2, comments: 0 } } };
+  assert.equal(stopOf(r, "numbers", "instagram"), null);
+  assert.match(stopOf(r, "numbers", "tiktok"), /key/);
+  assert.match(stopOf({ ...r, key_set: true, month_limit_usd: 5 }, "comments", "tiktok"), /numbers first/);
+  assert.deepEqual(readOf({ status: "done", kind: "comments", created_leads: 45 }), ["ok", "45 comments"]);
 });

@@ -7,6 +7,7 @@ import PriorityPill from "../components/PriorityPill.jsx";
 import AddLeadDialog from "../components/AddLeadDialog.jsx";
 import { AdminFieldOpsPanel } from "../components/FieldAnalytics.jsx";
 import BirthdayPanel from "../components/BirthdayPanel.jsx";
+import ActivityPanel from "../components/vendors/ActivityPanel.jsx";
 
 export default function AdminDashboard() {
   const [report, setReport]   = useState({ rows: [], totals: {} });
@@ -69,6 +70,8 @@ export default function AdminDashboard() {
         <Kpi label="Clients total" value={totals.clients_total ?? 0} loading={loading} />
         <Kpi label="New this month" value={newThisMonth} loading={loading} />
       </section>
+
+      <ActivityPanel />
 
       {/* Client birthdays + promotional SMS (aakashsms) */}
       <BirthdayPanel />

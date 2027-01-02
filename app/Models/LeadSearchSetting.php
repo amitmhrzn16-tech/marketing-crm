@@ -13,7 +13,7 @@ class LeadSearchSetting extends Model
 
     protected $hidden = ['apify_key'];
 
-    protected $casts = ['on' => 'boolean', 'apify_key' => 'encrypted', 'month_limit_usd' => 'float'];
+    protected $casts = ['on' => 'boolean', 'shops_on' => 'boolean', 'apify_key' => 'encrypted', 'month_limit_usd' => 'float'];
 
     public static function row(): self
     {

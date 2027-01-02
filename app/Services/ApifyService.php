@@ -56,8 +56,52 @@ final class ApifyService
     /** Start a search that Apify itself stops at $most dollars. Returns the run's id. */
     public function start(string $source, string $keyword, int $count, ?string $location, float $most): string
     {
+        return $this->launch($source, $this->buildInput($source, $keyword, $count, $location), $count, $most);
+    }
+
+    /** The public numbers of these pages, with each page's last posts. */
+    public function startNumbers(string $source, array $handles, int $posts, float $most): string
+    {
+        return match ($source) {
+            // One result a page, with its last posts inside.
+            'instagram' => $this->launch('instagram', ['directUrls' => array_map(fn ($h) => "https://www.instagram.com/{$h}/", $handles), 'resultsType' => 'details', 'resultsLimit' => 1, 'addParentData' => false], count($handles), $most),
+            // One result a video.
+            'tiktok' => $this->launch('tiktok_pages', ['profiles' => array_values($handles), 'resultsPerPage' => $posts, 'profileScrapeSections' => ['videos'], 'profileSorting' => 'latest', 'excludePinnedPosts' => true,
+                'shouldDownloadVideos' => false, 'shouldDownloadCovers' => false], count($handles) * $posts, $most),
+            default => throw new InvalidArgumentException("No numbers from: {$source}"),
+        };
+    }
+
+    /** The public comments under these posts, without the replies. */
+    public function startComments(string $source, array $urls, int $each, float $most): string
+    {
+        return match ($source) {
+            'instagram' => $this->launch('instagram_comments', ['directUrls' => array_values($urls), 'resultsLimit' => $each], count($urls) * $each, $most),
+            'tiktok' => $this->launch('tiktok_comments', ['postURLs' => array_values($urls), 'commentsPerPost' => $each, 'maxRepliesPerComment' => 0], count($urls) * $each, $most),
+            default => throw new InvalidArgumentException("No comments from: {$source}"),
+        };
+    }
+
+    /** What a run brought, as Apify gives it. @return list<array<string,mixed>> */
+    public function items(string $dataset, int $most): array
+    {
+        return array_values(array_filter($this->http(timeout: 60)->get('/datasets/'.rawurlencode($dataset).'/items', ['clean' => 'true', 'limit' => $most])->throw()->json() ?? [], 'is_array'));
+    }
+
+    /** Comments name people, so Apify's copy goes as soon as it is read. */
+    public function forget(string $dataset): void
+    {
+        try {
+            $this->http(timeout: 15)->delete('/datasets/'.rawurlencode($dataset));
+        } catch (\Throwable) {
+            // Apify deletes it by itself after some days.
+        }
+    }
+
+    private function launch(string $actor, array $input, int $count, float $most): string
+    {
         $r = $this->http()->withQueryParameters(['maxTotalChargeUsd' => $most, 'maxItems' => $count, 'timeout' => 900])
-            ->post('/acts/'.$this->actor($source).'/runs', $this->buildInput($source, $keyword, $count, $location));
+            ->post('/acts/'.$this->actor($actor).'/runs', $input);
         if ($r->clientError()) {
             throw new ApifyRefused(match ($r->status()) {
                 401, 403 => 'Apify refused the key.',

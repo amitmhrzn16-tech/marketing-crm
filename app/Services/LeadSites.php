@@ -20,7 +20,7 @@ final class LeadSites
     public const WANTS = ['phone', 'email', 'social', 'cod', 'delivery', 'courier', 'products'];
 
     /** Addresses that are not a shop's own site. */
-    private const NOT_OWN = ['instagram.com', 'facebook.com', 'fb.com', 'fb.me', 'tiktok.com', 'youtube.com', 'youtu.be', 'twitter.com', 'x.com', 'linkedin.com', 'linktr.ee', 'wa.me', 'whatsapp.com', 'google.com', 'goo.gl', 'maps.app.goo.gl', 'daraz.com.np', 'viber.com', 't.me', 'threads.net', 'pinterest.com'];
+    private const NOT_OWN = ['instagram.com', 'facebook.com', 'fb.com', 'fb.me', 'tiktok.com', 'youtube.com', 'youtu.be', 'twitter.com', 'x.com', 'linkedin.com', 'linktr.ee', 'wa.me', 'whatsapp.com', 'google.com', 'goo.gl', 'maps.app.goo.gl', 'daraz.com.np', 'viber.com', 't.me', 'threads.net', 'pinterest.com', 'take.app', 'bio.link', 'bio.site', 'beacons.ai', 'linkin.bio', 'msha.ke', 'hamrobazaar.com'];
 
     private const COURIERS = ['Nepal Can Move' => '/nepal can move|\bNCM\b/', 'Pathao' => '/pathao/i', 'Upaya' => '/\bupaya\b/i', 'Namaste Courier' => '/namaste courier/i', 'Aramex' => '/aramex/i', 'DHL' => '/\bDHL\b/', 'Pick & Drop' => '/pick\s?(&|n|and)\s?drop/i', 'inDrive' => '/\bindrive\b/i', 'Sewa Express' => '/sewa express/i', 'Gaaubesi' => '/gaa?u\s?besi/i', 'Fardar' => '/fardar/i', 'Speedaf' => '/speedaf/i'];
 
@@ -45,6 +45,20 @@ final class LeadSites
         }
 
         return $host;
+    }
+
+    /** Has this lead a shop's name, and not its web address or what every home page is called? */
+    public static function named(Lead $lead): bool
+    {
+        $name = trim((string) $lead->name);
+
+        // Only the website reader takes a page's title for a name: elsewhere "Buy Bags In Nepal" is a real shop.
+        return $name !== '' && $name !== 'Unknown' && ! ($lead->source === 'website' && ($name === $lead->source_handle || self::plain($name)));
+    }
+
+    private static function plain(string $name): bool
+    {
+        return preg_match('/^(home ?page|home|index|welcome|shop|store|online (shop|store)|official (site|website|store)|(online shopping|best|buy|shop|send|order|top)\b.*\b(nepal|online|kathmandu)\b.*)$/iu', trim($name)) === 1;
     }
 
     /** Leads with a site of their own that nobody asked to read yet. */
@@ -191,7 +205,7 @@ final class LeadSites
         } elseif ($wantsIt('products') && stripos($home['body'], 'woocommerce') !== false) {
             $facts['products'] = $this->pages->get(self::origin($home['url']).'/wp-json/wc/store/v1/products?per_page=1')['total'] ?? null;
         }
-        if ($lead->source === 'website' && $lead->name === $lead->source_handle && ($name = self::name($home['body'])) !== null) {
+        if (! self::named($lead) && ($name = self::name($home['body'])) !== null) {
             $fill['name'] = $name;
         }
         $this->keep($lead, array_filter($facts, fn ($v) => $v !== null && $v !== []), $fill);
@@ -257,9 +271,10 @@ final class LeadSites
     {
         foreach (['~<meta[^>]+property=["\']og:site_name["\'][^>]+content=["\']([^"\']+)~i', '~<meta[^>]+content=["\']([^"\']+)["\'][^>]+property=["\']og:site_name~i', '~<title[^>]*>([^<]+)~i'] as $like) {
             if (preg_match($like, $html, $m) === 1) {
-                $name = trim(preg_split('/\s[|–—-]\s/u', html_entity_decode($m[1]))[0]);
-                if ($name !== '') {
-                    return mb_substr($name, 0, 120);
+                foreach (preg_split('/\s*\|\s*|\s[–—-]\s|:\s/u', html_entity_decode($m[1], ENT_QUOTES | ENT_HTML5)) as $name) {
+                    if (($name = trim($name)) !== '' && ! self::plain($name)) {
+                        return mb_substr($name, 0, 120);
+                    }
                 }
             }
         }

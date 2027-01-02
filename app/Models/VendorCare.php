@@ -16,7 +16,7 @@ class VendorCare extends Model
     protected $casts = [
         'figures_on' => 'boolean', 'chats_on' => 'boolean', 'sales_see_cod' => 'boolean',
         'figures_from' => 'date:Y-m-d', 'figures_to' => 'date:Y-m-d', 'figures_read_at' => 'datetime', 'chats_read_at' => 'datetime',
-        'groups_read_at' => 'datetime', 'groups_without_a_vendor' => 'array',
+        'groups_read_at' => 'datetime', 'activity_to' => 'date:Y-m-d', 'activity_read_at' => 'datetime', 'groups_without_a_vendor' => 'array',
     ];
 
     public static function row(): self

@@ -33,6 +33,8 @@ import Expenses         from "./pages/Expenses.jsx";
 import Today            from "./pages/Today.jsx";
 import Vendors          from "./pages/Vendors.jsx";
 import VendorCare       from "./pages/VendorCare.jsx";
+import VendorActivity   from "./pages/VendorActivity.jsx";
+import Rebates          from "./pages/Rebates.jsx";
 import NewVendor        from "./pages/NewVendor.jsx";
 import Growth           from "./pages/Growth.jsx";
 import Connections      from "./pages/Connections.jsx";
@@ -46,6 +48,8 @@ import AutomationBuilder from "./components/AutomationBuilder.jsx";
 import ContentCalendar   from "./components/ContentCalendar.jsx";
 import LeadList          from "./components/LeadList.jsx";
 import LeadSearch        from "./pages/LeadSearch.jsx";
+import LeadAgent         from "./pages/LeadAgent.jsx";
+import ShopScores        from "./pages/ShopScores.jsx";
 import MediaVault        from "./components/MediaVault.jsx";
 import TargetsEditor     from "./components/TargetsEditor.jsx";
 import RetentionReport   from "./components/RetentionReport.jsx";
@@ -115,7 +119,11 @@ function Shell() {
             <Route path="/admin/videos"      element={<Role allow="admin"><Videos /></Role>} />
             <Route path="/admin/vendors"     element={<Role allow="admin"><Vendors /></Role>} />
             <Route path="/admin/lead-search" element={<Role allow="admin"><LeadSearch /></Role>} />
+            <Route path="/admin/lead-agent"  element={<Role allow="admin"><LeadAgent /></Role>} />
+            <Route path="/admin/shop-scores" element={<Role allow="admin"><ShopScores /></Role>} />
             <Route path="/admin/vendor-care" element={<Role allow="admin"><VendorCare /></Role>} />
+            <Route path="/admin/vendor-activity" element={<Role allow="admin"><VendorActivity /></Role>} />
+            <Route path="/admin/rebates" element={<Role allow="admin"><Rebates /></Role>} />
             <Route path="/admin/vendors/new" element={<Role allow="admin"><NewVendor /></Role>} />
             <Route path="/admin/targets"     element={<Role allow="admin"><TargetsEditor /></Role>} />
             <Route path="/admin/retention"   element={<Role allow="admin"><RetentionReport /></Role>} />
@@ -148,10 +156,12 @@ function Shell() {
             <Route path="/sales_marketing"             element={<Role allow="sales_marketing"><Today /></Role>} />
             <Route path="/sales_marketing/vendors"     element={<Role allow="sales_marketing"><Vendors /></Role>} />
             <Route path="/sales_marketing/vendor-care" element={<Role allow="sales_marketing"><VendorCare /></Role>} />
+            <Route path="/sales_marketing/vendor-activity" element={<Role allow="sales_marketing"><VendorActivity /></Role>} />
             <Route path="/sales_marketing/vendors/new" element={<Role allow="sales_marketing"><NewVendor /></Role>} />
             <Route path="/sales_marketing/leads"       element={<Role allow="sales_marketing"><LeadList /></Role>} />
             <Route path="/sales_marketing/leads/:id"   element={<Role allow="sales_marketing"><LeadDetailPage /></Role>} />
             <Route path="/sales_marketing/scraper"     element={<Role allow="sales_marketing"><LeadSearch /></Role>} />
+            <Route path="/sales_marketing/shop-scores" element={<Role allow="sales_marketing"><ShopScores /></Role>} />
             <Route path="/sales_marketing/automations" element={<Role allow="sales_marketing"><AutomationBuilder /></Role>} />
             <Route path="/sales_marketing/pipeline"    element={<Role allow="sales_marketing"><Pipeline /></Role>} />
             <Route path="/sales_marketing/messages"    element={<Role allow="sales_marketing"><MessagesPage /></Role>} />

@@ -96,6 +96,15 @@ export default function ImportLeadsDialog({ onClose, onImported }) {
         {res && (
           <div className="rounded-md border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900 dark:border-emerald-700/40 dark:bg-emerald-900/20 dark:text-emerald-200">
             <div><strong>{res.created}</strong> created · {res.already != null ? <><strong>{res.already}</strong> already here</> : <><strong>{res.updated}</strong> updated</>} · <strong>{res.skipped}</strong> skipped · {res.total_rows} rows total</div>
+            {res.vendors?.length > 0 && (
+              <details className="mt-1 text-xs">
+                <summary className="cursor-pointer font-medium">{res.vendors.length} left out: vendors already</summary>
+                <ul className="ml-4 max-h-40 list-disc overflow-y-auto">
+                  {res.vendors.map((v, i) => <li key={i}>{v.name}: same {v.by} as {v.vendor}</li>)}
+                </ul>
+                <p className="mt-1">If one has only the same name and is another shop, add it by hand.</p>
+              </details>
+            )}
             {res.errors?.length > 0 && (
               <div className="mt-1 text-xs">
                 <div className="font-medium">First errors:</div>

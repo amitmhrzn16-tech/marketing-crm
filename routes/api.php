@@ -17,6 +17,7 @@ use App\Http\Controllers\ContentController;
 use App\Http\Controllers\DutyController;
 use App\Http\Controllers\FieldReportController;
 use App\Http\Controllers\TrackingController;
+use App\Http\Controllers\VendorActivityController;
 use App\Http\Controllers\VendorCareController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\VendorKycController;
@@ -32,15 +33,20 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\MetricsController;
 use App\Http\Controllers\PackrsCashoutWebhookController;
 use App\Http\Controllers\ParcelController;
+use App\Http\Controllers\RebateController;
 use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
+use App\Http\Controllers\SiteChatController;
+use App\Http\Controllers\ShopScoreController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\StudioTaskController;
 use App\Http\Controllers\VideoController;
 use App\Http\Controllers\VideoMakerController;
 use App\Http\Controllers\VideoPostController;
+use App\Http\Controllers\LeadAgentController;
+use App\Http\Controllers\WebsiteLeadController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\KnowClaude;
 use App\Http\Middleware\KnowVideoMaker;
@@ -66,6 +72,9 @@ Route::get ('/webhooks/leads/meta',   [LeadWebhookController::class, 'metaVerify
 Route::post('/webhooks/leads/meta',   [LeadWebhookController::class, 'meta']);
 Route::post('/webhooks/leads/tiktok', [LeadWebhookController::class, 'tiktok']);
 Route::post('/webhooks/leads/google', [LeadWebhookController::class, 'google']);
+// The Packrs website's pickup requests. Signed with WEBSITE_LEADS_SECRET; sends nobody anything.
+Route::post('/webhooks/leads/website', WebsiteLeadController::class)->middleware('throttle:300,1');
+Route::post('/webhooks/leads/chat', SiteChatController::class)->middleware('throttle:600,1');
 
 // Inbound COD cashout sync from packrs-accounting — authenticated by a
 // shared Bearer secret (PACKRS_WEBHOOK_SECRET), idempotent batch upsert.
@@ -180,8 +189,32 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch ('/admin/lead-searches/{search}',   [LeadSearchController::class, 'update']);
         Route::delete('/admin/lead-searches/{search}',   [LeadSearchController::class, 'destroy']);
 
+        // Shops' public numbers and comments: the weekly switch, and the best ones to Slack.
+        Route::patch ('/admin/shop-scores',          [ShopScoreController::class, 'settings']);
+        Route::post  ('/admin/shop-scores/tell',     [ShopScoreController::class, 'tell'])->middleware('throttle:6,1');
+
         Route::get   ('/admin/vendor-care',        [VendorCareController::class, 'current']);
         Route::patch ('/admin/vendor-care',        [VendorCareController::class, 'update']);
+
+        Route::patch ('/admin/vendor-activity',    [VendorActivityController::class, 'update']);
+
+        // Vendors' monthly rebates. Kept in accounting; set here or there, and the same in both.
+        Route::get   ('/admin/rebates',            [RebateController::class, 'index']);
+        Route::put   ('/admin/rebates/amounts',    [RebateController::class, 'amounts'])->middleware('throttle:30,1');
+        Route::put   ('/admin/rebates/vendors',    [RebateController::class, 'vendors'])->middleware('throttle:60,1');
+        Route::put   ('/admin/rebates/vendor',     [RebateController::class, 'vendor'])->middleware('throttle:60,1');
+
+        // The Lead agent: its SOP page, its switch and its practice. Nothing here sends a message.
+        Route::get   ('/admin/agents/lead',                 [LeadAgentController::class, 'index']);
+        Route::put   ('/admin/agents/lead',                 [LeadAgentController::class, 'save']);
+        Route::patch ('/admin/agents/lead',                 [LeadAgentController::class, 'mode']);
+        Route::patch ('/admin/agents/lead/site-chat',       [LeadAgentController::class, 'siteChat']);
+        Route::post  ('/admin/agents/lead/website-link',   [LeadAgentController::class, 'websiteLink'])->middleware('throttle:10,1');
+        Route::post  ('/admin/agents/lead/opener',         [LeadAgentController::class, 'opener'])->middleware('throttle:60,1');
+        Route::post  ('/admin/agents/lead/practice',        [LeadAgentController::class, 'practise'])->middleware('throttle:60,1');
+        Route::delete('/admin/agents/lead/practice/{case}', [LeadAgentController::class, 'clear']);
+        Route::post  ('/admin/agents/lead/examples',        [LeadAgentController::class, 'examples'])->middleware('throttle:20,1');
+        Route::put   ('/admin/agents/cases/{case}/stop',    [LeadAgentController::class, 'stop']);
 
         Route::get   ('/admin/slack',              [SlackController::class, 'index']);
         Route::patch ('/admin/slack/{channel}',    [SlackController::class, 'update']);
@@ -210,6 +243,10 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/leads',                  [LeadController::class, 'store']);
             Route::post  ('/leads/import',           [LeadController::class, 'import']);
             Route::get   ('/leads/import/sample',    [LeadController::class, 'importSample']);
+            Route::get   ('/leads/found/check',      [\App\Http\Controllers\FoundLeadsController::class, 'show']);
+            Route::post  ('/leads/found/check',      [\App\Http\Controllers\FoundLeadsController::class, 'fix']);
+            Route::get   ('/leads/ids',              [LeadController::class, 'ids']);
+            Route::post  ('/leads/delete',           [LeadController::class, 'deleteMany'])->middleware(EnsureRole::class.':'.UserRole::Admin->value);
             Route::get   ('/leads/{lead}',           [LeadController::class, 'show']);
             Route::patch ('/leads/{lead}',           [LeadController::class, 'update']);
             Route::post  ('/leads/{lead}/parcels/sync', [LeadController::class, 'syncParcels']);
@@ -262,6 +299,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get   ('/vendor-care/{client}',        [VendorCareController::class, 'show']);
             Route::post  ('/vendor-care/settle',          [VendorCareController::class, 'settle']);
 
+            // Vendors that stopped sending, and those that send less than before.
+            Route::get   ('/vendor-activity',             [VendorActivityController::class, 'index']);
+            Route::get   ('/vendor-activity/summary',     [VendorActivityController::class, 'short']);
+            Route::get   ('/vendor-activity/download',    [VendorActivityController::class, 'download']);
+
             Route::get   ('/clients',          [ClientController::class, 'index']);
             Route::post  ('/clients',          [ClientController::class, 'store']);
             Route::post  ('/clients/import',   [ClientController::class, 'import']);
@@ -309,6 +351,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/scrape/sites', [ScraperController::class, 'sites'])->middleware('throttle:20,1');
             Route::get   ('/scrape/jobs', [ScraperController::class, 'jobs']);
             Route::get   ('/lead-searches', [LeadSearchController::class, 'index']);
+            Route::get   ('/shop-scores',                  [ShopScoreController::class, 'index']);
+            Route::post  ('/shop-scores/read',             [ShopScoreController::class, 'read'])->middleware('throttle:20,1');
+            Route::post  ('/shop-scores/{lead}/written',   [ShopScoreController::class, 'written']);
 
             Route::get   ('/automations/options', [AutomationController::class, 'options']);
             Route::get   ('/automations',         [AutomationController::class, 'index']);

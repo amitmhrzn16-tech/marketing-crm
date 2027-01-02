@@ -4,11 +4,13 @@ import { api } from "../lib/api";
 const CHANNEL_LABEL = {
   content:   "Content channel",
   marketing: "Marketing & Sales channel",
+  shops:     "Best shops channel",
 };
 
 const CHANNEL_DESC = {
   content:   "Notifications about creator submissions, edits, comments, approvals, and rejections.",
   marketing: "Notifications about new leads, ad-form webhooks, and clients.",
+  shops:     "Once a day, the best scored shops that nobody wrote to yet, with the reason. Goes to the marketing and sales channel unless you enter another address.",
 };
 
 export default function SlackSettings() {
@@ -33,8 +35,8 @@ export default function SlackSettings() {
       <header className="mb-4">
         <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">Slack notifications</h3>
         <p className="mt-1 text-xs text-slate-500 dark:text-slate-500">
-          Pick which steps in each module post to Slack. Two channels are available:
-          one for content pipeline events, one for marketing & sales pipeline events.
+          Pick which steps in each module post to Slack. Three channels are available:
+          one for content, one for marketing and sales, one for the best shops found.
         </p>
       </header>
 

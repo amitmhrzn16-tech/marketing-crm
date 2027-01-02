@@ -17,20 +17,27 @@ use App\Services\LogisticsService;
 use App\Services\NewVendors;
 use App\Services\SlackNotifier;
 use App\Services\WhatsAppService;
+use App\Services\LeadBin;
 use App\Services\LeadFit;
 use App\Services\ScraperService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
+use App\Services\LeadSites;
+use App\Support\PhoneNormalizer;
+use App\Support\VendorMatch;
 
 class LeadController extends Controller
 {
-    public function index(Request $request): JsonResponse
+    /** The leads the filters on the page leave. */
+    private function chosen(Request $request, VendorMatch $vendors): \Illuminate\Database\Eloquent\Builder
     {
-        $perPage = max(1, min(1000, (int) $request->query('per_page', 25)));
+        $known = $request->string('vendors')->toString();
 
-        $leads = Lead::query()
+        return Lead::query()
+            ->when($known === 'hide', fn ($q) => $q->whereIntegerNotInRaw('id', $vendors->leadIds()))
+            ->when($known === 'only', fn ($q) => $q->whereIntegerInRaw('id', $vendors->leadIds()))
             ->when($request->string('status')->toString(), fn ($q, $s) => $q->where('status', $s))
             ->when($request->string('source')->toString(), fn ($q, $s) => $q->where('source', $s))
             ->when($request->integer('created_by'),        fn ($q, $u) => $q->where('created_by', $u))
@@ -43,11 +50,39 @@ class LeadController extends Controller
                     ->orWhere('source_handle', 'like', "%{$s}%")
                     ->orWhere('city', 'like', "%{$s}%")
                     ->orWhere('country', 'like', "%{$s}%"))
-            )
+            );
+    }
+
+    /** GET /leads/ids: every lead the filters leave, to choose them all at once. */
+    public function ids(Request $request): JsonResponse
+    {
+        return response()->json(['ids' => $this->chosen($request, new VendorMatch)->where('status', '!=', LeadStatus::Converted->value)->orderBy('id')->limit(5000)->pluck('id')]);
+    }
+
+    /** POST /leads/delete: an admin only. `count` is what the person was shown. */
+    public function deleteMany(Request $request, LeadBin $bin): JsonResponse
+    {
+        $data = $request->validate(['ids' => 'required|array|min:1|max:5000', 'ids.*' => 'integer|distinct', 'count' => 'required|integer']);
+        abort_if(count($data['ids']) !== (int) $data['count'], 422, 'The number of leads changed. Nothing was deleted.');
+        try {
+            return response()->json(['deleted' => $bin->delete($data['ids'], $request->user()->id)]);
+        } catch (\RuntimeException $e) {
+            abort(409, $e->getMessage());
+        }
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $perPage = max(1, min(1000, (int) $request->query('per_page', 25)));
+
+        $vendors = new VendorMatch;
+
+        $leads = $this->chosen($request, $vendors)
             ->when($request->string('sort')->toString() === 'fit', fn ($q) => $q->orderByRaw('fit_score is null')->orderByDesc('fit_score'))
             ->with(['owner:id,name,avatar_url', 'creator:id,name,avatar_url'])
             ->latest()
             ->paginate($perPage);
+        $leads->getCollection()->each(fn (Lead $l) => $l->setAttribute('vendor', $l->status === LeadStatus::Converted ? null : $vendors->ofLead($l)));
 
         return response()->json($leads);
     }
@@ -286,7 +321,7 @@ class LeadController extends Controller
         array_shift($rows);
 
         if ($request->boolean('found')) {
-            return $this->importFound($headers, $rows);
+            return $this->importFound($headers, $rows, $request->user()?->id);
         }
 
         $allowed = [
@@ -356,30 +391,75 @@ class LeadController extends Controller
     }
 
     /** Shops that somebody found, not people who wrote to us. */
-    private function importFound(array $headers, array $rows): JsonResponse
+    private const FOUND_COLUMNS = [
+        'shop' => 'name', 'store' => 'name', 'business' => 'name', 'shop name' => 'name', 'store name' => 'name', 'business name' => 'name',
+        'website' => 'bio_link', 'sells' => 'category', 'area' => 'city', 'mobile' => 'phone', 'phone number' => 'phone', 'whatsapp' => 'other_phones',
+        'followers seen' => 'followers', 'products on site' => 'products', 'products listed' => 'products', 'delivery (as shown)' => 'delivery', 'ships to' => 'delivery',
+    ];
+
+    /** One number in `phone` and the rest beside it, and where the shop was found when the file does not say. */
+    private static function foundRow(array $x): array
     {
+        $numbers = array_values(array_filter(array_map('trim', preg_split('/[,;\/\n]+/', ($x['phone'] ?? '').','.($x['other_phones'] ?? '')))));
+        $mobiles = array_filter($numbers, fn ($n) => PhoneNormalizer::canonical($n) !== null);
+        $x['phone'] = reset($mobiles) ?: ($numbers[0] ?? null);
+        $x['other_phones'] = implode(',', array_diff($numbers, [$x['phone']]));
+        // A cell may hold only a link's words, such as "Instagram".
+        foreach (['instagram', 'tiktok', 'facebook'] as $site) {
+            $v = (string) ($x[$site] ?? '');
+            $x[$site] = str_starts_with($v, '@') || str_contains($v, "{$site}.com/") ? VendorMatch::page($site, $v) : null;
+        }
+        $x['bio_link'] = LeadSites::host($x['bio_link'] ?? null) === null ? ($x['bio_link'] ?? null) : preg_replace('~^(?!https?://)~i', 'https://', $x['bio_link']);
+        if (empty($x['source'])) {
+            foreach (['instagram', 'tiktok', 'facebook'] as $site) {
+                if ($x[$site] !== null) {
+                    $handle = ltrim(basename((string) parse_url($x[$site], PHP_URL_PATH)), '@');
+                    $x = ['source' => $site, 'source_handle' => $handle, 'profile_url' => $site === 'tiktok' ? "https://www.tiktok.com/@{$handle}" : $x[$site]] + $x;
+                    break;
+                }
+            }
+            if (empty($x['source']) && ($host = LeadSites::host($x['bio_link'])) !== null) {
+                $x = ['source' => 'website', 'source_handle' => $host, 'profile_url' => $x['bio_link']] + $x;
+            }
+        }
+
+        return $x;
+    }
+
+    private function importFound(array $headers, array $rows, ?int $by): JsonResponse
+    {
+        // Our own research sheets, and most people's, name the columns in words.
+        $headers = array_map(fn ($h) => self::FOUND_COLUMNS[$h] ?? $h, $headers);
+        if (! in_array('name', $headers, true)) {
+            return response()->json(['message' => 'No column with the shops\' names. Call it "name", "shop", "store" or "business". Nothing was imported.'], 422);
+        }
         $bySource = [];
         foreach ($rows as $row) {
             $x = [];
             foreach ($headers as $i => $h) {
                 $v = trim((string) ($row[$i] ?? ''));
-                $x[$h] = $v === '' ? null : $v;
+                $x[$h] ??= $v === '' ? null : $v;
             }
+            $x = self::foundRow($x);
             $bySource[strtolower($x['source'] ?? 'import')][$x['scrape_keyword'] ?? 'import'][] = array_intersect_key($x, array_flip(['name', 'email', 'phone', 'source_handle', 'profile_url', 'bio', 'bio_link', 'location_label', 'city', 'country']))
-                + ['raw' => array_filter(array_intersect_key($x, array_flip(['followers', 'products', 'cod', 'delivery', 'category', 'evidence', 'evidence_url'])), fn ($v) => $v !== null)];
+                + ['also' => array_merge(preg_split('/[,;]+/', (string) ($x['other_phones'] ?? '')), [$x['instagram'] ?? null, $x['tiktok'] ?? null, $x['facebook'] ?? null]),
+                    'raw' => array_filter(array_intersect_key($x, array_flip(['followers', 'products', 'cod', 'delivery', 'category', 'evidence', 'evidence_url'])), fn ($v) => $v !== null)];
         }
 
         $sum = ['created' => 0, 'duplicates' => 0, 'skipped' => 0];
+        $vendors = [];
+        $scraper = app(ScraperService::class);
         foreach ($bySource as $source => $byKeyword) {
             foreach ($byKeyword as $keyword => $records) {
-                foreach (app(ScraperService::class)->ingest((string) $source, (string) $keyword, $records, search: true) as $k => $n) {
+                foreach ($scraper->ingest((string) $source, (string) $keyword, $records, search: true, by: $by) as $k => $n) {
                     $sum[$k] += $n;
                 }
+                array_push($vendors, ...$scraper->vendors);
             }
         }
         app(LeadFit::class)->scoreDue();
 
-        return response()->json(['created' => $sum['created'], 'updated' => 0, 'already' => $sum['duplicates'], 'skipped' => $sum['skipped'], 'errors' => [], 'total_rows' => count($rows)]);
+        return response()->json(['created' => $sum['created'], 'updated' => 0, 'already' => $sum['duplicates'] - count($vendors), 'vendors' => $vendors, 'skipped' => $sum['skipped'], 'errors' => [], 'total_rows' => count($rows)]);
     }
 
     /**
