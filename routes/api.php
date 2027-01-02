@@ -26,6 +26,7 @@ use App\Http\Controllers\VisitOutcomeController;
 use App\Http\Controllers\DashboardSnapshotController;
 use App\Http\Controllers\EmailTemplateController;
 use App\Http\Controllers\ExpenseController;
+use App\Http\Controllers\FollowUpController;
 use App\Http\Controllers\InstagramController;
 use App\Http\Controllers\LeadController;
 use App\Http\Controllers\LeadWebhookController;
@@ -227,6 +228,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post  ('/admin/agents/lead/examples',        [LeadAgentController::class, 'examples'])->middleware('throttle:20,1');
         Route::put   ('/admin/agents/cases/{case}/stop',    [LeadAgentController::class, 'stop']);
 
+        Route::patch ('/admin/follow-ups',         [FollowUpController::class, 'update']);
+
         Route::get   ('/admin/slack',              [SlackController::class, 'index']);
         Route::patch ('/admin/slack/{channel}',    [SlackController::class, 'update']);
         Route::post  ('/admin/slack/{channel}/test', [SlackController::class, 'test']);
@@ -309,6 +312,11 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::get   ('/vendor-care',                 [VendorCareController::class, 'index']);
             Route::get   ('/vendor-care/{client}',        [VendorCareController::class, 'show']);
             Route::post  ('/vendor-care/settle',          [VendorCareController::class, 'settle']);
+
+            // Who of them would be written, who agreed to it, and who said stop.
+            Route::get   ('/follow-ups',                  [FollowUpController::class, 'index']);
+            Route::post  ('/follow-ups/agreed',           [FollowUpController::class, 'agreed']);
+            Route::post  ('/follow-ups/stop',             [FollowUpController::class, 'stop']);
 
             // Vendors that stopped sending, and those that send less than before.
             Route::get   ('/vendor-activity',             [VendorActivityController::class, 'index']);
