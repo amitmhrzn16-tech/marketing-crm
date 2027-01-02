@@ -241,7 +241,7 @@ final class SlackNotifier
             return ['ok' => false, 'message' => "Unknown channel: {$channel}"];
         }
         if (!$cfg->address()) {
-            return ['ok' => false, 'message' => 'No webhook URL configured for this channel.'];
+            return ['ok' => false, 'message' => $channel === 'shops' ? 'No Slack address is saved yet. Add one under Marketing & Sales, or here.' : 'No Slack address is saved for this channel yet.'];
         }
 
         $payload = $this->buildPayload(
