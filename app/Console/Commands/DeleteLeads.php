@@ -9,6 +9,7 @@ use App\Services\LeadBin;
 use App\Support\DatabaseCopy;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /** Deletes a run of leads only if they are exactly the ones described, and after a backup of the whole database. */
 class DeleteLeads extends Command
@@ -26,7 +27,9 @@ class DeleteLeads extends Command
         }
         if ($this->option('created') !== null) {
             $day = Carbon::parse($this->option('created'), (string) config('services.packrs.timezone', 'Asia/Kathmandu'))->startOfDay();
-            $q->where('created_at', '>=', $day->copy()->utc())->where('created_at', '<', $day->copy()->addDay()->utc());
+            // Times are saved in the app's own zone, which on the server is not UTC.
+            $zone = (string) config('app.timezone');
+            $q->where('created_at', '>=', $day->copy()->setTimezone($zone))->where('created_at', '<', $day->copy()->addDay()->setTimezone($zone));
         }
         $ids = $q->pluck('id')->all();
         $in = $range()->count();
@@ -34,6 +37,15 @@ class DeleteLeads extends Command
         $this->line("Leads {$this->argument('from')} to {$this->argument('to')}: {$in} there, ".count($ids)." as described, {$expect} expected.");
         if ($expect < 1 || count($ids) !== $expect || $in !== $expect) {
             $this->warn('The numbers do not agree. Nothing was deleted.');
+
+            return self::FAILURE;
+        }
+        $worked = $range()->whereNotNull('assigned_to')->count();
+        foreach (['lead_comments', 'lead_attachments', 'messages'] as $table) {
+            $worked += DB::table($table)->whereIn('lead_id', $ids)->distinct()->count('lead_id');
+        }
+        if ($worked > 0) {
+            $this->warn("Somebody worked on {$worked} of them. Nothing was deleted.");
 
             return self::FAILURE;
         }

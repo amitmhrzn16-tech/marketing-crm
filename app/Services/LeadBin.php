@@ -14,7 +14,7 @@ use RuntimeException;
 /** Deletes leads, after a copy of them and all that hangs on them is safely written. */
 final class LeadBin
 {
-    private const WITH = ['lead_comments', 'lead_activities', 'lead_attachments', 'messages', 'automation_trigger_logs', 'calls'];
+    private const WITH = ['lead_comments', 'lead_activities', 'lead_attachments', 'messages', 'automation_trigger_logs', 'calls', 'agent_cases', 'shop_pages', 'shop_scores'];
 
     /**
      * All or none. A lead that became a vendor is never deleted.
@@ -39,6 +39,9 @@ final class LeadBin
                 if (Schema::hasTable($table)) {
                     $copy[$table] = DB::table($table)->whereIn('lead_id', $ids)->get()->all();
                 }
+            }
+            if (($copy['agent_cases'] ?? []) !== []) {
+                $copy['agent_messages'] = DB::table('agent_messages')->whereIn('agent_case_id', array_column($copy['agent_cases'], 'id'))->get()->all();
             }
             $this->keep($copy, count($ids));
             $n = Lead::query()->whereKey($ids)->toBase()->delete();

@@ -82,10 +82,11 @@ class LeadDeleteTest extends TestCase
     {
         $this->unknown(5);
         $other = Lead::create(['name' => "O'Neil \\ नेपाल; -- x"]);
-        $go = ['from' => 1, 'to' => 5, '--name' => 'Unknown', '--source' => 'import', '--status' => 'lost', '--created' => '2027-01-01'];
+        [$from, $to] = [Lead::min('id'), $other->id - 1];
+        $go = ['from' => $from, 'to' => $to, '--name' => 'Unknown', '--source' => 'import', '--status' => 'lost', '--created' => '2027-01-01'];
 
         $this->artisan('crm:delete-leads', $go + ['--expect' => 4, '--go' => true])->assertFailed();
-        $this->artisan('crm:delete-leads', ['to' => 6] + $go + ['--expect' => 5, '--go' => true])->assertFailed();
+        $this->artisan('crm:delete-leads', ['to' => $other->id] + $go + ['--expect' => 5, '--go' => true])->assertFailed();
         $this->artisan('crm:delete-leads', ['--created' => '2027-01-02'] + $go + ['--expect' => 5, '--go' => true])->assertFailed();
         $this->artisan('crm:delete-leads', $go + ['--expect' => 5])->assertSuccessful();
         $this->assertSame(6, Lead::count());
@@ -96,10 +97,41 @@ class LeadDeleteTest extends TestCase
 
         // The backup brings every lead back.
         $sql = gzdecode(File::get(File::files("{$this->store}/app/private/backups")[0]->getPathname()));
+        $this->assertStringContainsString("-- rows leads 6\n", $sql);
+        if (DB::getDriverName() !== 'sqlite') {
+            return; // Put back into another database by hand when this was written.
+        }
         $pdo = new \PDO('sqlite::memory:');
         $pdo->setAttribute(\PDO::ATTR_ERRMODE, \PDO::ERRMODE_EXCEPTION);
         $pdo->exec($sql);
         $this->assertSame(6, (int) $pdo->query('select count(*) from leads')->fetchColumn());
         $this->assertSame($other->name, $pdo->query("select name from leads where id = {$other->id}")->fetchColumn());
+    }
+
+    public function test_the_day_is_read_in_the_zone_the_server_saves_in(): void
+    {
+        // As on the live site: the app runs on Nepal time and saves 10:40 PM as it is.
+        config(['app.timezone' => 'Asia/Kathmandu']);
+        $zone = date_default_timezone_get();
+        date_default_timezone_set('Asia/Kathmandu');
+        try {
+            $this->unknown(2);
+            DB::table('leads')->update(['created_at' => '2027-01-01 22:40:00']);
+            $ids = Lead::pluck('id')->all();
+            $ask = ['from' => min($ids), 'to' => max($ids), '--expect' => 2];
+            $this->artisan('crm:delete-leads', $ask + ['--created' => '2027-01-01'])->assertSuccessful();
+            $this->artisan('crm:delete-leads', $ask + ['--created' => '2027-01-02'])->assertFailed();
+        } finally {
+            date_default_timezone_set($zone);
+        }
+    }
+
+    public function test_leads_somebody_worked_on_stop_the_command(): void
+    {
+        $this->unknown(2);
+        $ids = Lead::pluck('id')->all();
+        LeadComment::create(['lead_id' => $ids[0], 'body' => 'Called']);
+        $this->artisan('crm:delete-leads', ['from' => min($ids), 'to' => max($ids), '--expect' => 2, '--go' => true])->expectsOutputToContain('worked on 1')->assertFailed();
+        $this->assertSame(2, Lead::count());
     }
 }
