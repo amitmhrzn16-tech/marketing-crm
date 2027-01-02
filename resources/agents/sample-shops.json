@@ -1,0 +1,10 @@
+[
+  {"name": "Mayalu Kurta", "site": "instagram", "problems": {"late": 4, "charge": 1}, "asks": {"cost": 2}, "seen": "4 comments say a parcel came late"},
+  {"name": "Glow Ghar", "site": "tiktok", "problems": {}, "asks": {"cost": 9, "cod": 3}, "seen": "9 comments ask what delivery costs"},
+  {"name": "Juttako Duniya", "site": "instagram", "problems": {"slow": 1}, "asks": {"time": 1}, "seen": "Its page says 2 to 3 days inside the valley"},
+  {"name": "Nani Ko Luga", "site": "facebook", "problems": {}, "asks": {"cod": 6}, "seen": "6 comments ask for cash on delivery"},
+  {"name": "Himal Mug House", "site": "tiktok", "problems": {"damage": 2}, "asks": {"where_to": 1}, "seen": "2 comments say the item came damaged"},
+  {"name": "Saano Jhumka", "site": "instagram", "problems": {"silent": 3}, "asks": {}, "seen": "3 comments ask where their parcel is"},
+  {"name": "Pahadi Achar", "site": "tiktok", "problems": {"area": 1}, "asks": {"where_to": 5}, "seen": "Its page says it delivers only inside the valley"},
+  {"name": "Chiya Chini", "site": "instagram", "problems": {}, "asks": {}, "seen": "Nothing about delivery on its page"}
+]

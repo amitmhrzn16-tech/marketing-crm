@@ -1,3 +1,4 @@
+import { MODES, knownOf, resultWords } from "../../src/lib/agent.js";
 import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
 import { aboutOf, matches, rateWords, rowWords, stepWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
@@ -17,9 +18,9 @@ test("every tab has a page, and every page that had a link still has one", () =>
   for (const page of pages.filter((p) => !p.includes(":") && !p.endsWith("/new") && p !== "/login")) assert.ok(tabs.includes(page), `${page} has no tab`);
 });
 
-test("the admin sees every page in the side menu, in eight groups", () => {
+test("the admin sees every page in the side menu, in nine groups", () => {
   const menu = menuFor({ role: "admin" });
-  assert.equal(menu.length, 8);
+  assert.equal(menu.length, 9);
   const names = menu.flatMap((x) => x.tabs.map((t) => t.label));
   for (const name of ["Dashboard", "Clients", "Leads", "Pipeline", "Omni inbox", "Messages log", "WhatsApp", "Automations", "Users", "Targets", "Email designer", "Live map",
     "Staff field reports", "Client visit reports", "Field work", "User reports", "Retention report", "Expenses", "Content review", "Content calendar", "Settings"]) assert.ok(names.includes(name), `${name} is missing`);
@@ -166,6 +167,13 @@ test("rebate amounts are checked before they go to accounting, and the sum can b
   assert.equal(rowWords({ ...r, ready: false }), "Reading its parcels, 340 of 1,100 so far");
   assert.equal(rowWords({ ...r, active: false, next: { from: 500, more: 40, inside: 1, branch: 1, home: 1 } }), "40 more parcels to activate the rebate");
   assert.match(aboutOf({ problem: "Accounting could not be reached.", old_since: "2026-12-20T10:00:00+05:45" })[1], /once accounting answers/);
+});
+
+test("the Lead agent's page shows what it noted in the order it asks, and says a wrong price plainly", () => {
+  assert.deepEqual(knownOf({ goods: "tea", shop: "Sample Tea", other: "x" }), [["Shop", "Sample Tea"], ["Sells", "tea"]]);
+  assert.equal(resultWords({ chats: 60, right: 60, prices: 46, wrong_prices: 0 }), "60 of 60 chats went as they should, and all 46 prices match the price list.");
+  assert.equal(resultWords({ chats: 60, right: 59, prices: 46, wrong_prices: 1 }), "59 of 60 chats went as they should, and 1 chat has a price that isn't the list's.");
+  assert.deepEqual(MODES.map((x) => x.key), ["off", "practice", "test", "live"]);
 });
 
 test("shop scores: numbers are short, a hidden one is not a zero, and the link carries the words", () => {

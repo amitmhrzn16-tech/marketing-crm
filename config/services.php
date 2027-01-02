@@ -127,6 +127,8 @@ return [
     // The public website, which knows where a customer's parcels are.
     'website' => [
         'url' => env('PACKRS_WEBSITE_URL', 'https://packrscourier.com.np'),
+        // Signs the pickup requests it sends here. Empty: none is taken.
+        'leads_secret' => env('WEBSITE_LEADS_SECRET'),
     ],
 
     'tiktok_lead_ads' => [

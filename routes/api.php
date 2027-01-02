@@ -37,9 +37,12 @@ use App\Http\Controllers\RebateController;
 use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
+use App\Http\Controllers\SiteChatController;
 use App\Http\Controllers\ShopScoreController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\LeadAgentController;
+use App\Http\Controllers\WebsiteLeadController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\KnowClaude;
 use Illuminate\Support\Facades\Route;
@@ -64,6 +67,9 @@ Route::get ('/webhooks/leads/meta',   [LeadWebhookController::class, 'metaVerify
 Route::post('/webhooks/leads/meta',   [LeadWebhookController::class, 'meta']);
 Route::post('/webhooks/leads/tiktok', [LeadWebhookController::class, 'tiktok']);
 Route::post('/webhooks/leads/google', [LeadWebhookController::class, 'google']);
+// The Packrs website's pickup requests. Signed with WEBSITE_LEADS_SECRET; sends nobody anything.
+Route::post('/webhooks/leads/website', WebsiteLeadController::class)->middleware('throttle:300,1');
+Route::post('/webhooks/leads/chat', SiteChatController::class)->middleware('throttle:600,1');
 
 // Inbound COD cashout sync from packrs-accounting — authenticated by a
 // shared Bearer secret (PACKRS_WEBHOOK_SECRET), idempotent batch upsert.
@@ -171,6 +177,18 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put   ('/admin/rebates/amounts',    [RebateController::class, 'amounts'])->middleware('throttle:30,1');
         Route::put   ('/admin/rebates/vendors',    [RebateController::class, 'vendors'])->middleware('throttle:60,1');
         Route::put   ('/admin/rebates/vendor',     [RebateController::class, 'vendor'])->middleware('throttle:60,1');
+
+        // The Lead agent: its SOP page, its switch and its practice. Nothing here sends a message.
+        Route::get   ('/admin/agents/lead',                 [LeadAgentController::class, 'index']);
+        Route::put   ('/admin/agents/lead',                 [LeadAgentController::class, 'save']);
+        Route::patch ('/admin/agents/lead',                 [LeadAgentController::class, 'mode']);
+        Route::patch ('/admin/agents/lead/site-chat',       [LeadAgentController::class, 'siteChat']);
+        Route::post  ('/admin/agents/lead/website-link',   [LeadAgentController::class, 'websiteLink'])->middleware('throttle:10,1');
+        Route::post  ('/admin/agents/lead/opener',         [LeadAgentController::class, 'opener'])->middleware('throttle:60,1');
+        Route::post  ('/admin/agents/lead/practice',        [LeadAgentController::class, 'practise'])->middleware('throttle:60,1');
+        Route::delete('/admin/agents/lead/practice/{case}', [LeadAgentController::class, 'clear']);
+        Route::post  ('/admin/agents/lead/examples',        [LeadAgentController::class, 'examples'])->middleware('throttle:20,1');
+        Route::put   ('/admin/agents/cases/{case}/stop',    [LeadAgentController::class, 'stop']);
 
         Route::get   ('/admin/slack',              [SlackController::class, 'index']);
         Route::patch ('/admin/slack/{channel}',    [SlackController::class, 'update']);
