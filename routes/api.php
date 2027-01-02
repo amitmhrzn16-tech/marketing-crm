@@ -146,6 +146,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/admin/video-maker',         [VideoController::class, 'dropKey']);
         Route::get   ('/admin/ads',                 [AdsController::class, 'index']);
         Route::patch ('/admin/ads/settings',        [AdsController::class, 'settings']);
+        Route::get   ('/admin/ads/check',           [AdsController::class, 'check']);
+        Route::patch ('/admin/ads/check',           [AdsController::class, 'checkSettings']);
+        Route::post  ('/admin/ads/check/file',      [AdsController::class, 'checkFile'])->middleware('throttle:20,1');
+        Route::delete('/admin/ads/check/file',      [AdsController::class, 'dropFile']);
         Route::patch ('/admin/ads/{id}',            [AdsController::class, 'change'])->where('id', '\d{5,25}');
         Route::post('/admin/vendors/{client}/approve', [VendorController::class, 'approve']);
         Route::post('/admin/vendors/{client}/back',    [VendorController::class, 'sendBack']);

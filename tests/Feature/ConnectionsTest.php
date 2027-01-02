@@ -15,8 +15,11 @@ use App\Models\VendorProblem;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as Sent;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
 use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\NullOutput;
 use Tests\TestCase;
@@ -80,9 +83,31 @@ class ConnectionsTest extends TestCase
                 ['id' => '20001', 'name' => 'Kathmandu', 'campaign_id' => '10002', 'status' => 'ACTIVE', 'effective_status' => 'CAMPAIGN_PAUSED', 'daily_budget' => '700'],
                 ['id' => '20002', 'name' => 'Pokhara', 'campaign_id' => '10002', 'status' => 'ACTIVE', 'effective_status' => 'CAMPAIGN_PAUSED', 'daily_budget' => '600'],
             ]],
+            str_ends_with($path, '/insights') && $r['level'] === 'ad' => $this->singleAds($r),
+            str_ends_with($path, '/act_1234567/ads') => ['data' => [
+                ['id' => '30001', 'effective_status' => 'ACTIVE', 'adset' => ['optimization_goal' => 'LINK_CLICKS', 'destination_type' => 'WHATSAPP', 'learning_stage_info' => ['status' => 'FAIL']]],
+                ['id' => '30002', 'effective_status' => 'CAMPAIGN_PAUSED', 'adset' => ['optimization_goal' => 'CONVERSATIONS', 'destination_type' => 'MESSENGER']],
+                ['id' => '30003', 'effective_status' => 'ACTIVE', 'adset' => ['optimization_goal' => 'QUALITY_CALL']],
+            ]],
             str_ends_with($path, '/insights') => ['data' => [['campaign_id' => '10001', 'spend' => '12.50', 'impressions' => '900', 'clicks' => '30', 'actions' => [['action_type' => 'lead', 'value' => '5'], ['action_type' => 'onsite_conversion.lead_grouped', 'value' => '5']]]]],
             default => [],
         });
+    }
+
+    /** Three ads on two pages. The second page is only asked for with the first one's mark. */
+    private function singleAds(Sent $r): array
+    {
+        $week = $r['date_preset'] === 'last_7d';
+        $row = fn (string $id, array $n, array $did) => ['ad_id' => $id, 'ad_name' => "Ad {$id}", 'adset_name' => 'Valley', 'campaign_name' => 'Shops', 'spend' => $n[0], 'impressions' => $n[1], 'reach' => $n[2], 'inline_link_clicks' => $n[3],
+            'actions' => array_map(fn ($k, $v) => ['action_type' => $k, 'value' => (string) $v], array_keys($did), $did), 'date_start' => $week ? '2026-12-19' : '2026-11-28', 'date_stop' => '2026-12-25'];
+        $chat = 'onsite_conversion.messaging_conversation_started_7d';
+        if ($week) {
+            return ['data' => [$row('30001', ['10.00', '10000', '4000', '100'], [$chat => 4])]];
+        }
+
+        return ($r['after'] ?? null) === 'page-2'
+            ? ['data' => [$row('30003', ['6.00', '900', '800', '9'], ['click_to_call_call_confirm' => 3])]]
+            : ['data' => [$row('30001', ['40.00', '40000', '11000', '700'], [$chat => 40, 'link_click' => 700]), $row('30002', ['9.00', '5000', '4000', '60'], ['link_click' => 60])], 'paging' => ['cursors' => ['after' => 'page-2'], 'next' => 'https://graph.facebook.com/next']];
     }
 
     private function support(array $more = []): void
@@ -217,5 +242,39 @@ class ConnectionsTest extends TestCase
         $this->assertCount(1, $this->changed);
         $this->patchJson('/api/admin/ads/20001', ['daily' => 7.5])->assertOk();
         $this->assertEquals(['20001' => ['daily_budget' => 750]], $this->changed[1]);
+    }
+
+    public function test_the_ad_check_reads_meta_or_a_file_and_changes_no_ad(): void
+    {
+        $this->actingAs($this->sales)->getJson('/api/admin/ads/check')->assertForbidden();
+        $this->actingAs($this->admin)->getJson('/api/admin/ads/check')->assertOk()->assertJson(['connected' => false, 'from' => 'file', 'file' => null, 'check' => null]);
+
+        // From a file, with nothing connected.
+        $head = 'Reporting starts,Reporting ends,Campaign name,Ad set name,Ad name,Ad delivery,Results,Result indicator,Amount spent (NPR),Impressions,Reach,Link clicks';
+        $csv = $head."\n2026-11-28,2026-12-25,Shops,Valley,Good one,active,30,actions:onsite_conversion.messaging_conversation_started_7d,3000,40000,11000,500\n2026-11-28,2026-12-25,Shops,Valley,<b>Bad</b>,active,,,900,8000,6000,40\n";
+        $this->postJson('/api/admin/ads/check/file', ['files' => [UploadedFile::fake()->createWithContent('x.csv', "a,b\n1,2")]])->assertStatus(422)->assertJsonPath('message', 'No column "Amount spent" in this file. Export the table from Meta Ads Manager, with its language set to English.');
+        $this->postJson('/api/admin/ads/check/file', ['files' => [UploadedFile::fake()->createWithContent('ads.csv', $csv)]])->assertOk()
+            ->assertJsonPath('file.names.0', 'ads.csv')->assertJsonPath('check.waste', 900)->assertJsonPath('check.fixes.0.ad', '<b>Bad</b>')->assertJsonPath('check.to', '2026-12-25');
+        $book = new Spreadsheet;
+        $book->getActiveSheet()->fromArray(array_map('str_getcsv', explode("\n", trim($csv))));
+        (new Xlsx($book))->save($path = tempnam(sys_get_temp_dir(), 'ads').'.xlsx');
+        $this->postJson('/api/admin/ads/check/file', ['files' => [new UploadedFile($path, 'ads.xlsx', null, null, true)]])->assertOk()->assertJsonPath('check.waste', 900);
+        unlink($path);
+        $this->patchJson('/api/admin/ads/check', ['currency' => 'NPR', 'aim' => 'chats', 'most' => 50])->assertOk()->assertJsonPath('check.most.chats', 50)->assertJsonPath('check.waste', 2400);
+        $this->patchJson('/api/admin/ads/check', ['currency' => 'NPR', 'aim' => 'seen', 'most' => 50])->assertStatus(422);
+        $this->patchJson('/api/admin/ads/check', ['currency' => 'NPR', 'aim' => 'chats', 'most' => null])->assertOk()->assertJsonPath('check.waste', 900);
+
+        // From Meta: a page more, the week beside the month, and what the ad aims for.
+        Link::create(['name' => 'meta_ads', 'on' => true, 'secrets' => ['access_token' => 'made-up-meta'], 'settings' => ['account_id' => '1234567']]);
+        $r = $this->getJson('/api/admin/ads/check')->assertOk()->assertJsonPath('from', 'meta')->assertJsonPath('check.currency', 'USD')->assertJsonPath('check.from', '2026-11-28')->assertJsonPath('check.week_from', '2026-12-19');
+        $ads = collect($r->json('check.ads'))->keyBy('id');
+        $this->assertSame(['chats', 'chats', 'calls'], [$ads['30001']['aim'], $ads['30002']['aim'], $ads['30003']['aim']]);
+        $this->assertSame([40, 0, 3], [$ads['30001']['got'], $ads['30002']['got'], $ads['30003']['got']]);
+        $this->assertSame(['tired', 'limited', 'nothing', false], [$ads['30001']['mark'], $ads['30001']['learning'], $ads['30002']['mark'], $ads['30002']['on']]);
+        $this->getJson('/api/admin/ads/check?from=file')->assertOk()->assertJsonPath('check.waste', 900);
+        $this->deleteJson('/api/admin/ads/check/file')->assertOk()->assertJsonPath('file', null);
+        Link::named('meta_ads')->update(['secrets' => ['access_token' => 'nope']]);
+        $this->getJson('/api/admin/ads/check?fresh=1')->assertOk()->assertJsonPath('check', null)->assertJsonPath('problem', 'Meta refused the token. It may have run out: make a new one.');
+        $this->assertSame([], $this->changed);
     }
 }

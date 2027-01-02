@@ -23,6 +23,11 @@ class MetaAds
 
     private const KEPT_MINUTES = 5;
 
+    private const KEPT_ADS = 'meta-ads:single-ads';
+
+    /** Pages of a long list that are read, 200 lines each. */
+    private const MOST_PAGES = 5;
+
     /** Meta counts budgets in hundredths, except in these. */
     private const WHOLE = ['CLP', 'COP', 'CRC', 'HUF', 'IDR', 'ISK', 'JPY', 'KRW', 'PYG', 'TWD', 'VND'];
 
@@ -31,6 +36,20 @@ class MetaAds
         'leads' => ['lead', 'onsite_conversion.lead_grouped', 'leadgen.other'],
         'chats' => ['onsite_conversion.messaging_conversation_started_7d'],
         'link_clicks' => ['link_click'],
+    ];
+
+    /** The same for the check of single ads, by what an ad aims for. */
+    private const RESULTS = [
+        'chats' => self::BROUGHT['chats'], 'leads' => self::BROUGHT['leads'],
+        'calls' => ['click_to_call_native_call_placed', 'click_to_call_call_confirm'],
+        'site' => ['omni_purchase', 'purchase', 'offsite_conversion.fb_pixel_purchase', 'lead', 'complete_registration'],
+    ];
+
+    /** What Meta is told to look for, and what the ad aims for. What isn't here is a reaction. */
+    private const AIMS = [
+        'CONVERSATIONS' => 'chats', 'MESSAGING_PURCHASE_CONVERSION' => 'chats', 'MESSAGING_DEEP_CONVERSATION_AND_FOLLOW' => 'chats', 'MESSAGING_APPOINTMENT_CONVERSION' => 'chats',
+        'LEAD_GENERATION' => 'leads', 'QUALITY_LEAD' => 'leads', 'QUALITY_CALL' => 'calls', 'MEANINGFUL_CALL_ATTEMPT' => 'calls', 'OFFSITE_CONVERSIONS' => 'site', 'VALUE' => 'site',
+        'LINK_CLICKS' => 'clicks', 'LANDING_PAGE_VIEWS' => 'clicks', 'REACH' => 'seen', 'IMPRESSIONS' => 'seen', 'THRUPLAY' => 'seen', 'AD_RECALL_LIFT' => 'seen',
     ];
 
     /** Whose account is it? Refused when the token or the number isn't right. */
@@ -73,6 +92,74 @@ class MetaAds
                         'sets' => collect($sets[$c['id']] ?? [])->reject(fn ($s) => in_array($s['effective_status'] ?? '', ['DELETED', 'ARCHIVED'], true))->map($shape)->values()->all()])
                     ->sortBy([fn ($a, $b) => $b['on'] <=> $a['on'], fn ($a, $b) => $spent($b) <=> $spent($a)])->values()->all()];
         });
+    }
+
+    /**
+     * Every ad that spent in the last 28 days, with its last 7, for AdCheck. Reads only.
+     *
+     * @return array{currency:string, account:string, from:?string, to:?string, week_from:?string, week_to:?string, read_at:string, ads:list<array>}
+     */
+    public function ads(bool $fresh = false): array
+    {
+        if ($fresh) {
+            Cache::forget(self::KEPT_ADS);
+        }
+
+        return Cache::remember(self::KEPT_ADS, now()->addMinutes(self::KEPT_MINUTES * 3), function () {
+            [$token, $id] = $this->mine();
+            $account = $this->account($token, $id);
+            $act = 'act_'.self::digits($id);
+            $numbers = $days = [];
+            foreach (['last_28d' => 'long', 'last_7d' => 'week'] as $when => $part) {
+                foreach ($this->all($token, "{$act}/insights", ['level' => 'ad', 'fields' => 'ad_id,ad_name,adset_name,campaign_name,spend,impressions,reach,inline_link_clicks,actions', 'date_preset' => $when]) as $row) {
+                    $days[$part] ??= [$row['date_start'] ?? null, $row['date_stop'] ?? null];
+                    $numbers[$row['ad_id'] ?? ''][$part] = ['row' => $row, 'n' => ['spend' => (float) ($row['spend'] ?? 0), 'seen' => (int) ($row['impressions'] ?? 0), 'reach' => (int) ($row['reach'] ?? 0), 'clicks' => (int) ($row['inline_link_clicks'] ?? 0)] + $this->brought($row['actions'] ?? [], self::RESULTS)];
+                }
+            }
+            $about = array_column($this->all($token, "{$act}/ads", ['fields' => 'id,effective_status,adset{optimization_goal,destination_type,learning_stage_info}']), null, 'id');
+            $ads = [];
+            foreach ($numbers as $ad => $parts) {
+                if (! isset($parts['long'])) {
+                    continue;
+                }
+                $row = $parts['long']['row'];
+                $set = $about[$ad]['adset'] ?? [];
+                $learning = $set['learning_stage_info']['status'] ?? null;
+                $ads[] = ['id' => (string) $ad, 'name' => (string) ($row['ad_name'] ?? ''), 'campaign' => (string) ($row['campaign_name'] ?? ''), 'set' => (string) ($row['adset_name'] ?? ''),
+                    // An ad that was deleted since isn't in the list any more.
+                    'on' => in_array($about[$ad]['effective_status'] ?? '', ['ACTIVE', 'WITH_ISSUES', 'IN_PROCESS', 'PENDING_REVIEW'], true),
+                    'aim' => self::aimOf((string) ($set['optimization_goal'] ?? ''), (string) ($set['destination_type'] ?? '')), 'learning' => ['FAIL' => 'limited', 'LEARNING' => 'learning'][$learning] ?? null,
+                    'long' => $parts['long']['n'], 'week' => $parts['week']['n'] ?? array_fill_keys(array_keys($parts['long']['n']), 0)];
+            }
+
+            return ['currency' => $account['currency'], 'account' => $account['name'], 'from' => $days['long'][0] ?? null, 'to' => $days['long'][1] ?? null,
+                'week_from' => $days['week'][0] ?? null, 'week_to' => $days['week'][1] ?? null, 'read_at' => now()->toIso8601String(), 'ads' => $ads];
+        });
+    }
+
+    /** An ad that opens a chat aims for chats, also when Meta only looks for people who tap. */
+    private static function aimOf(string $goal, string $to): string
+    {
+        $aim = self::AIMS[$goal] ?? ($goal === '' ? 'unknown' : 'other');
+
+        return in_array($aim, ['clicks', 'other', 'unknown'], true) && preg_match('/MESSENGER|WHATSAPP|INSTAGRAM_DIRECT/', $to) ? 'chats' : $aim;
+    }
+
+    /** A list that Meta gives in pages. */
+    private function all(string $token, string $path, array $with): array
+    {
+        $rows = [];
+        $after = null;
+        for ($page = 0; $page < self::MOST_PAGES; $page++) {
+            $got = $this->ask($token, 'get', $path, array_filter(['limit' => 200, 'after' => $after] + $with));
+            array_push($rows, ...($got['data'] ?? []));
+            $after = isset($got['paging']['next']) ? ($got['paging']['cursors']['after'] ?? null) : null;
+            if ($after === null) {
+                break;
+            }
+        }
+
+        return $rows;
     }
 
     /** Pause, switch on, or another daily budget, for a campaign or an ad set of this account. */
@@ -123,11 +210,11 @@ class MetaAds
         Cache::forget(self::KEPT);
     }
 
-    private function brought(array $actions): array
+    private function brought(array $actions, array $kinds = self::BROUGHT): array
     {
         $by = array_column($actions, 'value', 'action_type');
 
-        return array_map(fn (array $names) => (int) (collect($names)->map(fn ($n) => $by[$n] ?? null)->first(fn ($v) => $v !== null) ?? 0), self::BROUGHT);
+        return array_map(fn (array $names) => (int) (collect($names)->map(fn ($n) => $by[$n] ?? null)->first(fn ($v) => $v !== null) ?? 0), $kinds);
     }
 
     /** @return array{string, string} */

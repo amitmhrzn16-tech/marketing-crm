@@ -123,7 +123,7 @@ class ClaudeTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/message|whatsapp|scrape|lead-search|approve|users|email|birthdays|trigger/', $t[2]);
             $this->assertSame([], array_diff($t[5] ?? [], array_keys($t[4])), $name);
         }
-        foreach (['overview', 'find_vendors', 'vendor_parcels', 'posts', 'growth', 'ads'] as $read) {
+        foreach (['overview', 'find_vendors', 'vendor_parcels', 'posts', 'growth', 'ads', 'ad_check'] as $read) {
             $this->assertFalse($this->tool($read)[0], $read);
         }
     }
