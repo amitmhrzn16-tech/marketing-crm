@@ -38,6 +38,7 @@ use App\Http\Controllers\PartnerClientWebhookController;
 use App\Http\Controllers\LeadSearchController;
 use App\Http\Controllers\ScraperController;
 use App\Http\Controllers\SiteChatController;
+use App\Http\Controllers\ShopScoreController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\LeadAgentController;
@@ -162,6 +163,10 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch ('/admin/lead-searches/{search}',   [LeadSearchController::class, 'update']);
         Route::delete('/admin/lead-searches/{search}',   [LeadSearchController::class, 'destroy']);
 
+        // Shops' public numbers and comments: the weekly switch, and the best ones to Slack.
+        Route::patch ('/admin/shop-scores',          [ShopScoreController::class, 'settings']);
+        Route::post  ('/admin/shop-scores/tell',     [ShopScoreController::class, 'tell'])->middleware('throttle:6,1');
+
         Route::get   ('/admin/vendor-care',        [VendorCareController::class, 'current']);
         Route::patch ('/admin/vendor-care',        [VendorCareController::class, 'update']);
 
@@ -178,6 +183,7 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put   ('/admin/agents/lead',                 [LeadAgentController::class, 'save']);
         Route::patch ('/admin/agents/lead',                 [LeadAgentController::class, 'mode']);
         Route::patch ('/admin/agents/lead/site-chat',       [LeadAgentController::class, 'siteChat']);
+        Route::post  ('/admin/agents/lead/website-link',   [LeadAgentController::class, 'websiteLink'])->middleware('throttle:10,1');
         Route::post  ('/admin/agents/lead/opener',         [LeadAgentController::class, 'opener'])->middleware('throttle:60,1');
         Route::post  ('/admin/agents/lead/practice',        [LeadAgentController::class, 'practise'])->middleware('throttle:60,1');
         Route::delete('/admin/agents/lead/practice/{case}', [LeadAgentController::class, 'clear']);
@@ -319,6 +325,9 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::post  ('/scrape/sites', [ScraperController::class, 'sites'])->middleware('throttle:20,1');
             Route::get   ('/scrape/jobs', [ScraperController::class, 'jobs']);
             Route::get   ('/lead-searches', [LeadSearchController::class, 'index']);
+            Route::get   ('/shop-scores',                  [ShopScoreController::class, 'index']);
+            Route::post  ('/shop-scores/read',             [ShopScoreController::class, 'read'])->middleware('throttle:20,1');
+            Route::post  ('/shop-scores/{lead}/written',   [ShopScoreController::class, 'written']);
 
             Route::get   ('/automations/options', [AutomationController::class, 'options']);
             Route::get   ('/automations',         [AutomationController::class, 'index']);

@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
@@ -14,7 +15,7 @@ return new class extends Migration
             $table->string('name')->unique();
             $table->string('mode', 20)->default('off');
             // The chat on the website answers people there, so it has a switch of its own.
-            $table->boolean('site_chat')->default(false);
+            $table->boolean('site_chat')->default(true);
             $table->json('sop');
             $table->unsignedInteger('version')->default(1);
             $table->timestamps();
@@ -71,6 +72,12 @@ return new class extends Migration
             $table->foreignId('user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->timestamp('created_at');
         });
+
+        // The team hears of a finished talk where it hears of new leads.
+        foreach (DB::table('slack_configs')->where('channel', 'marketing')->get() as $c) {
+            $events = json_decode((string) $c->events, true) ?: [];
+            DB::table('slack_configs')->where('channel', 'marketing')->update(['events' => json_encode(array_values(array_unique([...$events, 'chat.finished'])))]);
+        }
     }
 
     public function down(): void

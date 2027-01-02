@@ -28,6 +28,9 @@ Schedule::command('crm:follow-new-vendors')->everyMinute()->withoutOverlapping(1
 // Searches for shops that could become vendors. Off until an admin sets a limit and switches it on; it messages nobody.
 Schedule::command('crm:search-leads')->everyMinute()->withoutOverlapping(10)->runInBackground();
 
+// Shops' public Instagram and TikTok numbers and comments. Off until an admin switches it on; inside the same monthly limit.
+Schedule::command('crm:read-shops')->everyMinute()->withoutOverlapping(10)->runInBackground();
+
 // Shops' own websites that somebody asked to read, on Lead search. No cost, and nobody is messaged.
 Schedule::command('crm:read-shop-sites')->everyMinute()->withoutOverlapping(10)->runInBackground();
 

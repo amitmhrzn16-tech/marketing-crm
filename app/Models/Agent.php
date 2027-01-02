@@ -20,7 +20,7 @@ class Agent extends Model
 
     public static function lead(): self
     {
-        return self::query()->firstOrCreate(['name' => 'lead'], ['mode' => 'off', 'sop' => Sop::first(), 'version' => 1])->refresh();
+        return self::query()->firstOrCreate(['name' => 'lead'], ['mode' => 'practice', 'site_chat' => true, 'sop' => Sop::first(), 'version' => 1])->refresh();
     }
 
     public function changes(): HasMany

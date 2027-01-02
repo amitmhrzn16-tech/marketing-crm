@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Services\LeadAgent\WebsiteLeads;
+use App\Support\WebsiteKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,9 +14,7 @@ class WebsiteLeadController extends Controller
 {
     public function __invoke(Request $request, WebsiteLeads $leads): JsonResponse
     {
-        $secret = trim((string) config('services.website.leads_secret'));
-        abort_if($secret === '', 503, 'The website is not connected yet.');
-        abort_unless(hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $secret), (string) $request->header('X-Packrs-Signature')), 401, 'Wrong signature.');
+        WebsiteKey::check($request);
 
         $booking = $request->validate([
             'id' => ['required', 'integer', 'min:1'],

@@ -104,6 +104,10 @@ return [
             'facebook'  => env('APIFY_ACTOR_FACEBOOK',  'apify/facebook-pages-scraper'),
             'maps'      => env('APIFY_ACTOR_MAPS',      'compass/crawler-google-places'),
             'linkedin'  => env('APIFY_ACTOR_LINKEDIN',  'bebity/linkedin-people-search-scraper'),
+            // Leads > Shop scores: each shop's public numbers, and the comments under its posts.
+            'tiktok_pages'       => env('APIFY_ACTOR_TIKTOK_PAGES',       'clockworks/tiktok-profile-scraper'),
+            'tiktok_comments'    => env('APIFY_ACTOR_TIKTOK_COMMENTS',    'clockworks/tiktok-comments-scraper'),
+            'instagram_comments' => env('APIFY_ACTOR_INSTAGRAM_COMMENTS', 'apify/instagram-comment-scraper'),
         ],
     ],
 

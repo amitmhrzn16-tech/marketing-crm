@@ -9,13 +9,15 @@ use App\Models\Client;
 use App\Models\ContentSchedule;
 use App\Models\Lead;
 use App\Models\SlackConfig;
+use App\Support\ShopWords;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Slack notifier — sends Block Kit messages to one of two configured channels:
+ * Slack notifier — sends Block Kit messages to one of three configured channels:
  *  - 'content'   — content-creation pipeline events
  *  - 'marketing' — lead / client / sales pipeline events
+ *  - 'shops'     — the best shops found, for the team to write to
  *
  * Whether an event actually fires is controlled by the per-channel
  * `enabled` flag and `events` allowlist stored in `slack_configs`.
@@ -39,6 +41,9 @@ final class SlackNotifier
             'client.created',
             'chat.finished',
         ],
+        'shops' => [
+            'shops.best',
+        ],
     ];
 
     public const EVENT_LABELS = [
@@ -53,6 +58,7 @@ final class SlackNotifier
         'lead.webhook_received'  => 'Lead from ad webhook',
         'client.created'         => 'New client added',
         'chat.finished'          => 'Talk on the website chat',
+        'shops.best'             => 'The best shops to write to',
     ];
 
     /**
@@ -191,6 +197,42 @@ final class SlackNotifier
         $this->dispatchEvent($event, $client->name ?: 'Unnamed client', '', $fields, ["Client #{$client->id}"]);
     }
 
+    /**
+     * The best shops in one message, each with its reason and a link into marketing.
+     * No phone number goes along. False when it is off, has no address, or Slack didn't take it.
+     *
+     * @param iterable<\App\Models\ShopScore> $scores
+     */
+    public function bestShops(iterable $scores): bool
+    {
+        $cfg = SlackConfig::find('shops');
+        if (! $cfg?->enabled || ! $cfg->address() || ! in_array('shops.best', $cfg->events ?? [], true)) {
+            return false;
+        }
+        $lines = [];
+        foreach ($scores as $s) {
+            $why = ShopWords::why($s->facts);
+            $lines[] = sprintf("*<%s|%s>*  %d out of 100\n%s", url("/admin/leads/{$s->lead_id}"), self::plain($s->lead->name), $s->score, self::plain($why));
+        }
+        if ($lines === []) {
+            return false;
+        }
+        $title = count($lines) === 1 ? '1 good shop to write to' : count($lines).' good shops to write to';
+        try {
+            return Http::timeout(5)->post($cfg->address(), $this->buildPayload('shops.best', $title, implode("\n\n", $lines), [], ['The message for each is ready in marketing, under Leads, Shop scores. A person sends it.']))->successful();
+        } catch (\Throwable $e) {
+            Log::warning('slack.notify_failed', ['event' => 'shops.best', 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /** A shop's name comes from the web: in Slack <!channel> would call everybody. */
+    private static function plain(string $s): string
+    {
+        return str_replace(['&', '<', '>', '|', '*'], ['&amp;', '&lt;', '&gt;', ' ', ''], trim(preg_replace('/\s+/u', ' ', $s) ?? ''));
+    }
+
     /** Send a one-off test message — used by the admin settings UI. */
     public function sendTest(string $channel): array
     {
@@ -198,7 +240,7 @@ final class SlackNotifier
         if (!$cfg) {
             return ['ok' => false, 'message' => "Unknown channel: {$channel}"];
         }
-        if (!$cfg->webhook_url) {
+        if (!$cfg->address()) {
             return ['ok' => false, 'message' => 'No webhook URL configured for this channel.'];
         }
 
@@ -211,7 +253,7 @@ final class SlackNotifier
         );
 
         try {
-            $r = Http::timeout(5)->post($cfg->webhook_url, $payload);
+            $r = Http::timeout(5)->post($cfg->address(), $payload);
             return [
                 'ok'      => $r->successful(),
                 'status'  => $r->status(),

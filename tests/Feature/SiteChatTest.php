@@ -72,10 +72,9 @@ class SiteChatTest extends TestCase
         return app(SiteChat::class)->reportQuiet();
     }
 
-    public function test_it_starts_switched_off_and_then_answers_nobody(): void
+    public function test_switched_off_it_answers_nobody(): void
     {
-        Agent::query()->delete();
-        $this->assertFalse(Agent::lead()->site_chat);
+        Agent::lead()->update(['site_chat' => false]);
         $this->say('Namaste')->assertStatus(503);
         $this->assertSame(0, AgentCase::count());
     }
@@ -86,6 +85,26 @@ class SiteChatTest extends TestCase
         $this->say('Namaste', visitor: 'short')->assertUnprocessable();
         $this->say(str_repeat('a', 501))->assertUnprocessable();
         $this->assertSame(0, AgentCase::count());
+    }
+
+    public function test_the_link_made_on_the_page_is_what_the_website_signs_with(): void
+    {
+        config(['services.website.leads_secret' => null]);
+        $this->say('Namaste')->assertStatus(503);
+        $this->actingAs(User::create(['name' => 'Sample', 'email' => uniqid().'@example.test', 'password' => 'Sample-pass-1', 'role' => UserRole::Admin, 'is_active' => true]), 'sanctum');
+        $this->getJson('/api/admin/agents/lead')->assertJson(['website_on' => false, 'slack_on' => true]);
+        $link = $this->postJson('/api/admin/agents/lead/website-link')->assertOk()->json('link');
+        $this->assertMatchesRegularExpression('~/api/webhooks/leads/chat\?key=[A-Za-z0-9]{48}$~', $link);
+        $key = substr($link, -48);
+        $this->assertStringNotContainsString($key, $this->getJson('/api/admin/agents/lead')->assertJson(['website_on' => true])->getContent());
+        $this->assertStringNotContainsString($key, json_encode(\Illuminate\Support\Facades\DB::table('links')->get()));
+        $ask = fn (string $body, string $k) => $this->call('POST', '/api/webhooks/leads/chat', server: ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json', 'HTTP_X_PACKRS_SIGNATURE' => 'sha256='.hash_hmac('sha256', $body, $k)], content: $body);
+        $ask('{"check":true}', $key)->assertOk()->assertExactJson(['ok' => true, 'chat' => true]);
+        $ask('{"check":true}', self::SECRET)->assertUnauthorized();
+        $this->assertSame(0, AgentCase::count());
+        // A new link ends the old one.
+        $this->postJson('/api/admin/agents/lead/website-link')->assertOk();
+        $ask('{"check":true}', $key)->assertUnauthorized();
     }
 
     public function test_a_talk_ends_as_a_lead_and_one_report(): void

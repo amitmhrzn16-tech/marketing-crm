@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\Agent;
 use App\Services\SiteChat;
+use App\Support\WebsiteKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -13,9 +15,11 @@ class SiteChatController extends Controller
 {
     public function __invoke(Request $request, SiteChat $chat): JsonResponse
     {
-        $secret = trim((string) config('services.website.leads_secret'));
-        abort_if($secret === '', 503, 'The website is not connected yet.');
-        abort_unless(hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $secret), (string) $request->header('X-Packrs-Signature')), 401, 'Wrong signature.');
+        WebsiteKey::check($request);
+        // The website's admin asks whether the two can talk.
+        if ($request->boolean('check')) {
+            return response()->json(['ok' => true, 'chat' => Agent::lead()->site_chat]);
+        }
 
         $d = $request->validate([
             'visitor' => ['required', 'string', 'regex:/^[A-Za-z0-9\-]{20,64}$/'],

@@ -28,7 +28,7 @@ export default function LeadAgent() {
   const mode = MODES.find((x) => x.key === b.mode);
 
   return (
-    <Page about="It jokes a little, gets to know the shop, answers what bothers it, and offers to test one parcel. This is a test version, so it sends nobody anything.">
+    <Page about="It jokes a little, gets to know the shop, answers what bothers it, and offers to test one parcel. On the website chat it answers by itself. On WhatsApp it only practises, so nothing is sent there.">
       <Trouble>{trouble}</Trouble>
       <p role="status" className={saved ? "mb-4 rounded-lg bg-emerald-100 px-4 py-3 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200" : "sr-only"}>{saved}</p>
 
@@ -172,6 +172,32 @@ function Report({ r }) {
   );
 }
 
+/** The website needs one link from here. It carries the key, so it is shown once. */
+function Connect({ b, onTrouble }) {
+  const [link, setLink] = useState("");
+  const [sure, setSure] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const make = async () => {
+    try { setLink((await api.post("/admin/agents/lead/website-link")).link); setCopied(false); setSure(false); onTrouble(""); } catch (x) { onTrouble(wordsOf(x)); }
+  };
+  const copy = () => navigator.clipboard.writeText(link).then(() => setCopied(true)).catch(() => onTrouble("The browser didn't let it copy. Select the link and copy it."));
+  return (
+    <Panel title="Connect the website" aside={b.website_on ? <State tone="ok">A link is made</State> : <State tone="warn">Not yet</State>}>
+      <div className="space-y-3 px-4 py-4 sm:px-5">
+        <p className="max-w-prose text-pretty">Make the link here and copy it. Then paste it in the website's admin, under “Website chat”. The chat and the pickup requests both use it.</p>
+        {link && <><input readOnly aria-label="The link for the website" value={link} onFocus={(e) => e.target.select()} className="field !mt-0" /><p className="soft">It is shown only now. Give it to nobody else.</p></>}
+        <div className="flex flex-wrap gap-2">
+          {link && <button type="button" className="btn-main" onClick={copy}>{copied ? "Copied" : "Copy the link"}</button>}
+          {!link && !b.website_on && <button type="button" className="btn-main" onClick={make}>Make the link</button>}
+          {!link && b.website_on && !sure && <button type="button" className="btn" onClick={() => setSure(true)}>Make a new link</button>}
+          {!link && sure && <><button type="button" className="btn-main" onClick={make}>Yes, the old one stops</button><button type="button" className="btn-quiet" onClick={() => setSure(false)}>Keep the old one</button></>}
+        </div>
+        {!b.slack_on && <p className={noteCls("warn")}>Slack doesn't get the reports yet. In Settings, Slack, switch on the marketing channel and “Talk on the website chat”.</p>}
+      </div>
+    </Panel>
+  );
+}
+
 function SiteChat({ b, busy, onTrouble, onLoad, onSwitch }) {
   const [chat, setChat] = useState(null);
   const [open, setOpen] = useState(null);
@@ -181,6 +207,7 @@ function SiteChat({ b, busy, onTrouble, onLoad, onSwitch }) {
         <p className="max-w-prose text-pretty">{b.site_chat ? "On. Visitors of the website get answers there." : "Off. Visitors of the website don't see the chat."}<span className="soft block">A talk that is quiet for 10 minutes goes to Slack as a report, a complaint after 2.</span></p>
         <button type="button" className="btn" disabled={busy} onClick={() => onSwitch(!b.site_chat)}>{b.site_chat ? "Switch it off" : "Switch it on"}</button>
       </section>
+      <Connect b={b} onTrouble={onTrouble} />
       <div className="grid items-start gap-x-5 lg:grid-cols-[3fr_2fr]">
         <Try key="site" b={b} place="site" title="Write as a visitor would" onTrouble={onTrouble} onChat={setChat} />
         <Panel title="What Slack would get">{chat?.report ? <Report r={chat.report} /> : <Empty>Write in the chat, and the report builds up here.</Empty>}</Panel>
@@ -349,7 +376,7 @@ function Sop({ b, busy, onSave }) {
 function Leads({ b, busy, onStop }) {
   return (
     <Panel title="Website leads" aside="The last 30">
-      {!b.website_on && <p className={`border-b border-slate-200 px-4 py-3.5 dark:border-slate-800 sm:px-5 ${noteCls("warn")}`}>The website isn't connected yet, so its pickup requests don't arrive here.</p>}
+      {!b.website_on && <p className={`border-b border-slate-200 px-4 py-3.5 dark:border-slate-800 sm:px-5 ${noteCls("warn")}`}>The website isn't connected yet, so its pickup requests don't arrive here. Make the link under Website chat.</p>}
       {b.cases.length === 0 && <Empty>A shop that asks for a pickup on the website shows here, with the day it agreed to hear from you.</Empty>}
       {b.cases.map((c) => (
         <article key={c.id} className="space-y-3 border-t border-slate-200 px-4 py-4 first:border-t-0 dark:border-slate-800 sm:px-5">

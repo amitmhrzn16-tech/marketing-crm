@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Models\Agent;
 use App\Models\AgentCase;
 use App\Models\ContactStop;
+use App\Models\SlackConfig;
 use App\Services\LeadAgent\Examples;
 use App\Services\LeadAgent\LeadAgent;
 use App\Services\LeadAgent\Opener;
@@ -14,6 +15,7 @@ use App\Services\LeadAgent\RateBook;
 use App\Services\LeadAgent\Report;
 use App\Services\LeadAgent\Sop;
 use App\Services\LeadAgent\WebsiteRates;
+use App\Support\WebsiteKey;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +36,7 @@ class LeadAgentController extends Controller
         return response()->json([
             'mode' => $agent->mode, 'site_chat' => $agent->site_chat, 'chat_count' => count(Examples::all()), 'version' => $agent->version, 'sop' => $agent->sop, 'first' => Sop::first(),
             'rates' => ['places' => RateBook::read($rates['rows'], $agent->sop['valley'])->count(), 'at' => $rates['at'], 'problem' => $rates['problem']],
-            'website_on' => trim((string) config('services.website.leads_secret')) !== '',
+            'website_on' => WebsiteKey::get() !== '', 'slack_on' => $this->slackOn(),
             'changes' => $agent->changes()->with('user:id,name')->limit(20)->get()->map(fn ($c) => ['id' => $c->id, 'what' => $c->what, 'version' => $c->version, 'by' => $c->user?->name ?? 'Somebody', 'at' => $c->created_at, 'sop' => $c->sop]),
             'cases' => $cases->map(fn (AgentCase $c) => $this->chat($c) + ['lead' => $c->lead->only(['id', 'name']), 'agreed_at' => $c->agreed_at, 'agreed_how' => $c->agreed_how, 'stopped' => in_array(AgentCase::numberOf($c->lead->phone), $stops, true)]),
             'talks' => AgentCase::query()->whereNotNull('visitor')->with('messages')->latest('updated_at')->limit(30)->get()
@@ -149,6 +151,22 @@ class LeadAgentController extends Controller
         }
 
         return $this->index($request);
+    }
+
+    /** POST /admin/agents/lead/website-link: a new link for the website's admin. It is shown this once. */
+    public function websiteLink(Request $request): JsonResponse
+    {
+        $link = WebsiteKey::make();
+        Agent::lead()->note('Made a link for the website', $request->user()->id);
+
+        return response()->json(['link' => $link]);
+    }
+
+    private function slackOn(): bool
+    {
+        $c = SlackConfig::find('marketing');
+
+        return $c !== null && $c->enabled && filled($c->webhook_url) && in_array('chat.finished', $c->events ?? [], true);
     }
 
     /** POST /admin/agents/lead/opener: a practice chat as it stands after the first message to one of the made-up shops. */

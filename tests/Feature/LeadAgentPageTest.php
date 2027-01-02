@@ -73,6 +73,7 @@ class LeadAgentPageTest extends TestCase
 
     public function test_a_pickup_request_becomes_one_lead_with_one_case_and_when_it_agreed(): void
     {
+        Agent::lead()->update(['mode' => 'off']);
         $this->book()->assertOk()->assertJson(['ok' => true, 'result' => 'new']);
         $lead = Lead::sole();
         $this->assertSame(['Paper Lantern Gifts', '9800000041', 'website_pickup', 'new'], [$lead->name, $lead->phone, $lead->source, $lead->status->value]);
@@ -130,7 +131,7 @@ class LeadAgentPageTest extends TestCase
 
     public function test_switched_off_it_writes_nothing(): void
     {
-        $this->assertSame('off', Agent::lead()->mode);
+        Agent::lead()->update(['mode' => 'off']);
         $this->book()->assertOk();
         $this->assertSame(0, AgentCase::sole()->messages()->where('way', 'out')->count());
     }
@@ -160,10 +161,11 @@ class LeadAgentPageTest extends TestCase
     public function test_the_switch_has_only_off_and_practice(): void
     {
         $this->as(UserRole::Admin);
-        $this->getJson('/api/admin/agents/lead')->assertOk()->assertJson(['mode' => 'off', 'version' => 1, 'sop' => ['person' => ['name' => '', 'phone' => '9802375593']], 'rates' => ['places' => 18, 'problem' => null]]);
+        $this->getJson('/api/admin/agents/lead')->assertOk()->assertJson(['mode' => 'practice', 'site_chat' => true, 'version' => 1, 'sop' => ['person' => ['name' => '', 'phone' => '9802375593']], 'rates' => ['places' => 18, 'problem' => null]]);
         $this->patchJson('/api/admin/agents/lead', ['mode' => 'live'])->assertUnprocessable();
         $this->patchJson('/api/admin/agents/lead', ['mode' => 'test'])->assertUnprocessable();
-        $this->patchJson('/api/admin/agents/lead', ['mode' => 'practice'])->assertOk()->assertJson(['mode' => 'practice'])->assertJsonPath('changes.0.what', 'Switched to Practice');
+        $this->patchJson('/api/admin/agents/lead', ['mode' => 'off'])->assertOk()->assertJson(['mode' => 'off'])->assertJsonPath('changes.0.what', 'Switched off');
+        $this->patchJson('/api/admin/agents/lead', ['mode' => 'practice'])->assertOk()->assertJsonPath('changes.0.what', 'Switched to Practice');
     }
 
     public function test_the_sop_page_is_saved_with_who_and_when_and_not_over_a_newer_one(): void
