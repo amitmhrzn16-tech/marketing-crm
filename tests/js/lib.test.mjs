@@ -285,6 +285,8 @@ test("the ad's words: every suggestion passes its own look-over, and a bad ad do
   assert.match(lookOver("Are you broke? Message us, Rs 100")[0][1], /personal/);
   assert.match(lookOver(`${"a".repeat(140)}\nMessage us, Rs 100`)[0][1], /140 letters/);
   assert.deepEqual([lookOver("  "), lookOver("Rs 100 delivery. Message us.")], [[], []]);
+});
+
 test("a Slack card says which address it uses and when a test can go out", () => {
   const shops = { channel: "shops", webhook_url: null, uses: "marketing" };
   assert.equal(slackState(shops, "").canTest, true);
