@@ -1,12 +1,11 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { api } from "../lib/api";
 import { rupees } from "../lib/care.js";
-import { KINDS, STATES, aboutOf, draftOf, emptyDraft, isTyped, matches, monthName, nextWords, notesOf, rowWords, sameSteps, stepWords, stepsOf, sumsOf } from "../lib/rebates.js";
+import { KINDS, STATES, UNITS, aboutOf, draftOf, emptyDraft, isTyped, matches, monthName, nextWords, notesOf, rowWords, sameSteps, stepWords, stepsOf, sumsOf } from "../lib/rebates.js";
 import Icon from "../components/Icon.jsx";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 
 const when = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
-const UNITS = { parcel: "Rs a parcel", percent: "% of delivery charges" };
 
 /** Vendors' monthly rebates: accounting's month, and the amounts, which are the same ones there and here. */
 export default function Rebates() {
@@ -142,13 +141,19 @@ function AmountsForm({ start, saved, save, can, also, onSave }) {
   const same = saved !== null && unit === saved.unit && sameSteps(steps, saved.steps);
   // Nothing typed yet is not a mistake.
   const fresh = draft.length === 1 && !isTyped(draft[0]);
+  // Rs 10 back a parcel and a fixed rate of Rs 10 are far apart, so rates never move from one to the other.
+  const pick = (u) => {
+    setUnit(u);
+    if ((u === "fixed") !== (unit === "fixed")) setDraft(u === start.unit && start.steps.length ? start.steps.map(draftOf) : draft.map((d) => emptyDraft(d.from)));
+  };
   const edit = (i, d) => setDraft(draft.map((x, n) => (n === i ? { ...x, ...d } : x)));
 
   return (
     <form className="space-y-4" onSubmit={(e) => { e.preventDefault(); onSave({ unit, steps }); }}>
       <div role="group" aria-label="How the rebate is worked out" className="flex flex-wrap gap-2">
-        {Object.entries(UNITS).map(([u, label]) => <button key={u} type="button" aria-pressed={unit === u} disabled={!can} onClick={() => setUnit(u)} className={"btn " + (unit === u ? "!border-brand-600 !bg-sun-pale dark:!border-brand-300 dark:!bg-slate-800" : "")}>{label}</button>)}
+        {Object.entries(UNITS).map(([u, label]) => <button key={u} type="button" aria-pressed={unit === u} disabled={!can} onClick={() => pick(u)} className={"btn " + (unit === u ? "!border-brand-600 !bg-sun-pale dark:!border-brand-300 dark:!bg-slate-800" : "")}>{label}</button>)}
       </div>
+      {unit === "fixed" && <p className="soft max-w-prose text-pretty text-[15px]">What a parcel costs the vendor in the end. What it was charged above this comes back: charged Rs 120 with a fixed rate of Rs 100, Rs 20 comes back. Type 0 where there is no fixed rate.</p>}
       <div>
         <label htmlFor={id} className="font-semibold">Parcels a month to activate the rebate</label>
         <p id={`${id}-about`} className="soft max-w-prose text-pretty text-[15px]">With fewer delivered parcels in the month there is no rebate. From this number on, all of them count.</p>

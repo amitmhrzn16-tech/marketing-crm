@@ -334,3 +334,16 @@ test("follow-ups: why a vendor is listed, which message is next, and a cost nobo
   assert.deepEqual(partsOf({ messages: 0, plan: null, staff: null, rebates: 5 }).map((x) => x[1]), [0, null, null, 5]);
   for (const k of ["ready", "ask", "wait", "rest", "stop", "number"]) assert.ok(STATES[k], k);
 });
+
+test("a fixed delivery rate says what comes back", () => {
+  const split = { inside: { parcels: 9, charges: 1000, rate: 100, rebate: 140 }, branch: { parcels: 0, charges: 0, rate: 150, rebate: 0 }, home: { parcels: 1, charges: 220, rate: 0, rebate: 0 } };
+  const r = { unit: "fixed", state: "open", ready: true, active: true, below: 2, reading: { of: 10, read: 10 }, split };
+  assert.equal(rateWords("fixed", { inside: 100, branch: 100, home: 100 }), "Fixed rate Rs 100");
+  assert.equal(rowWords(r), "Fixed rates: Inside valley Rs 100, NCM branch Rs 150, NCM home none");
+  assert.deepEqual(sumsOf(r, (n) => `Rs ${n}`), ["Inside valley: 9 parcels, Rs 1000 charged. Above Rs 100 each: Rs 140", "NCM home: 1 parcel, Rs 220 charged. No fixed rate, so no rebate"]);
+  assert.deepEqual(notesOf(r), ["2 parcels cost less than the fixed rate, so they give nothing back."]);
+  const d = (from, inside, branch, home) => ({ from, inside, branch, home });
+  assert.match(stepsOf([d("1", "100", "", "0")], "fixed").wrong, /fixed rates/);
+  assert.match(stepsOf([d("1", "1001", "0", "0")], "fixed").wrong, /more than/);
+  assert.equal(stepsOf([d("1", "100", "150", "0")], "fixed").wrong, null);
+});
