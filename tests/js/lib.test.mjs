@@ -1,5 +1,6 @@
 import { fileTrouble, sendFile } from "../../src/lib/studio.js";
 import { captionHelp, byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
+import { slackState } from "../../src/lib/slack.js";
 import { MODES, knownOf, resultWords } from "../../src/lib/agent.js";
 import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
@@ -241,4 +242,15 @@ test("shop scores: bars go from the most, and nothing is read before the key and
   assert.match(stopOf(r, "numbers", "tiktok"), /key/);
   assert.match(stopOf({ ...r, key_set: true, month_limit_usd: 5 }, "comments", "tiktok"), /numbers first/);
   assert.deepEqual(readOf({ status: "done", kind: "comments", created_leads: 45 }), ["ok", "45 comments"]);
+});
+
+test("a Slack card says which address it uses and when a test can go out", () => {
+  const shops = { channel: "shops", webhook_url: null, uses: "marketing" };
+  assert.equal(slackState(shops, "").canTest, true);
+  assert.match(slackState(shops, "").note, /saved for Marketing & Sales/);
+  assert.deepEqual([slackState(shops, "#marketing-and-sales").canTest, slackState(shops, "#marketing-and-sales").warn], [false, true]);
+  assert.match(slackState(shops, "#marketing-and-sales").note, /name or link doesn't work.*Leave it empty/);
+  assert.equal(slackState(shops, "https://hooks.slack.com/services/x").note, "Save first, then send a test.");
+  assert.match(slackState({ ...shops, uses: null }, "").note, /No Slack address is saved yet.*Marketing & Sales/);
+  assert.equal(slackState({ channel: "content", webhook_url: "https://hooks.slack.com/a", uses: "own" }, "https://hooks.slack.com/a").canTest, true);
 });
