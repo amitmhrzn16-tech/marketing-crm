@@ -8,7 +8,7 @@ import VendorPanel from "../components/vendors/VendorPanel.jsx";
 import VendorRow from "../components/vendors/VendorRow.jsx";
 
 const SHOW = [["", "All vendors"], ["waiting", "Waiting for approval"], ["incomplete", "Needs details"], ["back", "Sent back"], ["needs a person", "Needs a person"], ["kyc", "KYC due or to check"],
-  ["practised", "Practice only"], ["done", "In all three"], ["before", "From before"]];
+  ["practised", "Practice only"], ["done", "In all three"], ["before", "From before"], ["listed", "Listed from the DMS"]];
 
 export default function Vendors() {
   const { user } = useAuth();

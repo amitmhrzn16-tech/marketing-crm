@@ -231,7 +231,7 @@ export default function ClientDetail() {
           <Row label="Address"         value={client.address ?? "—"} />
           <Row label="Birthday"        value={client.birthday ? new Date(client.birthday).toLocaleDateString() : "—"} />
           <Row label="Assigned user"   value={client.assigned_user?.name ?? "Unassigned"} />
-          <Row label="Onboarding date" value={client.onboarding_date ? new Date(client.onboarding_date).toLocaleDateString() : "—"} />
+          <Row label="Onboarding date" value={client.added_from ? "In the DMS before it was listed here" : client.onboarding_date ? new Date(client.onboarding_date).toLocaleDateString() : "—"} />
         </Section>
 
         <Section title="KYC documents">

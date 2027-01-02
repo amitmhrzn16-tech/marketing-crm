@@ -19,7 +19,7 @@ const STEPS = {
 export const PLACES = { accounting: "accounting", dms: "the DMS" };
 
 /** [colour, words] for a client that came before this, or one on its way. */
-export const stateOf = (v) => (v.vendor_state === null ? ["none", "From before"] : STATES[v.vendor_state] ?? ["none", v.vendor_state]);
+export const stateOf = (v) => (v.vendor_state === null ? (v.added_from ? ["ok", "In the DMS"] : ["none", "From before"]) : STATES[v.vendor_state] ?? ["none", v.vendor_state]);
 
 /** [colour, words, note] for one place, or null when nothing has gone there yet. */
 export function stepOf(v, place) {

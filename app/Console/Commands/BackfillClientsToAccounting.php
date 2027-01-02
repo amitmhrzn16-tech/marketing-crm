@@ -21,7 +21,7 @@ class BackfillClientsToAccounting extends Command
 
     public function handle(AccountingVendorSync $sync): int
     {
-        $clients = Client::query()->get();
+        $clients = Client::query()->whereNull('added_from')->get();
         $this->info("Found {$clients->count()} client(s).");
 
         if ($this->option('dry-run') || $clients->isEmpty()) {

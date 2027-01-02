@@ -41,6 +41,8 @@ class ClientController extends Controller
         if ($p = $request->query('priority')) $q->where('priority', $p);
         if ($u = $request->query('assigned_user_id')) $q->where('assigned_user_id', $u);
         if ($c = $request->query('created_by'))       $q->where('created_by', $c);
+        // Won or typed by somebody here, without those listed from the DMS by themselves.
+        if ($request->boolean('typed'))               $q->whereNull('added_from');
         if ($kw = $request->query('q')) {
             $q->where(fn ($w) => $w
                 ->where('name',   'like', "%{$kw}%")

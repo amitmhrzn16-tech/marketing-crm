@@ -39,8 +39,9 @@ class VendorController extends Controller
             ->with(['creator:id,name', 'vendorApprover:id,name', 'details.typist:id,name', 'details.checker:id,name'])
             ->when($show === 'kyc', fn ($q) => $q->whereHas('details', fn ($d) => $d->kycOpen())
                 ->orderBy(VendorDetail::select('kyc_due_on')->whereColumn('client_id', 'clients.id')))
-            ->when($show === 'before', fn ($q) => $q->whereNull('vendor_state'))
-            ->when(! in_array($show, ['', 'before', 'kyc'], true), fn ($q) => $q->where('vendor_state', $show))
+            ->when($show === 'before', fn ($q) => $q->whereNull('vendor_state')->whereNull('added_from'))
+            ->when($show === 'listed', fn ($q) => $q->where('added_from', 'dms'))
+            ->when(! in_array($show, ['', 'before', 'listed', 'kyc'], true), fn ($q) => $q->where('vendor_state', $show))
             ->when($kw !== '', fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', "%{$kw}%")->orWhere('mobile', 'like', "%{$kw}%")
                 ->orWhere('owner_first_name', 'like', "%{$kw}%")->orWhere('owner_last_name', 'like', "%{$kw}%")))
             ->orderByRaw('case when vendor_state in (?, ?, ?, ?) then 0 when vendor_state is null then 2 else 1 end', $needs)
@@ -72,7 +73,7 @@ class VendorController extends Controller
             'needs' => Client::where(fn ($q) => $q->whereIn('vendor_state', [VendorState::Person->value, VendorState::Trying->value,
                 ...($admin ? [VendorState::Waiting->value] : [VendorState::Incomplete->value, VendorState::Back->value])])
                 ->orWhereHas('details', fn ($d) => $d->kycNow($admin)))->count(),
-            'before' => Client::whereNull('vendor_state')->count(),
+            'before' => Client::whereNull('vendor_state')->whereNull('added_from')->count(),
         ]);
     }
 
@@ -188,7 +189,7 @@ class VendorController extends Controller
     private function row(Client $c, ?User $for = null): array
     {
         return $c->only(['id', 'name', 'mobile', 'email', 'owner_first_name', 'owner_middle_name', 'owner_last_name', 'city', 'branch', 'address', 'other_phone', 'postal_code', 'business_type',
-            'vendor_steps', 'vendor_note', 'vendor_approved_at', 'created_at']) + [
+            'vendor_steps', 'vendor_note', 'vendor_approved_at', 'created_at', 'added_from']) + [
                 'vendor_state' => $c->vendor_state?->value,
                 'asked_by' => $c->creator?->name,
                 'approved_by' => $c->vendorApprover?->name,

@@ -297,3 +297,16 @@ test("a Slack card says which address it uses and when a test can go out", () =>
   assert.match(slackState({ ...shops, uses: null }, "").note, /No Slack address is saved yet.*Marketing & Sales/);
   assert.equal(slackState({ channel: "content", webhook_url: "https://hooks.slack.com/a", uses: "own" }, "https://hooks.slack.com/a").canTest, true);
 });
+
+test("the button for vendors that aren't listed says what it does", async () => {
+  const { buttonOf, stateOf, lineOf, whyOf } = await import("../../src/lib/vendorList.js");
+  const r = { figures_on: true, read_at: "2027-01-02T10:00:00Z", problem: null, on: false, listed_at: null, add: [{}, {}] };
+  assert.equal(buttonOf(r), "Add these 2 vendors, and new ones by themselves");
+  assert.equal(buttonOf({ ...r, on: true }), "Add them (2)");
+  assert.equal(buttonOf({ ...r, on: true, add: [] }), null);
+  assert.equal(buttonOf({ ...r, listed_at: "x", add: [] }), "Go on");
+  assert.equal(stateOf({ ...r, figures_on: false })[0], "warn");
+  assert.match(stateOf(r)[1], /^Off\./);
+  assert.equal(lineOf({ phone: null, month: 1, last_parcel_on: "2027-01-01" }), "No number in accounting · 1 parcel in 30 days · last on 1 Jan 2027");
+  assert.match(whyOf({ why: "close", close: [{ name: "Sample" }] }), /Sample/);
+});

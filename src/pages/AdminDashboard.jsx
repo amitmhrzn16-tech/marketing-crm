@@ -23,7 +23,7 @@ export default function AdminDashboard() {
       try {
         const [r, cs, us, ex, ct] = await Promise.all([
           api.get("/admin/reports/users").catch(() => ({ rows: [], totals: {} })),
-          api.get("/clients?status=Added").catch(() => ({ data: [] })),
+          api.get("/clients?status=Added&typed=1").catch(() => ({ data: [] })),
           api.get("/messages/usage").catch(() => ({ rows: [], totals: {} })),
           api.get("/expenses/summary").catch(() => ({ by_status: {}, by_category: {}, by_user: [] })),
           api.get("/admin/content/summary").catch(() => ({ by_status: {}, by_approval: {}, by_user: [] })),

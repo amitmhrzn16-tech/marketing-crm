@@ -474,6 +474,8 @@ class MessageController extends Controller
             ->selectRaw('MAX(messages.created_at) as last_msg_at')
             ->selectRaw('COUNT(messages.id) as msg_count')
             ->groupBy('clients.id', 'clients.name', 'clients.email', 'clients.mobile')
+            // Talks first: a client nobody wrote with yet must not push one out.
+            ->orderByRaw('CASE WHEN COUNT(messages.id) = 0 THEN 1 ELSE 0 END')
             ->orderByRaw('COALESCE(MAX(messages.created_at), clients.created_at) DESC')
             ->limit(100)
             ->get();

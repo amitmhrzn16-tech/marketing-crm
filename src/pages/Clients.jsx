@@ -195,7 +195,7 @@ export default function Clients() {
                   {c.creator?.name ?? "—"}
                 </Td>
                 <Td className="text-slate-500 dark:text-slate-500">
-                  {c.onboarding_date ? new Date(c.onboarding_date).toLocaleDateString() : "—"}
+                  {c.onboarding_date && !c.added_from ? new Date(c.onboarding_date).toLocaleDateString() : "—"}
                 </Td>
                 <Td>
                   <Link to={`${base}/${c.id}`} className="text-brand-600 hover:text-brand-500 dark:text-brand-400 dark:hover:text-brand-300">

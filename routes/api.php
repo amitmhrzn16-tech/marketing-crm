@@ -21,6 +21,7 @@ use App\Http\Controllers\VendorActivityController;
 use App\Http\Controllers\VendorCareController;
 use App\Http\Controllers\VendorController;
 use App\Http\Controllers\VendorKycController;
+use App\Http\Controllers\VendorListController;
 use App\Http\Controllers\VisitOutcomeController;
 use App\Http\Controllers\DashboardSnapshotController;
 use App\Http\Controllers\EmailTemplateController;
@@ -201,6 +202,12 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::patch ('/admin/vendor-care',        [VendorCareController::class, 'update']);
 
         Route::patch ('/admin/vendor-activity',    [VendorActivityController::class, 'update']);
+
+        // Vendors the DMS has and marketing hasn't: listed here by themselves once an admin saw who they are. Nobody is messaged.
+        Route::get   ('/admin/vendor-list',        [VendorListController::class, 'index']);
+        Route::patch ('/admin/vendor-list',        [VendorListController::class, 'update']);
+        Route::post  ('/admin/vendor-list',        [VendorListController::class, 'store']);
+        Route::post  ('/admin/vendor-list/settle', [VendorListController::class, 'settle']);
 
         // Vendors' monthly rebates. Kept in accounting; set here or there, and the same in both.
         Route::get   ('/admin/rebates',            [RebateController::class, 'index']);

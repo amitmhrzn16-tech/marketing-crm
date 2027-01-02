@@ -98,10 +98,14 @@ class VendorCareReader
                 return;
             }
             $this->keepActivity($answer->json('vendors'));
+            $vendors = true;
             $care->update(['activity_to' => $answer->json('to'), 'activity_problem' => $answer->json('problem'),
                 'activity_read_at' => Carbon::parse($answer->json('live_at') ?? $answer->json('read_at'))->setTimezone(config('app.timezone'))]);
         } catch (RuntimeException $e) {
             $care->update(['activity_problem' => $e->getMessage()]);
+        }
+        if (isset($vendors)) {
+            app(VendorLister::class)->run($care->refresh());
         }
     }
 
@@ -214,14 +218,16 @@ class VendorCareReader
             $problem = 'WhatChimp has no key yet, so only chats already here are read.';
         } else {
             $due = Client::query()->whereNotNull('phone_normalized')->where(fn ($q) => $q->whereNull('chat_read_at')->orWhere('chat_read_at', '<=', now()->subHours(6)))
-                ->orderBy('chat_read_at')->orderByDesc('id')->limit(self::CHATS_A_RUN)->get();
+                ->withExists('messages')->orderBy('chat_read_at')->orderByDesc('id')->limit(self::CHATS_A_RUN)->get();
+            // Vendors that were just listed may never have written. Silence says something only from one that did, or when nobody here has a chat.
+            $telling = $due->contains(fn (Client $c) => (bool) $c->messages_exists) || ! Message::query()->where('channel', 'whatsapp')->where('meta->provider', 'whatchimp')->exists();
             $none = 0;
             foreach ($due as $client) {
                 try {
                     $this->chats->import($client);
                 } catch (NoConversation $e) {
                     // Most vendors never wrote there. All of them saying so is more likely a wrong key.
-                    if (++$none === $due->count() && $none > 4) {
+                    if (++$none === $due->count() && $none > 4 && $telling) {
                         $problem = 'WhatChimp showed no chat for any vendor. It says: '.mb_substr($e->getMessage(), 0, 200);
                     }
                 } catch (\Throwable) {

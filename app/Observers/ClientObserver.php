@@ -68,7 +68,8 @@ final class ClientObserver
         if ($client->wasChanged('vendor_state')) {
             $this->tell($client);
         }
-        if (! $client->isHeld()) {
+        // One that was listed from the DMS is in accounting already, perhaps without its number.
+        if (! $client->isHeld() && $client->added_from !== 'dms') {
             $this->accountingSync->push($client);
         }
 

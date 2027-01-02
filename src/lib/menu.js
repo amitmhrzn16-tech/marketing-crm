@@ -10,7 +10,7 @@ export const MENU = {
   admin: [
     { key: "today", label: "Today", icon: "today", tabs: [a("", "Today"), a("/overview", "Dashboard")] },
     { key: "leads", label: "Leads", icon: "leads", tabs: [a("/pipeline", "Pipeline", "module_pipeline"), a("/leads", "Leads"), a("/lead-search", "Lead search"), a("/shop-scores", "Shop scores")] },
-    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/vendor-care", "Parcels and COD"), a("/vendor-activity", "Inactive and falling"), a("/rebates", "Rebates"), a("/clients", "Clients")] },
+    { key: "vendors", label: "Vendors", icon: "vendors", tabs: [a("/vendors", "Vendors"), a("/vendor-care", "Parcels and COD"), a("/vendor-activity", "Inactive and falling"), a("/vendor-list", "Not listed yet"), a("/rebates", "Rebates"), a("/clients", "Clients")] },
     { key: "posts", label: "Posts and ads", icon: "posts", tabs: [a("/content", "Content review"), a("/calendar", "Content calendar"), a("/studio", "Ideas and scripts"), a("/videos", "Videos"), a("/ads", "Ads")] },
     { key: "messages", label: "Messages", icon: "messages", tabs: [
       a("/inbox", "Omni inbox", "module_messages"), a("/whatsapp", "WhatsApp", "module_whatsapp"), a("/messages", "Messages log", "module_messages"),

@@ -6,6 +6,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Client;
 use App\Models\CodCashout;
+use App\Models\VendorLink;
+use App\Support\PhoneNormalizer;
+use App\Support\ShopName;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -141,31 +144,23 @@ class PackrsCashoutWebhookController extends Controller
     }
 
     /**
-     * Build a lookup of local vendors (Clients) keyed by
-     * lower(name)|phone, restricted to the phones present in this batch.
+     * Build a lookup of local vendors (Clients) keyed by name|phone, restricted
+     * to the phones in this batch. The phone is compared as its ten digits. A
+     * name somebody settled, or that was listed from the DMS, needs no phone.
      *
      * @param  array<int,array<string,mixed>>  $rows
-     * @return array<string,int>  composite key → client id
+     * @return array<string,int>  name|phone, or name| alone when settled → client id
      */
     private function vendorIndex(array $rows): array
     {
-        $phones = collect($rows)
-            ->pluck('vendor_phone')
-            ->filter(fn ($p) => is_string($p) && $p !== '')
-            ->unique()
-            ->values();
+        $phones = collect($rows)->pluck('vendor_phone')->filter(fn ($p) => is_string($p))
+            ->map(fn (string $p) => PhoneNormalizer::canonical($p))->filter()->unique()->values();
+        $names = collect($rows)->pluck('vendor_name')->filter(fn ($n) => is_string($n))->map(fn (string $n) => ShopName::key($n))->unique()->values();
 
-        if ($phones->isEmpty()) {
-            return [];
-        }
-
-        return Client::query()
-            ->whereIn('mobile', $phones->all())
-            ->get(['id', 'name', 'mobile'])
-            ->mapWithKeys(fn (Client $c) => [
-                $this->vendorKey($c->name, $c->mobile) => $c->id,
-            ])
-            ->all();
+        return VendorLink::query()->whereNotNull('client_id')->whereIn('name_key', $names)->get(['name_key', 'client_id'])
+            ->mapWithKeys(fn (VendorLink $l) => ["{$l->name_key}|" => $l->client_id])->all()
+            + Client::query()->whereIn('phone_normalized', $phones)->get(['id', 'name', 'phone_normalized'])
+                ->mapWithKeys(fn (Client $c) => [ShopName::key($c->name).'|'.$c->phone_normalized => $c->id])->all();
     }
 
     /**
@@ -174,18 +169,13 @@ class PackrsCashoutWebhookController extends Controller
      */
     private function matchClientId(array $index, array $row): ?int
     {
-        $name  = $row['vendor_name']  ?? null;
-        $phone = $row['vendor_phone'] ?? null;
-
-        if (!is_string($name) || $name === '' || !is_string($phone) || $phone === '') {
-            return null; // match requires BOTH name and phone
+        $name = $row['vendor_name'] ?? null;
+        if (!is_string($name) || $name === '') {
+            return null;
         }
+        $key = ShopName::key($name);
+        $phone = PhoneNormalizer::canonical(is_string($row['vendor_phone'] ?? null) ? $row['vendor_phone'] : null);
 
-        return $index[$this->vendorKey($name, $phone)] ?? null;
-    }
-
-    private function vendorKey(?string $name, ?string $phone): string
-    {
-        return mb_strtolower(trim((string) $name)) . '|' . trim((string) $phone);
+        return $index["{$key}|"] ?? ($phone === null ? null : $index["{$key}|{$phone}"] ?? null);
     }
 }

@@ -30,7 +30,7 @@ export default function BulkSendDialog({ clientIds = [], onClose, onSent }) {
 
   useEffect(() => {
     api.get("/admin/email-templates").then(setTemplates).catch(() => {});
-    api.get("/clients?per_page=200").then((r) => setAllClients(r.data ?? [])).catch(() => {});
+    api.get("/clients?per_page=1000").then((r) => setAllClients(r.data ?? [])).catch(() => {});
   }, []);
 
   useEffect(() => {

@@ -34,6 +34,7 @@ import Today            from "./pages/Today.jsx";
 import Vendors          from "./pages/Vendors.jsx";
 import VendorCare       from "./pages/VendorCare.jsx";
 import VendorActivity   from "./pages/VendorActivity.jsx";
+import VendorList from "./pages/VendorList.jsx";
 import Rebates          from "./pages/Rebates.jsx";
 import NewVendor        from "./pages/NewVendor.jsx";
 import Growth           from "./pages/Growth.jsx";
@@ -123,6 +124,7 @@ function Shell() {
             <Route path="/admin/shop-scores" element={<Role allow="admin"><ShopScores /></Role>} />
             <Route path="/admin/vendor-care" element={<Role allow="admin"><VendorCare /></Role>} />
             <Route path="/admin/vendor-activity" element={<Role allow="admin"><VendorActivity /></Role>} />
+            <Route path="/admin/vendor-list" element={<Role allow="admin"><VendorList /></Role>} />
             <Route path="/admin/rebates" element={<Role allow="admin"><Rebates /></Role>} />
             <Route path="/admin/vendors/new" element={<Role allow="admin"><NewVendor /></Role>} />
             <Route path="/admin/targets"     element={<Role allow="admin"><TargetsEditor /></Role>} />
