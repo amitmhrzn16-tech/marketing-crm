@@ -1,5 +1,7 @@
 import { fileTrouble, sendFile } from "../../src/lib/studio.js";
 import { captionHelp, byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
+import { cantTell, costOf, gotWords, needed, planOf, winnerOf } from "../../src/lib/adcheck.js";
+import { ABOUT, STEPS, WAYS, adOf, lookOver } from "../../src/lib/adwords.js";
 import { slackState } from "../../src/lib/slack.js";
 import { MODES, knownOf, resultWords } from "../../src/lib/agent.js";
 import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
@@ -242,6 +244,47 @@ test("shop scores: bars go from the most, and nothing is read before the key and
   assert.match(stopOf(r, "numbers", "tiktok"), /key/);
   assert.match(stopOf({ ...r, key_set: true, month_limit_usd: 5 }, "comments", "tiktok"), /numbers first/);
   assert.deepEqual(readOf({ status: "done", kind: "comments", created_leads: 45 }), ["ok", "45 comments"]);
+});
+
+const AIMS = { chats: ["chat", "chats"], clicks: ["click", "clicks"] };
+
+test("the ad check: results in words, and what a test costs before it starts", () => {
+  assert.equal(gotWords({ aim: "chats", got: 1, each: 90 }, AIMS, "NPR"), "1 chat, Rs 90 each");
+  assert.equal(gotWords({ aim: "chats", got: 0, each: null }, AIMS, "NPR"), "0 chats");
+  assert.deepEqual([needed(1.5), needed(2)], [79, 24]);
+  assert.deepEqual(costOf(100, 1000).map((x) => [x.total, x.days]), [[15800, 16], [4800, 7]]);
+  assert.deepEqual(costOf(0, 1000), []);
+  assert.equal(planOf({ change: "line", each: null, aDay: 100, cur: "NPR" }, AIMS), null);
+  const p = planOf({ change: "picture", ad: "Momo", each: 100, aDay: 1000, cur: "NPR" }, AIMS);
+  assert.match(p.text, /Ad A: "Momo" as it is now\.\nAd B: the same words, with another picture or video\. Nothing else changes\.\nMoney: Rs 500 a day each, Rs 16,000 in all\.\nTime: 16 days/);
+  // With little money only a big difference can be seen, and with very little not even that.
+  assert.deepEqual([planOf({ change: "line", each: 100, aDay: 300, cur: "NPR" }, AIMS).pick.times, planOf({ change: "line", each: 100, aDay: 100, cur: "NPR" }, AIMS).enough], [2, false]);
+  assert.ok(cantTell({ aims: [{ aim: "chats" }], compared: false }).length === 3);
+});
+
+test("the ad check: a winner is only named when luck can't explain it", () => {
+  const ad = (id, spend, got, aim = "chats") => ({ id, name: id, aim, spend, got });
+  assert.equal(winnerOf(ad("a", 1000, 20), ad("b", 1000, 8), AIMS, "NPR")[0], "ok");
+  assert.match(winnerOf(ad("a", 1000, 8), ad("b", 1000, 20), AIMS, "NPR")[1], /^"b" wins: Rs 50 for one chat, against Rs 125/);
+  assert.match(winnerOf(ad("a", 1000, 25), ad("b", 1000, 0), AIMS, "NPR")[1], /against Rs 1,000 spent and none/);
+  assert.equal(winnerOf(ad("a", 1000, 14), ad("b", 1000, 9), AIMS, "NPR")[0], "none");
+  assert.equal(winnerOf(ad("a", 1000, 7), ad("b", 1000, 1), AIMS, "NPR")[0], "run");
+  // Ten times the money and ten times the chats is the same ad.
+  assert.equal(winnerOf(ad("a", 10000, 100), ad("b", 1000, 10), AIMS, "NPR")[0], "none");
+  assert.match(winnerOf(ad("a", 1, 1), ad("b", 1, 1, "clicks"), AIMS, "NPR")[1], /different things/);
+  assert.equal(winnerOf(ad("a", 1, 1), ad("a", 1, 1), AIMS, "NPR"), null);
+});
+
+test("the ad's words: every suggestion passes its own look-over, and a bad ad doesn't", () => {
+  for (const about of Object.keys(ABOUT)) for (const way of Object.keys(WAYS)) for (const step of Object.keys(STEPS)) for (const lang of ["ne", "en"]) {
+    const fix = lookOver(adOf(about, way, step)[lang]).filter(([t]) => t === "warn").map(([, w]) => w);
+    assert.deepEqual(fix, way === "proof" ? ["Something in [brackets] still has to be filled in."] : [], `${about} ${way} ${step} ${lang}`);
+  }
+  const bad = lookOver("FASTEST DELIVERY SERVICE IN NEPAL!!! Guaranteed the best and cheapest").map(([, w]) => w).join(" ");
+  for (const w of [/prove "fastest", "guaranteed", "best", "cheapest"/, /what to do next/, /spam/, /No price/]) assert.match(bad, w);
+  assert.match(lookOver("Are you broke? Message us, Rs 100")[0][1], /personal/);
+  assert.match(lookOver(`${"a".repeat(140)}\nMessage us, Rs 100`)[0][1], /140 letters/);
+  assert.deepEqual([lookOver("  "), lookOver("Rs 100 delivery. Message us.")], [[], []]);
 });
 
 test("a Slack card says which address it uses and when a test can go out", () => {

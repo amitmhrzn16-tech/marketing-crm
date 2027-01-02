@@ -1,15 +1,60 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { api } from "../lib/api";
 import { broughtOf, dailyOf, goalOf, money, stateOf, together } from "../lib/ads.js";
+import AdCheck from "../components/AdCheck.jsx";
+import AdHelp from "../components/AdHelp.jsx";
 import Icon from "../components/Icon.jsx";
 import Switch from "../components/Switch.jsx";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 
 const WHEN = { last_7d: "Last 7 days", last_30d: "Last 30 days" };
 
-/** The Facebook and Instagram campaigns: what they spend and bring, and what may be changed from here. */
+const VIEWS = { campaigns: "Campaigns", check: "Ad check", words: "Words and tests" };
+
+/** Facebook and Instagram ads: the campaigns, which ads waste money, and help with words and tests. */
 export default function Ads() {
+  const [params, setParams] = useSearchParams();
+  const see = VIEWS[params.get("see")] ? params.get("see") : "campaigns";
+  const tabs = (
+    <div className="mb-5 flex flex-wrap gap-2" role="group" aria-label="What to see">
+      {Object.entries(VIEWS).map(([k, w]) => <button key={k} type="button" aria-pressed={see === k} onClick={() => setParams(k === "campaigns" ? {} : { see: k })} className={"btn " + (see === k ? "!border-press !bg-press !text-onpress" : "")}>{w}</button>)}
+    </div>
+  );
+  return see === "campaigns" ? <Campaigns tabs={tabs} /> : <Checked see={see} tabs={tabs} />;
+}
+
+/** The two views that go by the check of single ads. */
+function Checked({ see, tabs }) {
+  const [d, setD] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [trouble, setTrouble] = useState("");
+  const run = useCallback(async (does) => {
+    setBusy(true); setTrouble("");
+    try { setD(await does()); } catch (e) { setTrouble(wordsOf(e)); } finally { setBusy(false); }
+  }, []);
+  useEffect(() => { run(() => api.get("/admin/ads/check")); }, [run]);
+  function send(files) {
+    const form = new FormData();
+    for (const f of files) form.append("files[]", f);
+    run(() => api.post("/admin/ads/check/file", form));
+  }
+  const live = d?.connected && d.from === "meta";
+  return (
+    <Page about={see === "check" ? "Which ads waste money, which people are tired of, and what to fix first. It changes no ad." : "Words for your next ad, and a fair test of one change at a time. It makes no ad."}
+      action={live && see === "check" && <button className="btn w-full sm:w-auto" disabled={busy} onClick={() => run(() => api.get("/admin/ads/check?fresh=1"))}>{busy ? "Asking Meta" : "Read again"}</button>}>
+      {tabs}
+      <Trouble>{trouble || d?.problem}</Trouble>
+      {!d && !trouble && <Loading />}
+      {d && see === "words" && <AdHelp d={d} />}
+      {d && see === "check" && <AdCheck d={d} busy={busy} onSend={send} onDrop={() => run(() => api.del("/admin/ads/check/file"))} onFrom={(from) => run(() => api.get(`/admin/ads/check?from=${from}`))}
+        onMost={(currency, aim, most) => run(() => api.patch("/admin/ads/check", { currency, aim, most, from: d.from }))} />}
+    </Page>
+  );
+}
+
+/** The campaigns: what they spend and bring, and what may be changed from here. */
+function Campaigns({ tabs }) {
   const [d, setD] = useState(null);
   const [when, setWhen] = useState("last_7d");
   const [open, setOpen] = useState(null);
@@ -22,14 +67,15 @@ export default function Ads() {
   }, []);
   useEffect(() => { run(() => api.get("/admin/ads")); }, [run]);
 
-  if (!d) return <Page><Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
-  if (!d.connected) return <Page action={<Link className="btn-main w-full sm:w-auto" to="/admin/connections">Connect Meta ads</Link>} about="Your Facebook and Instagram campaigns, with what they spend and bring."><Panel><Empty>Not connected yet. It needs your ad account number and a token from Meta Business Settings. The steps are under Connections.</Empty></Panel></Page>;
+  if (!d) return <Page>{tabs}<Trouble>{trouble}</Trouble>{!trouble && <Loading />}</Page>;
+  if (!d.connected) return <Page action={<Link className="btn-main w-full sm:w-auto" to="/admin/connections">Connect Meta ads</Link>} about="Your Facebook and Instagram campaigns, with what they spend and bring.">{tabs}<Panel><Empty>Not connected yet. It needs your ad account number and a token from Meta Business Settings. The steps are under Connections. The ad check also works without it, from a file.</Empty></Panel></Page>;
 
   const cur = d.account?.currency ?? "";
   const sum = together(d.campaigns, when);
   return (
     <Page about={d.account && <>{d.account.name}{!d.account.active && <span className={noteCls("warn")}>. Meta says this ad account is not active.</span>}</>}
       action={<button className="btn w-full sm:w-auto" disabled={busy} onClick={() => run(() => api.get("/admin/ads?fresh=1"))}>{busy ? "Asking Meta" : "Read again"}</button>}>
+      {tabs}
       <Trouble>{trouble || d.problem}</Trouble>
       {d.account && (
         <>
