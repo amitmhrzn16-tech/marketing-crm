@@ -2,7 +2,8 @@
 # Timed checks, set in this server's own crontab: vendors' figures, planned
 # searches for shops, shops' public numbers, shops' own websites somebody asked to read, how well leads
 # suit a courier, news for the support system, and how far approved vendors are
-# in accounting. None messages a customer. A new check goes here as well as in
+# in accounting. Videos an admin told it to post go out from here too. None
+# messages a customer. A new check goes here as well as in
 # routes/console.php, and one with --isolated has to be Isolatable.
 #
 # Not `schedule:run`: that would also start the queue, and automations that have
@@ -35,6 +36,7 @@ done <<<"$have"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:read-shops --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:read-shop-sites --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:score-leads --isolated >/dev/null 2>&1 $MARK"
+  echo "* * * * * cd '$APP' && '$PHP' artisan crm:post-videos --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:report-site-chats --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:send-support-news --isolated >/dev/null 2>&1 $MARK"
   echo "* * * * * cd '$APP' && '$PHP' artisan crm:follow-new-vendors --isolated >/dev/null 2>&1 $MARK"

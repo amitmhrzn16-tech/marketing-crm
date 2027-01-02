@@ -53,5 +53,8 @@ Schedule::command('crm:sync-cod-cashouts-marketing')
         ->withoutOverlapping(5)
         ->runInBackground();
 
+// Approved videos that an admin posts now or at a time. Nothing goes out without that.
+Schedule::command('crm:post-videos')->everyMinute()->withoutOverlapping(30)->runInBackground();
+
 // News for the support system that it has not taken yet. Off until an admin connects it.
 Schedule::command('crm:send-support-news')->everyMinute()->withoutOverlapping(10)->runInBackground();

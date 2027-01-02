@@ -39,6 +39,8 @@ import NewVendor        from "./pages/NewVendor.jsx";
 import Growth           from "./pages/Growth.jsx";
 import Connections      from "./pages/Connections.jsx";
 import Ads              from "./pages/Ads.jsx";
+import Videos           from "./pages/Videos.jsx";
+import Studio           from "./pages/Studio.jsx";
 import AdminContent     from "./pages/AdminContent.jsx";
 import CreatorContent   from "./pages/CreatorContent.jsx";
 
@@ -113,6 +115,8 @@ function Shell() {
             <Route path="/admin/growth"      element={<Role allow="admin"><Growth /></Role>} />
             <Route path="/admin/connections" element={<Role allow="admin"><Connections /></Role>} />
             <Route path="/admin/ads"         element={<Role allow="admin"><Ads /></Role>} />
+            <Route path="/admin/studio"      element={<Role allow="admin"><Studio /></Role>} />
+            <Route path="/admin/videos"      element={<Role allow="admin"><Videos /></Role>} />
             <Route path="/admin/vendors"     element={<Role allow="admin"><Vendors /></Role>} />
             <Route path="/admin/lead-search" element={<Role allow="admin"><LeadSearch /></Role>} />
             <Route path="/admin/lead-agent"  element={<Role allow="admin"><LeadAgent /></Role>} />
@@ -171,6 +175,8 @@ function Shell() {
             <Route path="/content_creator"          element={<Role allow="content_creator"><CreatorDashboard /></Role>} />
             <Route path="/content_creator/content"  element={<Role allow="content_creator"><CreatorContent /></Role>} />
             <Route path="/content_creator/calendar" element={<Role allow="content_creator"><ContentCalendar /></Role>} />
+            <Route path="/content_creator/studio"   element={<Role allow="content_creator"><Studio /></Role>} />
+            <Route path="/content_creator/videos"   element={<Role allow="content_creator"><Videos /></Role>} />
             <Route path="/content_creator/todos"    element={<Role allow="content_creator"><CreatorTodos /></Role>} />
             <Route path="/content_creator/media"    element={<Role allow="content_creator"><MediaVault /></Role>} />
             <Route path="/content_creator/settings" element={<Role allow="content_creator"><SettingsPage /></Role>} />

@@ -41,10 +41,15 @@ use App\Http\Controllers\SiteChatController;
 use App\Http\Controllers\ShopScoreController;
 use App\Http\Controllers\SlackController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\StudioTaskController;
+use App\Http\Controllers\VideoController;
+use App\Http\Controllers\VideoMakerController;
+use App\Http\Controllers\VideoPostController;
 use App\Http\Controllers\LeadAgentController;
 use App\Http\Controllers\WebsiteLeadController;
 use App\Http\Middleware\EnsureRole;
 use App\Http\Middleware\KnowClaude;
+use App\Http\Middleware\KnowVideoMaker;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -82,6 +87,25 @@ Route::post('/webhooks/partner-clients', [PartnerClientWebhookController::class,
 // Claude's connector: one address, JSON-RPC over POST. Its key says whose it is.
 Route::post('/mcp', ClaudeController::class)->middleware([KnowClaude::class, 'throttle:claude']);
 
+// The studio computer takes video requests and sends the finished files. Its own key opens this and nothing else.
+Route::middleware([KnowVideoMaker::class, 'throttle:900,1'])->prefix('video-maker')->group(function () {
+    Route::post('/next',             [VideoMakerController::class, 'next']);
+    Route::post('/tasks/next',          [StudioTaskController::class, 'next']);
+    Route::post('/tasks/{task}/file',   [StudioTaskController::class, 'file'])->whereNumber('task');
+    Route::post('/tasks/{task}/done',   [StudioTaskController::class, 'done'])->whereNumber('task');
+    Route::post('/tasks/{task}/failed', [StudioTaskController::class, 'failed'])->whereNumber('task');
+    Route::post('/tasks/{task}/picture', [StudioTaskController::class, 'picture'])->whereNumber('task');
+    Route::post('/{video}/source',   [VideoMakerController::class, 'source'])->whereNumber('video');
+    Route::post('/{video}/progress', [VideoMakerController::class, 'progress'])->whereNumber('video');
+    Route::post('/{video}/piece',    [VideoMakerController::class, 'piece'])->whereNumber('video');
+    Route::post('/{video}/done',     [VideoMakerController::class, 'done'])->whereNumber('video');
+    Route::post('/{video}/failed',   [VideoMakerController::class, 'failed'])->whereNumber('video');
+});
+
+// A video plays from a signed address that ends by itself.
+Route::get('/videos/{video}/watch', [VideoController::class, 'watch'])->middleware('signed:relative')->whereNumber('video')->name('videos.watch');
+Route::get('/videos/{video}/covers/{cover}', [VideoController::class, 'coverFile'])->middleware('signed:relative')->whereNumber('video')->where('cover', '[a-z0-9]{12}')->name('videos.cover');
+
 Route::middleware('auth:sanctum')->group(function () {
 
     Route::post('/auth/logout', [AuthController::class, 'logout']);
@@ -118,6 +142,8 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post  ('/admin/claude',              [ClaudeLinkController::class, 'store']);
         Route::patch ('/admin/claude/{link}',       [ClaudeLinkController::class, 'update']);
         Route::delete('/admin/claude/{link}',       [ClaudeLinkController::class, 'destroy']);
+        Route::post  ('/admin/video-maker',         [VideoController::class, 'makeKey'])->middleware('throttle:10,1');
+        Route::delete('/admin/video-maker',         [VideoController::class, 'dropKey']);
         Route::get   ('/admin/ads',                 [AdsController::class, 'index']);
         Route::patch ('/admin/ads/settings',        [AdsController::class, 'settings']);
         Route::patch ('/admin/ads/{id}',            [AdsController::class, 'change'])->where('id', '\d{5,25}');
@@ -362,6 +388,28 @@ Route::middleware('auth:sanctum')->group(function () {
             Route::delete('/content/schedules/{schedule}',          [ContentController::class, 'destroySchedule']);
             Route::post  ('/content/schedules/{schedule}/clone',    [ContentController::class, 'cloneToPlatforms']);
             Route::post  ('/content/schedules/{schedule}/metrics/sync', [MetricsController::class, 'sync']);
+
+            // Videos: asked for here, made by the studio computer.
+            Route::get   ('/studio-tasks',               [StudioTaskController::class, 'index']);
+            Route::post  ('/studio-tasks',               [StudioTaskController::class, 'store'])->middleware('throttle:20,1');
+            Route::post  ('/studio-tasks/{task}/piece',  [StudioTaskController::class, 'piece'])->middleware('throttle:900,1');
+            Route::post  ('/studio-tasks/{task}/again',  [StudioTaskController::class, 'again']);
+            Route::delete('/studio-tasks/{task}',        [StudioTaskController::class, 'destroy']);
+            Route::get   ('/videos',                  [VideoController::class, 'index']);
+            Route::post  ('/videos',                  [VideoController::class, 'store'])->middleware('throttle:30,1');
+            Route::get   ('/videos/to-check',         [VideoController::class, 'toCheck']);
+            Route::post  ('/videos/{video}/notes',    [VideoController::class, 'note']);
+            Route::delete('/videos/{video}/notes/{note}', [VideoController::class, 'dropNote']);
+            Route::post  ('/videos/{video}/upload',   [VideoController::class, 'upload'])->middleware('throttle:900,1');
+            Route::post  ('/videos/{video}/cover',    [VideoController::class, 'chooseCover']);
+            Route::post  ('/videos/{video}/score',    [VideoController::class, 'score']);
+            Route::post  ('/videos/{video}/approve',  [VideoController::class, 'approve']);
+            Route::post  ('/videos/{video}/change',   [VideoController::class, 'change']);
+            Route::post  ('/videos/{video}/again',    [VideoController::class, 'again']);
+            Route::post  ('/videos/{video}/calendar', [VideoController::class, 'calendar']);
+            Route::post  ('/videos/{video}/posts',    [VideoPostController::class, 'store'])->middleware('throttle:30,1');
+            Route::delete('/videos/{video}/posts/{post}', [VideoPostController::class, 'stop']);
+            Route::delete('/videos/{video}',          [VideoController::class, 'destroy']);
 
             Route::get  ('/content/todos',      [ContentController::class, 'todos']);
             Route::post ('/content/todos/{todo}/toggle', [ContentController::class, 'toggleTodo']);

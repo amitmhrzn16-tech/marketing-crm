@@ -1,3 +1,5 @@
+import { fileTrouble, sendFile } from "../../src/lib/studio.js";
+import { captionHelp, byItself, clock, makerOf, scoreOf, sizeOf, videoStateOf } from "../../src/lib/videos.js";
 import { MODES, knownOf, resultWords } from "../../src/lib/agent.js";
 import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
@@ -142,6 +144,51 @@ test("the server's own timer runs every check of ours that is due each minute, a
     const file = name.slice(4).split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
     assert.match(read(`app/Console/Commands/${file}.php`), /implements Isolatable/, `${name} refuses --isolated`);
   }
+});
+
+test("videos: where one is, and whether the studio computer is on, is said in words", () => {
+  assert.deepEqual(videoStateOf({ state: "making", percent: 40 }), ["run", "Being made, 40%"]);
+  assert.equal(videoStateOf({ state: "ready" })[0], "warn");
+  const now = Date.parse("2027-01-01T10:00:00Z");
+  assert.equal(makerOf({ set: false }, now)[0], "none");
+  assert.equal(makerOf({ set: true, seen_at: "2027-01-01T09:59:00Z" }, now)[0], "ok");
+  assert.match(makerOf({ set: true, seen_at: "2027-01-01T07:00:00Z" }, now)[1], /3 hours ago/);
+  assert.equal(sizeOf(10_485_760), "10.0 MB");
+  assert.equal(clock(72), "1:12");
+  assert.equal(scoreOf({ start: 4, voice: 3, pictures: 5 }), null);
+  assert.equal(scoreOf({ start: 4, voice: 3, pictures: 5, story: 4 }), 8);
+  const can = { kind: ["story"], look: ["blox"], voice: ["people"], language: ["ne"] };
+  assert.equal(byItself({ kind: "story", look: "blox", voice: "people", language: "ne" }, can), true);
+  assert.equal(byItself({ kind: "song", look: "blox", voice: "people", language: "ne" }, can), false);
+  assert.equal(byItself({}, null), null);
+});
+
+test("upload: goes on where the site stopped, and a refused file ends it", async () => {
+  const file = new Blob(["x".repeat(2_000_000)]);
+  let have = 0, lost = true;
+  const seen = [];
+  await sendFile(file, async (at, piece) => {
+    if (at !== have) throw Object.assign(new Error(), { status: 409, body: { have } });
+    have += piece.size;
+    if (lost) { lost = false; throw new Error("the answer was lost"); }
+    return { have };
+  }, (p) => seen.push(p), async () => {});
+  assert.equal(have, 2_000_000);
+  assert.equal(seen.at(-1), 100);
+  await assert.rejects(sendFile(file, async () => { throw Object.assign(new Error(), { status: 422 }); }, () => {}, async () => {}));
+  assert.equal(fileTrouble({ name: "a.MP4", size: 5 }), "");
+  assert.match(fileTrouble({ name: "a.pdf", size: 5 }), /MP4/);
+  assert.match(fileTrouble({ name: "a.mov", size: 400 * 1_048_576 }), /300 MB/);
+});
+
+test("caption help: what is wrong is said, and a good caption passes", () => {
+  const bad = (t) => captionHelp(t).filter(([ok]) => !ok).length;
+  assert.deepEqual(captionHelp("  "), []);
+  assert.equal(bad('Packrs Courier मा Rider चाहियो! तलब रु. १८,०००\n\nApply गर्न "RIDER" लेखेर DM गर्नुहोस्।\n\n#RiderJob #KathmanduJobs #नेपाल'), 0);
+  assert.equal(bad(`Save this.\n${"#tag ".repeat(6)}`), 1);
+  assert.equal(bad("नमस्ते साथी, save this #a"), 1);
+  assert.equal(bad(`${"x".repeat(130)} save #a`), 1);
+  assert.equal(bad("Save this, see https://a.com #a"), 1);
 });
 
 test("how long ago and how much less is said in words", () => {
