@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Models\ContactStop;
 use App\Models\FollowUp;
 use App\Models\FollowUpSetting;
+use App\Models\VendorActivity;
 use App\Models\VendorCare;
 use App\Models\VendorConsent;
 use App\Models\VendorFigure;
@@ -60,7 +62,7 @@ class FollowUpController extends Controller
     public function update(Request $request): JsonResponse
     {
         $s = FollowUpSetting::row();
-        $s->fill($request->validate([
+        $data = $request->validate([
             'mode' => ['sometimes', Rule::in([FollowUpSetting::OFF, FollowUpSetting::PRACTICE, FollowUpSetting::LIVE])],
             'least_parcels' => ['sometimes', 'integer', 'between:1,1000'],
             'stopped_within' => ['sometimes', 'integer', 'between:30,1000'],
@@ -70,10 +72,12 @@ class FollowUpController extends Controller
             'plan_cost' => ['sometimes', 'nullable', 'integer', 'between:0,1000000'],
             'staff_hour_cost' => ['sometimes', 'nullable', 'integer', 'between:0,10000'],
             'staff_minutes' => ['sometimes', 'nullable', 'integer', 'between:0,480'],
-        ]));
-        if ($s->isDirty('mode') && $s->mode !== FollowUpSetting::OFF) {
+        ]);
+        // Before anything is filled in, because it saves what it reads.
+        if (($data['mode'] ?? FollowUpSetting::OFF) !== FollowUpSetting::OFF && $data['mode'] !== $s->mode) {
             $this->followUps->refresh($s, now: true);
         }
+        $s->fill($data);
         if ($s->mode === FollowUpSetting::LIVE && $s->isDirty(['mode', 'month_limit'])) {
             $missing = $this->missing($s);
             abort_if($missing !== [], 422, implode(' ', $missing));
@@ -98,6 +102,11 @@ class FollowUpController extends Controller
         $name = $request->validate(['vendor' => ['required', 'string', 'max:255']])['vendor'];
         $c = VendorConsent::firstOrNew(['name_key' => VendorFigure::key($name)], ['name' => $name, 'how' => 'phone', 'agreed_on' => FollowUps::today()->toDateString()]);
         $c->fill(['stopped_at' => now(), 'noted_by' => $request->user()->id])->save();
+        // The Lead agent goes by numbers, and holds to the same stop.
+        $phone = VendorActivity::where('name_key', $c->name_key)->value('phone');
+        if ($phone !== null) {
+            ContactStop::query()->firstOrCreate(['phone' => $phone], ['how' => 'Marked by a person on Follow-ups', 'user_id' => $request->user()->id, 'created_at' => now()]);
+        }
 
         return $this->index($request);
     }

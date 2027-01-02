@@ -6,6 +6,7 @@ import { slackState } from "../../src/lib/slack.js";
 import { MODES, knownOf, resultWords } from "../../src/lib/agent.js";
 import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
+import { STATES, becameOf, nextOf, numberOf, partsOf, rs, whyOf } from "../../src/lib/followups.js";
 import { aboutOf, matches, rateWords, rowWords, stepWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
 import { notesOf } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
@@ -319,4 +320,17 @@ test("a rebate says which parcels it leaves out, and why", () => {
   assert.deepEqual(notesOf({ ...r, ready: false }), []);
   assert.deepEqual(notesOf({ ...r, state: "approved" }), []);
   assert.deepEqual(notesOf({ ...r, reading: { of: 10, read: 10 } }), []);
+});
+
+test("follow-ups: why a vendor is listed, which message is next, and a cost nobody typed is not nothing", () => {
+  const steps = { stopped: [0, 7, 21], falling: [0, 10] };
+  assert.equal(whyOf({ reason: "stopped", days: 40, ever: 1300 }), "No parcel for 40 days. 1,300 parcels in all");
+  assert.equal(whyOf({ reason: "falling", month: 12, before: 60 }), "12 parcels in the last 30 days, 60 in the 30 before");
+  assert.equal(nextOf({ reason: "stopped", due: { step: 2 }, had: 1 }, steps), "Message 2 of 3");
+  assert.equal(nextOf({ reason: "stopped", due: null, had: 1 }, steps), "Had 1 message");
+  assert.deepEqual(becameOf({ status: "read", came_back_on: "2027-01-09" }), ["ok", "Sends again"]);
+  assert.deepEqual([rs(10.97), rs(1119.4)], ["Rs 10.97", "Rs 1,119"]);
+  assert.deepEqual([numberOf(""), numberOf("0"), numberOf(null)], [null, 0, null]);
+  assert.deepEqual(partsOf({ messages: 0, plan: null, staff: null, rebates: 5 }).map((x) => x[1]), [0, null, null, 5]);
+  for (const k of ["ready", "ask", "wait", "rest", "stop", "number"]) assert.ok(STATES[k], k);
 });
