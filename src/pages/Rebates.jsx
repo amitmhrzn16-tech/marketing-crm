@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useState } from "react";
 import { api } from "../lib/api";
 import { rupees } from "../lib/care.js";
-import { KINDS, STATES, aboutOf, draftOf, emptyDraft, isTyped, matches, monthName, nextWords, rowWords, sameSteps, stepWords, stepsOf, sumsOf } from "../lib/rebates.js";
+import { KINDS, STATES, aboutOf, draftOf, emptyDraft, isTyped, matches, monthName, nextWords, notesOf, rowWords, sameSteps, stepWords, stepsOf, sumsOf } from "../lib/rebates.js";
 import Icon from "../components/Icon.jsx";
 import { Empty, Loading, Page, Panel, State, Trouble, noteCls, wordsOf } from "../components/ui.jsx";
 
@@ -224,7 +224,7 @@ function Row({ r, open, onOpen }) {
           <div className="space-y-1.5">
             {r.ready ? sumsOf(r, rupees).map((x) => <p key={x}>{x}</p>) : <p>Accounting opens each parcel once in the DMS. The rebate shows when all of them are read.</p>}
             {r.ready && <p className="soft">{rupees(r.kept)} of the charges is left.</p>}
-            {r.ready && r.reading.back > 0 && r.state === "open" && <p className="soft">{r.reading.back} on the invoices came back and {r.reading.back === 1 ? "doesn't" : "don't"} count.</p>}
+            {notesOf(r).map((n) => <p key={n} className="soft">{n}</p>)}
             {nextWords(r) && <p className="soft">{nextWords(r)}.</p>}
           </div>
           <p className="soft">{r.state === "open" ? `It has ${r.own ? "its own" : "the standard"} rates. They are set in the list of vendors above.` : `${r.state === "given" ? "Written down as given in accounting." : "Approved in accounting, so its amount stands."} New rates count for the months after.`}</p>

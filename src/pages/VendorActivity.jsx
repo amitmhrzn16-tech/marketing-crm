@@ -39,7 +39,7 @@ export default function VendorActivity() {
     <Page about={<span className={tone === "warn" ? noteCls(tone) : "soft"}>{words}</span>}
       action={!r.state.on && admin ? <Link className="btn-main w-full sm:w-auto" to="/admin/connections">Switch it on</Link> : !empty && <button type="button" className="btn w-full sm:w-auto" onClick={save}>Download the list</button>}>
       <Trouble>{trouble}</Trouble>
-      {empty ? <Panel><Empty>{r.state.on ? "No vendors read yet. They come within the hour." : words}</Empty></Panel> : (
+      {empty ? <Panel><Empty>{r.state.on ? "No vendors read yet. The DMS is read from 8 AM to 10 PM, and they come within an hour of that." : words}</Empty></Panel> : (
         <>
           <section aria-label="Groups of vendors" className="panel mb-3 grid grid-cols-2 sm:flex">
             {TILES.map((k) => (

@@ -93,7 +93,7 @@ class VendorCareReader
                 });
             }
             if ($answer->json('read_at') === null || $answer->json('vendors') === []) {
-                $care->update(['activity_problem' => $answer->json('problem') ?: 'Accounting is reading the DMS for the first time. The vendors show within the hour.']);
+                $care->update(['activity_problem' => $answer->json('problem') ?: 'Accounting is reading the DMS for the first time. It is read from 8 AM to 10 PM, and the vendors show within an hour of that.']);
 
                 return;
             }

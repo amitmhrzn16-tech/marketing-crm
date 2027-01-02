@@ -87,6 +87,18 @@ export const sumsOf = (r, rupees) => KINDS.filter(([k]) => r.split[k].parcels > 
   return `${name}: ${parcels(s.parcels)}${r.unit === "percent" ? `, ${rupees(s.charges)}` : ""} at ${amount(r.unit, s.rate)} is ${rupees(s.rebate)}`;
 });
 
+/** What to know about the parcels behind a vendor's figures. Accounting doesn't approve a month with one it could not read. */
+export function notesOf(r) {
+  if (r.state !== "open" || !r.ready) return [];
+  const { back = 0, missing = 0, failed = 0 } = r.reading;
+  const dont = (n) => (n === 1 ? "it doesn't" : "they don't");
+  return [
+    back > 0 && `${parcels(back)} on the invoices came back, so ${dont(back)} count.`,
+    missing > 0 && `${parcels(missing)} of the invoices ${missing === 1 ? "isn't" : "aren't"} in the DMS's list, so ${dont(missing)} count.`,
+    failed > 0 && `${parcels(failed)} could not be read from the DMS, so ${dont(failed)} count yet. Press Read now in accounting to try again.`,
+  ].filter(Boolean);
+}
+
 /** What to say above the month: [colour, words]. */
 export function aboutOf(b) {
   const at = (iso) => new Date(iso).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true });
