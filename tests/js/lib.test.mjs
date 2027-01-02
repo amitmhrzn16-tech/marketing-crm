@@ -7,6 +7,7 @@ import { MODES, knownOf, resultWords } from "../../src/lib/agent.js";
 import { barsOf, daysAgo, pageLines, readOf, short, stopOf, whatsapp } from "../../src/lib/shops.js";
 import { ago, changeWords, lineOf, readingOf as activityReading, togetherWords } from "../../src/lib/activity.js";
 import { aboutOf, matches, rateWords, rowWords, stepWords, stepsOf, sumsOf } from "../../src/lib/rebates.js";
+import { notesOf } from "../../src/lib/rebates.js";
 import { factsOf, readingOf } from "../../src/lib/care.js";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -309,4 +310,13 @@ test("the button for vendors that aren't listed says what it does", async () => 
   assert.match(stateOf(r)[1], /^Off\./);
   assert.equal(lineOf({ phone: null, month: 1, last_parcel_on: "2027-01-01" }), "No number in accounting · 1 parcel in 30 days · last on 1 Jan 2027");
   assert.match(whyOf({ why: "close", close: [{ name: "Sample" }] }), /Sample/);
+});
+
+test("a rebate says which parcels it leaves out, and why", () => {
+  const r = { state: "open", ready: true, reading: { of: 10, read: 9, back: 2, missing: 1, failed: 1 } };
+  assert.deepEqual(notesOf(r), ["2 parcels on the invoices came back, so they don't count.", "1 parcel of the invoices isn't in the DMS's list, so it doesn't count.",
+    "1 parcel could not be read from the DMS, so it doesn't count yet. Press Read now in accounting to try again."]);
+  assert.deepEqual(notesOf({ ...r, ready: false }), []);
+  assert.deepEqual(notesOf({ ...r, state: "approved" }), []);
+  assert.deepEqual(notesOf({ ...r, reading: { of: 10, read: 10 } }), []);
 });
